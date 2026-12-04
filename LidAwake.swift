@@ -1,4 +1,5 @@
 import AppKit
+import IOKit
 import IOKit.ps
 import ServiceManagement
 
@@ -7,7 +8,6 @@ import ServiceManagement
 // armed && on AC power, so the Mac never stays awake in a bag on battery.
 
 let pmset = "/usr/bin/pmset"
-let sudoersPath = "/etc/sudoers.d/lid-awake"
 
 @discardableResult
 func run(_ path: String, _ args: [String]) -> (status: Int32, output: String) {
@@ -33,22 +33,34 @@ func sleepDisabled() -> Bool {
 func onACPower() -> Bool {
     guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
           let type = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue()
-    else { return true }
+    else { return false } // Unknown power counts as battery, so the Mac may sleep.
     return (type as String) == kIOPMACPowerKey
 }
 
-func ruleInstalled() -> Bool { FileManager.default.fileExists(atPath: sudoersPath) }
+func lidClosed() -> Bool {
+    let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+    defer { IOObjectRelease(root) }
+    let state = IORegistryEntryCreateCFProperty(root, "AppleClamshellState" as CFString, kCFAllocatorDefault, 0)
+    return (state?.takeRetainedValue() as? Bool) == true
+}
+
+/// True when this user may run the pmset commands through `sudo -n`, whoever installed the rule.
+/// It re-applies the current value, which changes nothing. `sudo -l` would not do: it
+/// reports commands an admin may run with a password too.
+func ruleWorks() -> Bool { setSleepDisabled(sleepDisabled()) }
 
 func setSleepDisabled(_ on: Bool) -> Bool {
     run("/usr/bin/sudo", ["-n", pmset, "-a", "disablesleep", on ? "1" : "0"]).status == 0
 }
 
-/// Installs the sudoers rule that lets this user run only the two pmset
+/// Installs a sudoers rule that lets this user run only the three pmset
 /// commands without a password. Shows one macOS admin prompt.
 func installRule() -> Bool {
     let user = NSUserName()
     guard !user.isEmpty, user.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) }) else { return false }
-    let rule = "\(user) ALL=(root) NOPASSWD: \(pmset) -a disablesleep 0, \(pmset) -a disablesleep 1"
+    // sudo skips files in sudoers.d whose name contains a dot.
+    let sudoersPath = "/etc/sudoers.d/lid-awake-" + user.replacingOccurrences(of: ".", with: "_")
+    let rule = "\(user) ALL=(root) NOPASSWD: \(pmset) -a disablesleep 0, \(pmset) -a disablesleep 1, \(pmset) sleepnow"
     // Root writes the rule into its own mktemp file, so no user process can swap it before install.
     let script = [
         "t=$(/usr/bin/mktemp /tmp/lid-awake.XXXXXX) || exit 1",
@@ -80,8 +92,6 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         // A setting made in a terminal counts as the user's intent.
         if sleepDisabled() { armed = true }
-        // Without the rule the app could not undo the setting on battery or at quit.
-        if armed, !ruleInstalled() { _ = installRule() }
         for i in [toggle, approve, login] { i.target = self }
         status.isEnabled = false
         menu.items = [toggle, status, approve, .separator(), login, .separator(),
@@ -96,6 +106,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         }
         reconcile()
+        // Without the rule the app cannot undo the setting on battery or at quit.
+        // Ask after the menu bar icon exists, so the prompt has a visible owner.
+        DispatchQueue.main.async { [self] in
+            if armed, !ruleWorks(), installRule() { reconcile() }
+        }
     }
 
     func applicationWillTerminate(_ note: Notification) {
@@ -104,11 +119,17 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func reconcile() {
-        let want = armed && onACPower()
-        if sleepDisabled() != want, !setSleepDisabled(want) {
-            lastError = "Could not change the setting"
-        } else {
-            lastError = nil
+        let ac = onACPower()
+        let want = armed && ac
+        lastError = nil
+        if sleepDisabled() != want {
+            if !setSleepDisabled(want) {
+                lastError = "Could not change the setting"
+            } else if !ac, lidClosed() {
+                // macOS decided about lid sleep at the unplug, while sleep was
+                // still disabled, and does not decide again. Sleep now instead.
+                run("/usr/bin/sudo", ["-n", pmset, "sleepnow"])
+            }
         }
         refresh()
     }
@@ -118,18 +139,25 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let name = awake ? "sun.max.fill" : "moon.zzz"
         item.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: awake ? "Stays awake with lid closed" : "Sleeps with lid closed")
         toggle.state = armed ? .on : .off
-        approve.isHidden = ruleInstalled()
+        let approved = ruleWorks()
+        approve.isHidden = approved || !armed
         status.title = lastError
-            ?? (awake ? "On: closing the lid keeps the Mac running"
-                : armed ? "Paused on battery: closing the lid sleeps"
+            ?? (awake && !approved ? "Not approved: stays awake on battery and after quit"
+                : awake ? "On: closing the lid keeps the Mac running"
+                : armed && !onACPower() ? "Paused on battery: closing the lid sleeps"
                 : "Off: closing the lid sleeps")
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        switch SMAppService.mainApp.status {
+        case .enabled: login.state = .on
+        case .requiresApproval: login.state = .mixed
+        default: login.state = .off
+        }
     }
 
-    func menuWillOpen(_ menu: NSMenu) { refresh() }
+    // While running, the app owns the setting, so opening the menu also repairs drift.
+    func menuWillOpen(_ menu: NSMenu) { reconcile() }
 
     @objc func toggleArmed() {
-        if !ruleInstalled(), !installRule() { return refresh() }
+        if !ruleWorks(), !installRule() { return refresh() }
         armed.toggle()
         reconcile()
         if lastError != nil { armed = sleepDisabled(); refresh() }
@@ -142,7 +170,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleLogin() {
         let service = SMAppService.mainApp
         do {
-            if service.status == .enabled { try service.unregister() } else { try service.register() }
+            switch service.status {
+            case .enabled: try service.unregister()
+            case .requiresApproval: SMAppService.openSystemSettingsLoginItems()
+            default: try service.register()
+            }
         } catch {
             lastError = "Open at login failed: \(error.localizedDescription)"
         }
