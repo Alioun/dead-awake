@@ -83,6 +83,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let approve = NSMenuItem(title: "Approve once to turn it off on battery…", action: #selector(approveRule), keyEquivalent: "")
     let login = NSMenuItem(title: "Open at login", action: #selector(toggleLogin), keyEquivalent: "")
     var lastError: String?
+    /// A failed sleepnow means the installed rule lacks it. Stays set until a new approval.
+    var sleepFailed = false
 
     var armed: Bool {
         get { UserDefaults.standard.bool(forKey: "armed") }
@@ -128,7 +130,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             } else if !ac, lidClosed() {
                 // macOS decided about lid sleep at the unplug, while sleep was
                 // still disabled, and does not decide again. Sleep now instead.
-                run("/usr/bin/sudo", ["-n", pmset, "sleepnow"])
+                sleepFailed = run("/usr/bin/sudo", ["-n", pmset, "sleepnow"]).status != 0
             }
         }
         refresh()
@@ -140,8 +142,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: awake ? "Stays awake with lid closed" : "Sleeps with lid closed")
         toggle.state = armed ? .on : .off
         let approved = ruleWorks()
-        approve.isHidden = approved || !armed
+        approve.isHidden = (approved && !sleepFailed) || !armed
         status.title = lastError
+            ?? (sleepFailed ? "Could not sleep at unplug: approve again" : nil)
             ?? (awake && !approved ? "Not approved: stays awake on battery and after quit"
                 : awake ? "On: closing the lid keeps the Mac running"
                 : armed && !onACPower() ? "Paused on battery: closing the lid sleeps"
@@ -164,7 +167,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func approveRule() {
-        if installRule() { reconcile() }
+        if installRule() { sleepFailed = false; reconcile() }
     }
 
     @objc func toggleLogin() {
