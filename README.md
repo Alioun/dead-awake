@@ -24,3 +24,7 @@ Until that approval, the app cannot turn the setting off. The menu then says "No
 ```
 
 The script compiles `LidAwake.swift` with `swiftc`, signs the bundle ad hoc and installs it as `~/Applications/Lid Awake.app`. It needs only the Xcode command line tools.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
