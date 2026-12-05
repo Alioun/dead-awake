@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import LidAwakeShared
 
@@ -64,22 +65,35 @@ public enum ToolApprovalScript {
         "\(user) ALL=(root) NOPASSWD: \(PrivilegedTool.installedPath) *"
     }
 
-    /// Copies the bundled tool, owned by root, then checks the rule with visudo and installs it.
-    /// Root writes the rule into its own mktemp file, so no user process can swap it before install.
-    /// Nil for a user name the rule cannot hold.
-    public static func shell(user: String, bundledTool: String) -> String? {
+    /// The hex SHA-256 of `data`, as `shasum -a 256` prints it.
+    public static func sha256(of data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Installs the tool and the rule. Nil for a user name the rule cannot hold.
+    ///
+    /// The bundle is writable by the user, so its tool can change while the password prompt waits.
+    /// Root therefore copies it into a mktemp file in the root-only tool directory, installs that
+    /// copy only if its bytes match `toolSHA256`, and only then checks the rule with visudo and
+    /// installs it. Root writes the rule into its own mktemp file there too.
+    public static func shell(user: String, bundledTool: String, toolSHA256: String) -> String? {
         guard isValid(user: user) else { return nil }
         let installed = PrivilegedTool.installedPath
         let directory = (installed as NSString).deletingLastPathComponent
         return [
-            "t=$(/usr/bin/mktemp /tmp/dead-awake.XXXXXX) || exit 1",
+            "/bin/mkdir -p \(directory) || exit 1",
+            "t=$(/usr/bin/mktemp \(directory)/.dead-awake-rule.XXXXXX) || exit 1",
+            "p=$(/usr/bin/mktemp \(directory)/.dead-awake-tool.XXXXXX) || { /bin/rm -f \"$t\"; exit 1; }",
             "printf '%s\\n' \(quote(rule(forUser: user))) > \"$t\"",
-            "/bin/mkdir -p \(directory)"
-                + " && /usr/bin/install -m 0755 -o root -g wheel \(quote(bundledTool)) \(installed)"
+            "/bin/cat \(quote(bundledTool)) > \"$p\""
+                + " && [ \"$(/usr/bin/shasum -a 256 \"$p\" | /usr/bin/cut -d ' ' -f 1)\" = \(quote(toolSHA256)) ]"
+                + " && /usr/sbin/chown root:wheel \"$p\""
+                + " && /bin/chmod 0755 \"$p\""
+                + " && /bin/mv -f \"$p\" \(installed)"
                 + " && /usr/sbin/visudo -cqf \"$t\""
                 + " && /usr/bin/install -m 0440 -o root -g wheel \"$t\" \(sudoersPath(forUser: user))"
                 + " && /bin/rm -f \(legacySudoersPath(forUser: user)); s=$?",
-            "/bin/rm -f \"$t\"",
+            "/bin/rm -f \"$t\" \"$p\"",
             "exit $s",
         ].joined(separator: "; ")
     }
@@ -122,8 +136,15 @@ public struct SudoToolApproval: ToolApproving {
     /// NSAppleScript runs on the main thread; macOS shows its own password dialog meanwhile.
     @MainActor
     public func approve() async -> ToolApprovalResult {
-        let bundledTool = PrivilegedTool.bundledURL(inBundle: bundleURL).path
-        guard let shell = ToolApprovalScript.shell(user: user, bundledTool: bundledTool) else {
+        let bundledTool = PrivilegedTool.bundledURL(inBundle: bundleURL)
+        guard let toolData = try? Data(contentsOf: bundledTool) else {
+            return .failed(String(localized: "The tool that changes sleep settings could not be installed."))
+        }
+        guard let shell = ToolApprovalScript.shell(
+            user: user,
+            bundledTool: bundledTool.path,
+            toolSHA256: ToolApprovalScript.sha256(of: toolData)
+        ) else {
             return .failed(String(localized: "Your user name has characters that Dead Awake cannot put in a sudoers rule."))
         }
         var error: NSDictionary?

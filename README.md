@@ -42,7 +42,7 @@ Launch at login is on by default and is set up on the first launch from Applicat
 
 The first time you choose Run with Lid Closed or turn on Wake at, the window shows Approval needed with an Approve button. Approve opens the macOS administrator prompt, which asks for your password once. With it, Dead Awake does three things:
 
-- It copies its root tool to `/Library/PrivilegedHelperTools/io.github.alioun.dead-awake.power`, owned by root.
+- It copies its root tool to `/Library/PrivilegedHelperTools/io.github.alioun.dead-awake.power`, owned by root. The app computes the tool's SHA-256 before the prompt opens. Root installs its copy only when the bytes match, so a tool swapped in the bundle while the prompt waits is refused.
 - It writes the sudoers rule `/etc/sudoers.d/dead-awake-<user>`, which lets your user run that tool through `sudo` without a password. `visudo` checks the rule before it is installed.
 - It removes the sudoers rules that Dead Awake 1.x left behind.
 
