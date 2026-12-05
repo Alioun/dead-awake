@@ -2,12 +2,14 @@ import AppKit
 import IOKit
 import IOKit.ps
 import ServiceManagement
+import os
 
 // The user's intent ("armed") is one stored flag. The real switch is pmset's
 // SleepDisabled. Every change runs reconcile(), which makes SleepDisabled equal
 // armed && on AC power, so the Mac never stays awake in a bag on battery.
 
 let pmset = "/usr/bin/pmset"
+let log = Logger(subsystem: "local.alioun.lid-awake", category: "lid")
 
 @discardableResult
 func run(_ path: String, _ args: [String]) -> (status: Int32, output: String) {
@@ -43,6 +45,36 @@ func lidClosed() -> Bool {
     let state = IORegistryEntryCreateCFProperty(root, "AppleClamshellState" as CFString, kCFAllocatorDefault, 0)
     return (state?.takeRetainedValue() as? Bool) == true
 }
+
+/// With an external display attached, a closed lid is macOS's own clamshell mode,
+/// and the user works on that display.
+func externalDisplayConnected() -> Bool {
+    var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+    var count: UInt32 = 0
+    CGGetOnlineDisplayList(16, &ids, &count)
+    return ids.prefix(Int(count)).contains { CGDisplayIsBuiltin($0) == 0 }
+}
+
+func builtInDisplayAwake() -> Bool {
+    var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+    var count: UInt32 = 0
+    CGGetOnlineDisplayList(16, &ids, &count)
+    return ids.prefix(Int(count)).contains { CGDisplayIsBuiltin($0) != 0 && CGDisplayIsAsleep($0) == 0 }
+}
+
+func screenLocked() -> Bool {
+    (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool == true
+}
+
+/// macOS's own lock (Control-Command-Q), from the private login framework.
+let lockScreen: (@convention(c) () -> Int32)? = {
+    guard let handle = dlopen("/System/Library/PrivateFrameworks/login.framework/Versions/Current/login", RTLD_LAZY),
+          let symbol = dlsym(handle, "SACLockScreenImmediate") else { return nil }
+    return unsafeBitCast(symbol, to: (@convention(c) () -> Int32).self)
+}()
+
+/// kIOPMMessageClamshellStateChange, which Swift does not import.
+let clamshellStateChange: UInt32 = 0xE003_4100
 
 /// True when this user may run the pmset commands through `sudo -n`, whoever installed the rule.
 /// It re-applies the current value, which changes nothing. `sudo -l` would not do: it
@@ -107,6 +139,16 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }, context)?.takeRetainedValue() {
             CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         }
+        // Lid events lock the screen at once. Once locked, macOS itself blanks a
+        // display that wakes within 30 s, even while an app holds it awake.
+        let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        let port = IONotificationPortCreate(kIOMainPortDefault)
+        CFRunLoopAddSource(CFRunLoopGetMain(), IONotificationPortGetRunLoopSource(port).takeUnretainedValue(), .commonModes)
+        var notifier: io_object_t = 0
+        IOServiceAddInterestNotification(port, root, kIOGeneralInterest, { ctx, _, type, _ in
+            if type == clamshellStateChange { Unmanaged<App>.fromOpaque(ctx!).takeUnretainedValue().secureClosedLid() }
+        }, context, &notifier)
+        IOObjectRelease(root)
         reconcile()
         // Without the rule the app cannot undo the setting on battery or at quit.
         // Ask after the menu bar icon exists, so the prompt has a visible owner.
@@ -118,6 +160,20 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationWillTerminate(_ note: Notification) {
         // Normal lid sleep comes back whenever the app is not running to watch the battery.
         if sleepDisabled() { _ = setSleepDisabled(false) }
+    }
+
+    /// While the setting keeps a closed Mac running, lock it and turn its display off,
+    /// as sleep would have.
+    func secureClosedLid() {
+        guard lidClosed(), sleepDisabled(), !externalDisplayConnected() else { return }
+        if !screenLocked() {
+            let result = lockScreen?() ?? -1
+            log.notice("lid closed: lock returned \(result), locked=\(screenLocked())")
+        }
+        if builtInDisplayAwake() {
+            run(pmset, ["displaysleepnow"])
+            log.notice("lid closed: display sleep, display awake=\(builtInDisplayAwake())")
+        }
     }
 
     func reconcile() {
@@ -133,6 +189,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 sleepFailed = run("/usr/bin/sudo", ["-n", pmset, "sleepnow"]).status != 0
             }
         }
+        // Covers a launch, or the setting turning on, with the lid already closed.
+        secureClosedLid()
         refresh()
     }
 

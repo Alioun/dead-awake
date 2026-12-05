@@ -16,6 +16,7 @@ It runs on macOS 13 or later, on Apple Silicon and Intel Macs.
 
 - **Stay awake with lid closed** sets `disablesleep` to 1 while the Mac is on AC power. A sun icon means the setting is on, a moon means the Mac sleeps on lid close.
 - **On battery** the app sets it back to 0 and shows "Paused on battery", so a closed Mac in a bag still sleeps. If the lid is already closed at the unplug, the app puts the Mac to sleep, because macOS made its lid decision while the setting was still on. Back on power, it turns the setting on again.
+- **When the lid closes** while the setting is on, the app locks the screen and turns the built-in display off, as sleep would have. With an external display attached it does neither, since macOS then runs its own clamshell mode and you work on that display.
 - **On quit**, and at logout or shutdown, the app sets it to 0. "Open at login" starts the app again with the last choice.
 - While the app runs it owns the setting. A `disablesleep 1` made in a terminal counts as "on" when the app starts, and opening the menu puts back any later change.
 
