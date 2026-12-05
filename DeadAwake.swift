@@ -9,7 +9,7 @@ import os
 // armed && on AC power, so the Mac never stays awake in a bag on battery.
 
 let pmset = "/usr/bin/pmset"
-let log = Logger(subsystem: "local.alioun.lid-awake", category: "lid")
+let log = Logger(subsystem: "io.github.alioun.dead-awake", category: "lid")
 
 @discardableResult
 func run(_ path: String, _ args: [String]) -> (status: Int32, output: String) {
@@ -91,13 +91,16 @@ func installRule() -> Bool {
     let user = NSUserName()
     guard !user.isEmpty, user.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) }) else { return false }
     // sudo skips files in sudoers.d whose name contains a dot.
-    let sudoersPath = "/etc/sudoers.d/lid-awake-" + user.replacingOccurrences(of: ".", with: "_")
+    let fileUser = user.replacingOccurrences(of: ".", with: "_")
+    let sudoersPath = "/etc/sudoers.d/dead-awake-" + fileUser
+    // Versions 1.0 and 1.1, named Lid Awake, installed the same rule under this name.
+    let oldPath = "/etc/sudoers.d/lid-awake-" + fileUser
     let rule = "\(user) ALL=(root) NOPASSWD: \(pmset) -a disablesleep 0, \(pmset) -a disablesleep 1, \(pmset) sleepnow"
     // Root writes the rule into its own mktemp file, so no user process can swap it before install.
     let script = [
-        "t=$(/usr/bin/mktemp /tmp/lid-awake.XXXXXX) || exit 1",
+        "t=$(/usr/bin/mktemp /tmp/dead-awake.XXXXXX) || exit 1",
         "printf '%s\\n' '\(rule)' > $t",
-        "/usr/sbin/visudo -cqf $t && /usr/bin/install -m 0440 -o root -g wheel $t \(sudoersPath); s=$?",
+        "/usr/sbin/visudo -cqf $t && /usr/bin/install -m 0440 -o root -g wheel $t \(sudoersPath) && /bin/rm -f \(oldPath); s=$?",
         "/bin/rm -f $t",
         "exit $s",
     ].joined(separator: "; ")
@@ -129,7 +132,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for i in [toggle, approve, login] { i.target = self }
         status.isEnabled = false
         menu.items = [toggle, status, approve, .separator(), login, .separator(),
-                      NSMenuItem(title: "Quit Lid Awake", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")]
+                      NSMenuItem(title: "Quit Dead Awake", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")]
         menu.delegate = self
         item.menu = menu
 

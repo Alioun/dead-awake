@@ -1,16 +1,20 @@
-# Lid Awake
+# Dead Awake
 
-A menu bar app that keeps a MacBook running with its lid closed while it is on power.
+Keeps your MacBook running with the lid closed.
 
-macOS sleeps on lid close unless an external display is attached, and `caffeinate` cannot stop that. The switch that can is `pmset -a disablesleep 1`, which needs root. Lid Awake turns that switch on and off from the menu bar.
+Dead Awake is a menu bar app. It keeps the Mac awake with the lid shut while it is on power, and lets it sleep on battery. Versions 1.0 and 1.1 were called Lid Awake.
+
+macOS sleeps on lid close unless an external display is attached, and `caffeinate` cannot stop that. The switch that can is `pmset -a disablesleep 1`, which needs root. Dead Awake turns that switch on and off from the menu bar.
 
 ## Install
 
-1. Download `Lid-Awake-<version>.dmg` from the [latest release](https://github.com/Alioun/lid-awake/releases/latest).
-2. Open it and drag "Lid Awake" onto the Applications folder.
-3. Open Lid Awake from Applications. The app has no paid Apple signature, so macOS blocks the first launch. Open System Settings, go to Privacy & Security, and click "Open Anyway" next to the message about Lid Awake.
+1. Download `Dead-Awake-<version>.dmg` from the [latest release](https://github.com/Alioun/dead-awake/releases/latest).
+2. Open it and drag "Dead Awake" onto the Applications folder.
+3. Open Dead Awake from Applications. The app has no paid Apple signature, so macOS blocks the first launch. Open System Settings, go to Privacy & Security, and click "Open Anyway" next to the message about Dead Awake.
 
 It runs on macOS 13 or later, on Apple Silicon and Intel Macs.
+
+If Lid Awake is installed, quit it and move it to the Trash first. Both apps change the same setting, so a running Lid Awake turns it back on after Dead Awake turns it off, and its "Open at login" entry starts it again until the app is gone. `./build.sh` does this for the copy it installed in `~/Applications`.
 
 ## Behavior
 
@@ -22,18 +26,18 @@ It runs on macOS 13 or later, on Apple Silicon and Intel Macs.
 
 ## Privileges
 
-The first click asks for an admin password once. The app then installs `/etc/sudoers.d/lid-awake-<user>`, which lets the current user run exactly `/usr/bin/pmset -a disablesleep 0`, `/usr/bin/pmset -a disablesleep 1` and `/usr/bin/pmset sleepnow` without a password, and nothing else. Every later change runs through `sudo -n`.
+The first click asks for an admin password once. The app then installs `/etc/sudoers.d/dead-awake-<user>`, which lets the current user run exactly `/usr/bin/pmset -a disablesleep 0`, `/usr/bin/pmset -a disablesleep 1` and `/usr/bin/pmset sleepnow` without a password, and nothing else. Every later change runs through `sudo -n`.
 
-Until that approval, the app cannot turn the setting off. The menu then says "Not approved" and offers to approve. To remove the app's rights, quit it first so it turns lid sleep back on, then run `sudo rm /etc/sudoers.d/lid-awake-$USER`.
+Until that approval, the app cannot turn the setting off. The menu then says "Not approved" and offers to approve. To remove the app's rights, quit it first so it turns lid sleep back on, then run `u=${USER//./_}; sudo rm -f /etc/sudoers.d/dead-awake-$u /etc/sudoers.d/lid-awake-$u`. The file names write each dot in the user name as `_`. The second file is the rule Lid Awake installed. Dead Awake uses it as it is.
 
 ## Build
 
 ```sh
-./build.sh       # build, install as ~/Applications/Lid Awake.app and start it
-./build.sh dmg   # build and pack build/Lid-Awake-<version>.dmg
+./build.sh       # build, install as ~/Applications/Dead Awake.app and start it
+./build.sh dmg   # build and pack build/Dead-Awake-<version>.dmg
 ```
 
-The script compiles `LidAwake.swift` with `swiftc` for both architectures and signs the bundle ad hoc. It needs only the Xcode command line tools.
+The script compiles `DeadAwake.swift` with `swiftc` for both architectures and signs the bundle ad hoc. It needs only the Xcode command line tools.
 
 ## Release
 

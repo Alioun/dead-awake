@@ -32,5 +32,5 @@ jobs:
             echo "v$version is already released. Bump CFBundleShortVersionString in Info.plist to release."
             exit 0
           fi
-          gh release create "v$version" "build/Lid-Awake-$version.dmg" \
-            --target "$GITHUB_SHA" --title "Lid Awake $version" --generate-notes
+          gh release create "v$version" "build/Dead-Awake-$version.dmg" \
+            --target "$GITHUB_SHA" --title "Dead Awake $version" --generate-notes
