@@ -89,6 +89,8 @@ public enum ProjectLink: Equatable, CaseIterable {
     case sourceCode
 
     public static let sourceCodePage = URL(string: "https://github.com/Alioun/dead-awake")!
+    /// LidAwake by Vladimir Podgornyi, which Dead Awake is a fork of. Named in the credit line, not in the footer.
+    public static let upstreamPage = URL(string: "https://github.com/Vladimir-Podgornyi/LidAwake")!
 
     public var url: URL {
         switch self {

@@ -2,7 +2,8 @@ import AppKit
 import LidAwakeCore
 import SwiftUI
 
-/// The How to use LidAwake window: the three steps, the warning about bags and the links.
+/// The How to use Dead Awake window: the three steps, the warning about bags, the credit to
+/// LidAwake and the links.
 struct HelpScreen: View {
     @ObservedObject var accent: AccentPreference
     let close: () -> Void
@@ -52,6 +53,8 @@ struct HelpContent: View {
             }
             BagWarning()
                 .padding(.top, 20)
+            ForkCredit(accent: accent)
+                .padding(.top, 14)
         } footer: {
             Divider()
                 .padding(.bottom, 14)
@@ -64,7 +67,7 @@ struct HelpContent: View {
         .tint(accent)
     }
 
-    static let copyright = "© 2026 Vladimir Podgornyi"
+    static let copyright = "© 2026 Vladimir Podgornyi, Alioun"
 
     static func versionName(_ version: String) -> String {
         version.isEmpty ? AppName.text : "\(AppName.text) \(version)"
@@ -132,6 +135,26 @@ private struct HelpStep: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The name links to the upstream project; the address stays in the code, not in the translations.
+private struct ForkCredit: View {
+    let accent: Color
+
+    var body: some View {
+        Text("Dead Awake is a fork of \(upstreamName) by Vladimir Podgornyi.")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var upstreamName: AttributedString {
+        var name = AttributedString("LidAwake")
+        name.link = ProjectLink.upstreamPage
+        name.foregroundColor = accent
+        return name
     }
 }
 

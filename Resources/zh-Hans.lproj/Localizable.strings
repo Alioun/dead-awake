@@ -185,6 +185,7 @@
 "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "在设置中，“空闲时睡眠”会在工作完成后让 Mac 睡眠，“定时关闭”会在设定时间后结束模式。开启“空闲时睡眠”后，添加第一个监视的应用会将“定时关闭”设为 4 小时，以免卡住的应用让 Mac 一直保持唤醒。Mac 过热或电量不足时，模式也会停止。";
 "Avoid packing a running Mac in a closed bag" = "不要把运行中的 Mac 放进封闭的包里";
 "A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use Dead Awake at your own risk." = "合上的笔记本放在包里散热很差。保护功能可以降低风险，但无法消除风险。如果必须在运行状态下携带，请尽量缩短时间并留意温度。使用 Dead Awake 的风险由你自行承担。";
+"Dead Awake is a fork of %@ by Vladimir Podgornyi." = "Dead Awake 派生自 Vladimir Podgornyi 的 %@。";
 "Source code" = "源代码";
 "Works only with Sleep when idle in Run with Lid Closed." = "仅在“合盖运行”中开启“空闲时睡眠”时生效。";
 "The Mac is on battery, so the wake will not turn the mode on." = "Mac 正在使用电池，唤醒后不会开启该模式。";

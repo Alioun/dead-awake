@@ -1,42 +1,70 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" alt="LidAwake app icon: a closed laptop with amber rays on a dark blue background">
+  <img src="docs/images/icon.png" width="128" alt="Dead Awake app icon: a closed laptop with amber rays on a dark blue background">
 </p>
 
-<h1 align="center">LidAwake</h1>
+<h1 align="center">Dead Awake</h1>
 
 <p align="center">A macOS menu bar app that keeps your Mac awake, even with the lid closed.</p>
 
-<p align="center">macOS 13+ · Apple silicon · MIT</p>
+<p align="center">macOS 13+ · Apple silicon and Intel · MIT</p>
 
-<p align="center">
-  <a href="https://www.producthunt.com/products/lidawake?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-lidawake" target="_blank" rel="noopener noreferrer"><img alt="LidAwake - Close your MacBook. Your Mac keeps working | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1318804&amp;theme=light&amp;t=1795339173448"></a>
-</p>
+Dead Awake is a fork of [LidAwake](https://github.com/Vladimir-Podgornyi/LidAwake) by Vladimir Podgornyi. It keeps every LidAwake feature and its whole interface, leaves out LidAwake Pro, and installs its privileged helper without a paid Apple Developer ID. Version 2.0 replaces the small Dead Awake 1.x app and keeps its lid behaviors: it runs only while charging by default, sleeps a closed Mac when it switches to battery, and locks the screen and turns the display off when the lid closes.
 
-<p align="center">
-  <img src="docs/images/demo.gif" width="360" alt="Animation in dark mode with the Amber accent: Keep Screen On and then Run with Lid Closed are selected, the settings are expanded, protections and Sleep when idle are switched on and off, and the settings are collapsed">
-</p>
+## Why Dead Awake
 
-## Why LidAwake
-
-- Keeps the Mac running with the lid closed; no external display is needed.
-- Stops by itself when the Mac gets hot, when the battery runs low, when the timer ends or when the work is done, and can run only while charging.
+- Keeps the Mac running with the lid closed. No external display is needed.
+- Stops by itself when the Mac gets hot, when the battery runs low, when the timer ends or when the work is done, and runs only while charging unless you turn that off.
 - Can wake the Mac at a set time every day, keep it running while the work goes on and let it sleep when the work is done.
 - If the app quits unexpectedly or stops responding, normal sleep returns by itself within two minutes.
-- Open source (MIT), no account and no analytics. The only network activity is a daily check for updates, and it can be turned off.
+- Open source under the MIT license, with no account and no analytics. The only network activity is a daily check for updates, and it can be turned off.
 - The interface is in English, German, Russian, Simplified Chinese, Japanese, French, Spanish, Brazilian Portuguese, Korean and Italian.
 
-LidAwake is an open-source alternative to apps like Amphetamine and to the `caffeinate` command for keeping a Mac awake, including with the lid closed and no external display.
+## Install
+
+1. Download `Dead-Awake-<version>.dmg` from the [latest release](https://github.com/Alioun/dead-awake/releases/latest).
+2. Open the DMG and drag Dead Awake to Applications.
+3. Open Dead Awake from Applications. Its icon appears in the menu bar.
+
+Dead Awake is signed ad hoc and not notarized, so macOS blocks the first launch:
+
+- **macOS 15 and later.** Open the app once and close the warning. Then go to System Settings > Privacy & Security, scroll down to the message about Dead Awake and click Open Anyway. Confirm with your password.
+- **macOS 13 and 14.** Control-click Dead Awake in Applications, choose Open, then click Open in the dialog.
+
+Instead of these steps, you can remove the quarantine flag in Terminal:
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/Dead Awake.app"
+```
+
+Launch at login is on by default and is set up on the first launch from Applications. After login the app starts in Off and does not turn a mode on by itself.
+
+### Approve the helper once
+
+The first time you choose Run with Lid Closed or turn on Wake at, the window shows Approval needed with an Approve button. Approve opens the macOS administrator prompt, which asks for your password once. With it, Dead Awake does three things:
+
+- It copies its root tool to `/Library/PrivilegedHelperTools/io.github.alioun.dead-awake.power`, owned by root.
+- It writes the sudoers rule `/etc/sudoers.d/dead-awake-<user>`, which lets your user run that tool through `sudo` without a password. `visudo` checks the rule before it is installed.
+- It removes the sudoers rules that Dead Awake 1.x left behind.
+
+Then it registers its helper as a launch agent in `~/Library/LaunchAgents` without asking, and the mode turns on. When an update changes the root tool, the window asks for approval again. The helper is installed only when the app is in the Applications folder. macOS may show a notification that Dead Awake added a background item. If background items for Dead Awake are turned off in System Settings > General > Login Items & Extensions, the helper cannot start and the window says so.
+
+Requirements:
+
+- macOS 13 or later.
+- An administrator password for the one approval.
+
+The DMG holds one app for Apple silicon and Intel. LidAwake was developed and tested on a MacBook Air (M1) with macOS 26. Dead Awake 2.0 has not been tested on an Intel Mac. The Glass appearance is available only on macOS 26 and later.
 
 ## What it does
 
-LidAwake keeps a Mac from sleeping in two situations: when you step away from the desk, and when the laptop is closed and travels with you. It lives in the menu bar, has no Dock icon, and offers one switch with three positions, so only one mode can be on at a time.
+Dead Awake keeps a Mac from sleeping in two situations: when you step away from the desk, and when the laptop is closed and travels with you. It lives in the menu bar, has no Dock icon, and offers one switch with three positions, so only one mode can be on at a time.
 
-The window shows the three modes as cards; only the selected one carries its short description. Below them are Settings, What's new and How to use LidAwake. In Settings, the Sleep and wake and General sections can be collapsed. What's new opens by itself the first time a version with news starts.
+The window shows the three modes as cards. Only the selected one carries its short description. Below them are Settings, What's new and How to use Dead Awake. In Settings, the Sleep and wake and General sections can be collapsed.
 
 | | Off | Keep Screen On | Run with Lid Closed |
 |---|---|---|---|
 | For | normal use | stepping away from the desk | the road |
-| Screen | as usual | stays on | may turn off and lock |
+| Screen | as usual | stays on | turns off and locks when the lid closes |
 | Closing the lid | the Mac sleeps | the Mac sleeps | the Mac keeps running |
 | Helper | not used | not used | required |
 | Protections | none | timer only | all five |
@@ -44,9 +72,9 @@ The window shows the three modes as cards; only the selected one carries its sho
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.png">
-    <img src="docs/images/window-light.png" width="357" alt="The LidAwake window with Run with Lid Closed selected and the settings collapsed">
+    <img src="docs/images/window-light.png" width="320" alt="The Dead Awake window with Run with Lid Closed selected and the settings collapsed">
   </picture>
-  <img src="docs/images/keep-screen-on.png" width="354" alt="The LidAwake window with Keep Screen On selected and the Turn off after timer under the mode cards">
+  <img src="docs/images/keep-screen-on.png" width="320" alt="The Dead Awake window with Keep Screen On selected and the Turn off after timer under the mode cards">
 </p>
 
 ## Protections
@@ -56,39 +84,50 @@ Each protection is turned on separately in Settings.
 | Protection | What it does | Default |
 |---|---|---|
 | Stop when the Mac gets hot | Ends the mode when macOS reports the thermal state as serious or critical | on |
-| Stop on low battery | Ends the mode when the Mac runs on battery and the charge is at or below the limit (10 to 50 %). Not used while Only while charging is on, because the mode is already paused on battery | on, 20 % |
-| Only while charging | Pauses the mode on battery power and resumes it when power is connected. The Turn off after timer keeps counting during the pause | off |
-| Turn off after | Ends the mode after the chosen time (30 min to 8 hours), counted from the moment it was switched on | off, 2 hours; set once to 4 hours when Sleep when idle and watched apps first meet, see [Watched apps](#watched-apps) |
-| Sleep when idle | Ends the mode when nothing has been working on the Mac for the chosen time (10 to 60 min) | off, 20 min; turns itself off when the mode ends |
+| Stop on low battery | Ends the mode when the Mac runs on battery and the charge is at or below the limit, from 10 to 50 %. Not used while Only while charging is on, because the mode is already paused on battery | on, 20 % |
+| Only while charging | Pauses the mode on battery power and resumes it when power is connected. The Turn off after timer keeps counting during the pause | on |
+| Turn off after | Ends the mode after the chosen time, from 30 min to 8 hours, counted from the moment it was switched on | off, 2 hours. Set once to 4 hours when Sleep when idle and watched apps first meet, see [Watched apps](#watched-apps) |
+| Sleep when idle | Ends the mode when nothing has been working on the Mac for the chosen time, from 10 to 60 min | off, 20 min. Turns itself off when the mode ends |
 
-The timer applies to both modes; the other four protections apply only to Run with Lid Closed.
+The timer applies to both modes. The other four protections apply only to Run with Lid Closed.
 
-In Run with Lid Closed, the protections and the timer run in the privileged helper, not in the app, so they keep working if the app crashes or stops responding. If the battery level, the power source or the thermal state cannot be read while the matching protection is on, the mode turns off.
+In Run with Lid Closed, the protections and the timer run in the helper, not in the app, so they keep working if the app crashes or stops responding. If the battery level, the power source or the thermal state cannot be read while the matching protection is on, the mode turns off.
 
-When a protection ends or pauses the mode, LidAwake shows a notification and the reason in its window. While Run with Lid Closed waits for power, the window shows a LidAwake paused banner. If the app was not running when the mode ended, it shows the reason the next time it starts.
+When the Mac switches to battery with the lid closed and Only while charging is on, the helper clears the sleep flag and puts the Mac to sleep at once. macOS decides about lid sleep when the lid closes and does not decide again when the flag is cleared later, so without this step the closed Mac would keep running.
 
-Lock screen when the lid closes (on by default) locks the screen as soon as the lid is closed in Run with Lid Closed. It uses a private macOS function; if a macOS version does not have it, the window says so.
+When a protection ends or pauses the mode, Dead Awake shows a notification and the reason in its window. While Run with Lid Closed waits for power, the window shows a Dead Awake paused banner. If the app was not running when the mode ended, it shows the reason the next time it starts.
+
+Lock screen when the lid closes is on by default and locks the screen as soon as the lid closes in Run with Lid Closed. Dead Awake then turns the display off with `pmset displaysleepnow`, also when the lock is turned off. Neither happens while an external display is connected, because the closed Mac then works like macOS's own clamshell mode. The lock uses a private macOS function. If a macOS version does not have it, the window says so.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
+    <img src="docs/images/settings-light.png" width="320" alt="The Dead Awake window in Run with Lid Closed with all settings expanded">
+  </picture>
+</p>
 
 ### Sleep when idle
 
-Turn it on when the Mac has a long job to finish with the lid closed: an AI coding agent such as Claude Code or Codex, a build, a video render. When the job is done, the mode ends. With the lid closed, the Mac then goes to sleep; with the lid open, the usual macOS sleep settings apply.
+Turn it on when the Mac has a long job to finish with the lid closed: an AI coding agent such as Claude Code or Codex, a build, a video render. When the job is done, the mode ends. With the lid closed, the Mac then goes to sleep. With the lid open, the usual macOS sleep settings apply.
 
 Each minute the helper looks for four signs of work:
 
-- the processor load, averaged over the minute, is above about 1.5 cores;
-- a program asks macOS not to sleep, as the `caffeinate` command does;
-- programs started by an app from [Watched apps](#watched-apps) used the processor;
-- the keyboard, mouse or trackpad was used.
+- The processor load, averaged over the minute, is above about 1.5 cores.
+- A program asks macOS not to sleep, as the `caffeinate` command does.
+- Programs started by an app from [Watched apps](#watched-apps) used the processor.
+- The keyboard, mouse or trackpad was used.
 
-A minute with none of them is a quiet minute. When the chosen number of quiet minutes is reached, the mode ends. A sleep request, work in a watched app or input starts the count over. A short burst of load only holds the count where it is; load that lasts three minutes in a row starts it over.
+A minute with none of them is a quiet minute. When the chosen number of quiet minutes is reached, the mode ends. A sleep request, work in a watched app or input starts the count over. A short burst of load only holds the count where it is. Load that lasts three minutes in a row starts it over.
 
-Not counted: network and disk activity by itself, so a download keeps the Mac awake only if the program downloading asks macOS not to sleep, as Safari does; sleep requests from the services of macOS itself; a program that has stopped and is waiting for your answer.
+Network and disk activity by themselves are not counted, so a download keeps the Mac awake only if the program downloading asks macOS not to sleep, as Safari does. Sleep requests from the services of macOS itself and a program that waits for your answer are not counted either.
+
+The helper runs as your user, so it sees only your own processes. Processes of root and of other users count neither as watched-app work nor as the busiest process in the activity log.
 
 While the mode is on, the row in Settings shows what is keeping the Mac awake or how many quiet minutes have been counted.
 
 Sleep when idle applies to one session. When Run with Lid Closed turns off, for any reason, the setting turns itself off too, so the next session keeps the Mac awake until you turn it on again.
 
-If a tool does not ask macOS to stay awake and uses little processor time, LidAwake cannot tell that it is working. Start it through `caffeinate`, which holds a sleep request until the command exits:
+If a tool does not ask macOS to stay awake and uses little processor time, Dead Awake cannot tell that it is working. Start it through `caffeinate`, which holds a sleep request until the command exits:
 
 ```sh
 caffeinate -i make release
@@ -96,42 +135,37 @@ caffeinate -i make release
 
 ### Watched apps
 
-A coding agent in an editor thinks on a server and barely uses the processor, so on its own it can look idle. Watched apps in Settings fixes that: choose the editor or terminal you run it in. When a program that app started, together with the programs it started in turn, uses more than 0.5 seconds of processor time in a minute, LidAwake counts that minute as work; a program that only waits does not. The app's own processes, its windows included, are not counted as its work; typing or clicking in it counts as keyboard and mouse use, as in any other app. The window lists the apps that are open now and the watched apps that are not, and marks the ones whose started programs are working.
+A coding agent in an editor thinks on a server and barely uses the processor, so on its own it can look idle. Watched apps in Settings fixes that: choose the editor or terminal you run it in. When a program that app started, together with the programs it started in turn, uses more than 0.5 seconds of processor time in a minute, Dead Awake counts that minute as work. A program that only waits does not count. The app's own processes, its windows included, are not counted as its work. Typing or clicking in it counts as keyboard and mouse use, as in any other app. The window lists the apps that are open now and the watched apps that are not, and marks the ones whose started programs are working.
 
 <p align="center">
-  <img src="docs/images/watched-apps.png" width="472" alt="The Watched apps window: Code is watched and its started programs are working; Dia, Finder and Spark are open and not watched">
+  <img src="docs/images/watched-apps.png" width="440" alt="The Watched apps window: Example Editor and Example Shell are watched, and the programs Example Editor started are working">
 </p>
 
-The first time Sleep when idle is on and the list has an app, in either order, Turn off after is set to 4 hours if it is off, so a stuck app can't keep the Mac awake forever; if a mode is running, this happens when it ends. This happens once, until the list is emptied, and not when Sleep when idle is on only for a session started by Wake at or for a list kept from a version before 1.2.0. You can change it in Settings.
+The first time Sleep when idle is on and the list has an app, in either order, Turn off after is set to 4 hours if it is off, so a stuck app can't keep the Mac awake forever. If a mode is running, this happens when it ends. It happens once, until the list is emptied, and not when Sleep when idle is on only for a session started by Wake at. You can change it in Settings.
 
-<p align="center">
-  <img src="docs/images/settings-blue.png" width="349" alt="The LidAwake window in Run with Lid Closed with the Safety settings expanded and the Blue accent">
-  <img src="docs/images/settings-amber.png" width="359" alt="The LidAwake window in dark mode in Run with Lid Closed with Safety and Sleep and Wake expanded and the Amber accent">
-</p>
-
-A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. The thermal protection reacts only to what macOS itself reports as overheating: in tests on a MacBook Air (M1) under full CPU load, the system reported a nominal thermal state throughout, so this protection has never been seen to trip.
+A closed laptop in a bag cools poorly. The protections reduce the risk but do not remove it. The thermal protection reacts only to what macOS itself reports as overheating. In tests on a MacBook Air (M1) under full processor load, the system reported a nominal thermal state throughout, so this protection has never been seen to trip.
 
 ### Watching a movie on an external display
 
-To keep a movie playing on a TV or monitor with the lid closed, connect power, choose Run with Lid Closed, and turn off Lock screen when the lid closes and Sleep when idle first: a locked screen would cover the movie, and a video player does not count as work for Sleep when idle. If macOS switches the external display to another desktop when the lid closes, turn off Automatically rearrange Spaces based on most recent use in System Settings > Desktop & Dock.
+To keep a movie playing on a TV or monitor with the lid closed, connect power, choose Run with Lid Closed and turn off Sleep when idle, because a video player does not count as work. With the external display connected, Dead Awake neither locks the screen nor turns the display off when the lid closes. If macOS switches the external display to another desktop when the lid closes, turn off Automatically rearrange Spaces based on most recent use in System Settings > Desktop & Dock.
 
 ## Wake at
 
-Closed the Mac for the night, but need it in the morning for a scheduled job? Turn on Wake at in Settings and choose the time. Every day at that time the Mac wakes up, and if it is on power, LidAwake turns on Run with Lid Closed with Sleep when idle for that session: the Mac keeps running while the work goes on and goes back to sleep when it is done.
+Closed the Mac for the night, but need it in the morning for a scheduled job? Turn on Wake at in Settings and choose the time. Every day at that time the Mac wakes up, and if it is on power, Dead Awake turns on Run with Lid Closed with Sleep when idle for that session. The Mac keeps running while the work goes on and goes back to sleep when it is done.
 
 - On battery, the mode is not turned on and the Mac goes back to sleep. With the lid closed, macOS wakes a Mac on battery only briefly and does not tell apps about it, so the activity log shows the missed wake the next time the Mac wakes up.
 - The mode is turned on only after a wake at the chosen time, and only when Off is selected. If the Mac is already awake at that time, nothing changes.
-- LidAwake must be running. If it is not, the Mac wakes up and goes back to sleep.
-- The helper schedules the next two wakes with macOS; `pmset -g sched` lists them under `io.github.alioun.dead-awake.helper`. Turning Wake at off, or unregistering the helper, removes them.
+- Dead Awake must be running. If it is not, the Mac wakes up and goes back to sleep.
+- The helper schedules the next two wakes with macOS through the root tool. `pmset -g sched` lists them under `io.github.alioun.dead-awake.helper`. Turning Wake at off, or unregistering the helper, removes them.
 
 ## Activity log
 
-Activity log in Settings opens a window with what happened and when: a mode was turned on or off and why, the session was paused on battery and resumed, the Mac went to sleep and woke up, the Mac woke up on schedule or missed a scheduled wake. With Sleep when idle on, it also shows what kept the Mac awake (a program, a watched app whose started programs are working, processor load with the busiest process, or the keyboard and mouse) and when the quiet minutes started to count.
+Activity log in Settings opens a window with what happened and when: a mode was turned on or off and why, the session was paused on battery and resumed, the Mac went to sleep and woke up, the Mac woke up on schedule or missed a scheduled wake. With Sleep when idle on, it also shows what kept the Mac awake and when the quiet minutes started to count. That is a program, a watched app whose started programs are working, processor load with the busiest process, or the keyboard and mouse.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/activity-log-dark.png">
-    <img src="docs/images/activity-log-light.png" width="466" alt="The Activity log window with modes turned on and off">
+    <img src="docs/images/activity-log-light.png" width="440" alt="The Activity log window with modes turned on and off, idle events and a pause on battery">
   </picture>
 </p>
 
@@ -139,69 +173,44 @@ The log keeps the last 200 events in a file on this Mac, `~/Library/Application 
 
 ## Automatic logout
 
-macOS can log you out after a period of inactivity. The setting is in System Settings > Privacy & Security > Advanced… > Log out automatically after inactivity; the Advanced… button is at the bottom of Privacy & Security. Logging out quits all apps, LidAwake included, so the mode ends with the session. LidAwake only reads this setting; it does not change it or work around it.
+macOS can log you out after a period of inactivity. The setting is in System Settings > Privacy & Security > Advanced… > Log out automatically after inactivity. The Advanced… button is at the bottom of Privacy & Security. Logging out quits all apps, Dead Awake included, so the mode ends with the session. Dead Awake only reads this setting. It does not change it or work around it.
 
-When the setting is on and Keep Screen On or Run with Lid Closed is selected, the window shows macOS will log you out with the delay, the path to the switch and a button that opens the Advanced… window of Privacy & Security directly (on macOS 26; on other versions it may open Privacy & Security itself). The warning is not shown when Turn off after is on and set no longer than the logout delay, because the timer ends the mode first. The warning can be dismissed with its close button; it comes back only if the logout delay is set shorter than it was when dismissed. The setting is read again each time the window opens and whenever the mode changes.
+When the setting is on and Keep Screen On or Run with Lid Closed is selected, the window shows macOS will log you out with the delay, the path to the switch and a button that opens the Advanced… window of Privacy & Security. On versions other than macOS 26 the button may open Privacy & Security itself. The warning is not shown when Turn off after is on and set no longer than the logout delay, because the timer ends the mode first. The warning can be dismissed with its close button. It comes back only if the logout delay is set shorter than it was when dismissed.
 
-To see what LidAwake reads:
+To see what Dead Awake reads:
 
 ```sh
-/Applications/LidAwake.app/Contents/MacOS/LidAwake --auto-logout-status
+"/Applications/Dead Awake.app/Contents/MacOS/DeadAwake" --auto-logout-status
 ```
 
 It prints `auto-logout=` followed by the delay in seconds, or `auto-logout=off`.
 
-## Install
-
-1. Download the DMG from the [latest release](https://github.com/Vladimir-Podgornyi/LidAwake/releases/latest).
-2. Drag LidAwake to Applications.
-3. Open LidAwake from Applications. Its icon appears in the menu bar.
-
-Or install it with [Homebrew](https://brew.sh):
-
-```sh
-brew install --cask vladimir-podgornyi/tap/lidawake
-```
-
-Then open LidAwake from Applications.
-
-Launch at login is on by default and is set up on the first launch from Applications. After login the app starts in Off and does not turn a mode on by itself.
-
-The first time you choose Run with Lid Closed, LidAwake registers its helper and asks you to allow it once in System Settings > General > Login Items & Extensions. No password is asked. The window has a button that opens that section. If you allow LidAwake within five minutes, the mode turns on by itself; otherwise choose Run with Lid Closed again. The helper is installed only when the app is in the Applications folder.
-
-Requirements:
-
-- macOS 13 or later.
-- A Mac with Apple silicon. The app does not run on Intel Macs.
-
-LidAwake is developed and tested on a MacBook Air (M1) with macOS 26. Version 1.1.0 was also checked on macOS 13.6 in a virtual machine: the app starts and Run with Lid Closed turns on with the helper. Closing the lid cannot be tested in a virtual machine, and macOS 14 and 15 have not been tested. The Glass appearance is available only on macOS 26 and later.
-
 ## Updates
 
-Once a day the app asks `github.com` for the number of the latest release, and if that gives no answer the app can use, `api.github.com`. The requests carry no data about you or your Mac; their User-Agent contains only the app version. Nothing is downloaded. If a newer version exists, the window shows Update available with a Download button that opens the releases page. A failed check is silent.
+Once a day the app asks `github.com` for the number of the latest Dead Awake release, and if that gives no answer the app can use, `api.github.com`. The requests carry no data about you or your Mac. Their User-Agent contains only the app version. Nothing is downloaded. If a newer version exists, the window shows Update available with a Download button that opens the releases page. A failed check is silent.
 
-The check is turned off with the Check for updates toggle in Settings; when it is off, no requests are made. Updates are installed by hand: download the new DMG, choose Quit LidAwake, and drag LidAwake over the old copy in Applications. Finder does not replace the app while it is running.
+The check is turned off with the Check for updates toggle in Settings, and then no requests are made. Updates are installed by hand: download the new DMG, choose Quit Dead Awake, and drag Dead Awake over the old copy in Applications. Finder does not replace the app while it is running. The new copy needs Open Anyway again, and it asks for approval again when its root tool changed.
 
-If LidAwake was installed with Homebrew, update it with:
+Dead Awake makes no other network requests and contains no analytics. The helper does not use the network.
 
-```sh
-brew upgrade --cask lidawake
-```
+## How the helper works
 
-Homebrew quits LidAwake and unregisters its helper before replacing the app. LidAwake registers the helper again the next time you choose Run with Lid Closed.
+Run with Lid Closed sets the system flag `SleepDisabled`, as `pmset -a disablesleep 1` does. Three parts work together:
 
-LidAwake makes no other network requests and contains no analytics. The helper does not use the network.
+- **The app** runs as you and shows the window. It talks to the helper over XPC.
+- **The helper** is a launch agent in your login session, `~/Library/LaunchAgents/io.github.alioun.dead-awake.helper.plist`. It runs as you, holds the session and runs the protections.
+- **The root tool** is the only part that runs as root. The helper starts it through `sudo -n`, allowed by the sudoers rule from the approval. The tool accepts exactly five commands: turn `SleepDisabled` on or off, sleep the Mac now, schedule or cancel a wake, and print its build. It refuses everything else.
 
-## How it works
+More details:
 
-Run with Lid Closed sets the system flag `SleepDisabled` (`pmset -a disablesleep 1`). A privileged helper, a launchd daemon that runs as root, sets and clears it.
-
-- **Lease.** The helper keeps the flag only while the app keeps renewing the session: the app renews every 30 seconds, and the lease lasts two minutes of awake time. If the renewals stop, the helper clears the flag and normal sleep returns. Quitting LidAwake turns the mode off first.
-- **Leftovers.** The system starts the helper at boot and after a crash. On start it clears a flag that it set earlier and, if that fails, retries every 30 seconds. With nothing to do it exits after two minutes. When the app starts, it also ends a session left over from its previous run.
-- **Signature check.** The helper accepts connections only from LidAwake signed with the developer's Developer ID, and the app talks only to a helper signed the same way. Another program cannot change the flag through the helper.
-- **Someone else's flag.** If `SleepDisabled` was set by another program, LidAwake does not clear it. The helper records the flags it sets in `/Library/Application Support/io.github.alioun.dead-awake`. If the other program clears its flag during a LidAwake session, the helper sets the flag again and treats it as its own.
+- **Lease.** The helper keeps the flag only while the app keeps renewing the session. The app renews every 30 seconds, and the lease lasts two minutes of awake time. If the renewals stop, the helper clears the flag and normal sleep returns. Quitting Dead Awake turns the mode off first.
+- **At login, not at boot.** launchd starts the helper when you log in and again after a crash. On start it clears a flag that it set earlier and, if that fails, retries every 30 seconds. With nothing to do it exits after two minutes. When you log out or shut down, the helper clears its flag before it exits. After a power loss, a flag the helper had set stays until you log in again. When the app starts, it also ends a session left over from its previous run.
+- **Someone else's flag.** If `SleepDisabled` was set by another program, Dead Awake does not clear it. The helper records the flags it sets in `~/Library/Application Support/io.github.alioun.dead-awake`. If the other program clears its flag during a Dead Awake session, the helper sets the flag again and treats it as its own.
+- **Trust boundary.** An ad hoc signature carries no team, so the app and the helper check each other by signing identifier only. A program running as your user could sign itself with that identifier and talk to the helper. The same program could also run the root tool through `sudo` directly, because the sudoers rule allows that for your user. Both paths reach the same five commands, and only root can change the installed tool. The XPC check therefore protects exactly as much as the sudoers rule: any program running as you can keep the Mac awake, put it to sleep or schedule a wake, and gets nothing more as root.
 
 Keep Screen On does not use the helper. It holds a power assertion that prevents idle display sleep, as `caffeinate -d` does.
+
+This design replaces LidAwake's root daemon, which depends on the Developer ID signature of the LidAwake developer. A launch agent registered through `SMAppService` with an ad hoc signature stops after an update, because macOS ties it to the old binary. A plain plist loaded with `launchctl bootstrap` keeps working when the app is replaced.
 
 ## If the Mac does not sleep
 
@@ -213,13 +222,19 @@ pmset -g | grep SleepDisabled
 
 `SleepDisabled 1` means sleep is disabled. `SleepDisabled 0` or no such line means it is not.
 
-To clear the flag by hand, first set LidAwake to Off or quit it, otherwise the helper sets the flag again on the next renewal. Then run:
+To clear the flag by hand, first set Dead Awake to Off or quit it, otherwise the helper sets the flag again on the next renewal. Then run:
 
 ```sh
 sudo pmset -a disablesleep 0
 ```
 
 This also clears a flag that another program has set.
+
+To see the state of the root tool and the helper:
+
+```sh
+"/Applications/Dead Awake.app/Contents/MacOS/DeadAwake" --helper-status
+```
 
 If Sleep when idle ended while a program was asking the Mac to stay awake, the helper may have failed to read the sleep requests. It writes these failures to the system log, with the code macOS returned:
 
@@ -229,59 +244,61 @@ If Sleep when idle ended while a program was asking the Mac to stay awake, the h
 
 ## Uninstall
 
-If LidAwake was installed with Homebrew, first turn off Launch at login in Settings, then run:
+The helper's plist points into the app bundle, so unregister it before deleting the app.
 
-```sh
-brew uninstall --cask lidawake
-```
-
-This quits LidAwake, which turns the mode off, runs `LidAwake --uninstall-helper` to unregister the helper and remove the wakes it scheduled, and removes LidAwake from Applications. With `--zap` it also moves the settings file `~/Library/Preferences/io.github.alioun.dead-awake.plist` to the Trash. The activity log in `~/Library/Application Support/io.github.alioun.dead-awake` and the helper's folder in `/Library/Application Support` are left in place; remove them with the commands in step 5 below.
-
-Without Homebrew:
-
-The helper's launchd job is registered from inside the app bundle, so remove it before deleting the app.
-
-1. In the LidAwake window, choose Off, open Settings and turn off Launch at login.
-2. Choose Quit LidAwake.
-3. Unregister the helper:
+1. In the Dead Awake window, choose Off, open Settings and turn off Launch at login.
+2. Choose Quit Dead Awake.
+3. Unregister the helper and remove the wakes it scheduled:
 
    ```sh
-   /Applications/LidAwake.app/Contents/MacOS/LidAwake --uninstall-helper
+   "/Applications/Dead Awake.app/Contents/MacOS/DeadAwake" --uninstall-helper
    ```
 
-   The command prints the helper state and exits. It also removes the wakes scheduled for Wake at.
-4. Move LidAwake from Applications to the Trash.
-5. Optionally, remove the settings, the activity log and the helper's folder:
+   Without the app, remove the launch agent by hand:
+
+   ```sh
+   launchctl bootout "gui/$UID/io.github.alioun.dead-awake.helper"
+   rm ~/Library/LaunchAgents/io.github.alioun.dead-awake.helper.plist
+   ```
+
+4. Remove the root tool and the sudoers rule:
+
+   ```sh
+   sudo rm /Library/PrivilegedHelperTools/io.github.alioun.dead-awake.power "/etc/sudoers.d/dead-awake-${USER//./_}"
+   ```
+
+5. Move Dead Awake from Applications to the Trash.
+6. Optionally, remove the settings and the folder with the activity log and the helper's records:
 
    ```sh
    defaults delete io.github.alioun.dead-awake
    rm -r "$HOME/Library/Application Support/io.github.alioun.dead-awake"
-   sudo rm -r "/Library/Application Support/io.github.alioun.dead-awake"
    ```
 
 ## Build from source
 
-You need macOS and Xcode; the scripts call `swift build`, `xcrun actool` and `codesign`. The project is a Swift package without an Xcode project file.
+You need macOS and Xcode 26. The scripts call `swift build`, `lipo`, `xcrun actool` and `codesign`. The project is a Swift package without an Xcode project file.
 
 ```sh
-scripts/build-app.sh                # builds build/LidAwake.app
-ARCH=x86_64 scripts/build-app.sh    # builds an Intel app in build/x86_64/LidAwake.app
-scripts/install-app.sh              # quits a running LidAwake and copies the app to /Applications
+swift test                          # runs the unit tests
 scripts/check-localizations.sh      # checks that every interface string exists in all ten languages
+scripts/build-app.sh                # builds build/Dead Awake.app for Apple silicon and Intel
+scripts/install-app.sh              # quits running copies, installs to /Applications and starts the app
+scripts/release.sh                  # builds the app and packs build/Dead-Awake-<version>.dmg
 ```
 
-`build-app.sh` signs with a Developer ID Application certificate of team `ZW984867UC` from the keychain, or with the identity in `SIGN_IDENTITY`. Without such a certificate it signs ad hoc and prints a warning that the privileged helper will not work in this build. The app and the helper accept each other only with a Developer ID signature of that team. Run with Lid Closed has not been tested in a build signed any other way.
+`build-app.sh` builds each architecture in its own scratch folder under `.build`, joins the three executables with `lipo` and signs everything ad hoc. Each executable gets its own signing identifier, and the script checks that the app and the helper accept each other. `release.sh` packs the DMG without notarization.
 
-`build-app.sh` builds for Apple silicon (`ARCH=arm64`, the default) or for Intel (`ARCH=x86_64`), never both in one app, and stops if a binary has another architecture.
+`install-app.sh` quits Dead Awake and Lid Awake, the name of Dead Awake 1.0 and 1.1, and kills a copy that is still running after 5 seconds. It removes the copies that the 1.x build script put in `~/Applications`, installs the app to `/Applications` and starts it through Finder.
 
-`scripts/release.sh` builds, notarizes and packs the DMG for a release; with `ARCH=x86_64` it makes `LidAwake-<version>-intel.dmg`. It needs the Developer ID certificate of that team and a `notarytool` keychain profile.
+To release, raise `CFBundleShortVersionString` in `Resources/Info.plist` and push to `main`. The Build workflow runs the tests and the localization check, builds the DMG and creates the release `v<version>` with it when that release does not exist yet.
 
 ## Languages
 
-The interface is in English, German, Russian, Simplified Chinese, Japanese, French, Spanish, Brazilian Portuguese, Korean and Italian. The language follows the system settings. To use another of these languages for this app only, choose LidAwake in System Settings > General > Language & Region > Applications and select the language.
+The interface is in English, German, Russian, Simplified Chinese, Japanese, French, Spanish, Brazilian Portuguese, Korean and Italian. The language follows the system settings. To use another of these languages for this app only, choose Dead Awake in System Settings > General > Language & Region > Applications and select the language.
 
-Korean translation reviewed by Moon.
+The translations come from LidAwake. Moon reviewed its Korean translation.
 
-## License
+## License and credit
 
-[MIT](LICENSE)
+Dead Awake is a fork of [LidAwake](https://github.com/Vladimir-Podgornyi/LidAwake) by Vladimir Podgornyi, released under the [MIT license](LICENSE). The license keeps the LidAwake copyright notice beside the one for the Dead Awake changes. The How to use Dead Awake window credits LidAwake in every language and links to it.

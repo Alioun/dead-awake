@@ -185,6 +185,7 @@
 "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "설정에서 ‘유휴 시 잠자기’는 작업이 끝나면 Mac을 잠자기 상태로 전환하고, ‘자동 끄기’는 정한 시간이 지나면 모드를 종료합니다. ‘유휴 시 잠자기’가 켜져 있을 때 처음으로 지켜보는 앱을 추가하면, 멈춘 앱이 Mac을 계속 깨어 있게 하지 않도록 ‘자동 끄기’가 4⁠시간으로 설정됩니다. Mac이 과열되거나 배터리가 부족해도 모드가 중지됩니다.";
 "Avoid packing a running Mac in a closed bag" = "작동 중인 Mac을 닫힌 가방에 넣지 마세요";
 "A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use Dead Awake at your own risk." = "가방 속에 넣어 닫아 둔 노트북은 열이 잘 빠져나가지 않습니다. 보호 기능은 위험을 줄여주지만 완전히 없애지는 못합니다. 부득이하게 작동 중인 상태로 이동해야 한다면 사용 시간을 짧게 유지하고 온도를 수시로 확인하세요. Dead Awake 사용에 따른 책임은 사용자 본인에게 있습니다.";
+"Dead Awake is a fork of %@ by Vladimir Podgornyi." = "Dead Awake는 Vladimir Podgornyi의 %@에서 파생된 앱입니다.";
 "Source code" = "소스 코드";
 "Works only with Sleep when idle in Run with Lid Closed." = "‘덮개 닫고 실행’에서 ‘유휴 시 잠자기’가 켜져 있을 때만 작동합니다.";
 "The Mac is on battery, so the wake will not turn the mode on." = "Mac이 배터리로 작동 중이어서 깨어나도 모드가 켜지지 않습니다.";
