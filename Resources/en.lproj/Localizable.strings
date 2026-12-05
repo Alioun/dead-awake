@@ -1,0 +1,210 @@
+/* Modes */
+"Off" = "Off";
+"Keep Screen On" = "Keep Screen On";
+"Run with Lid Closed" = "Run with Lid Closed";
+"The Mac sleeps as usual." = "The Mac sleeps as usual.";
+"For stepping away from the desk. Closing the lid still puts the Mac to sleep." = "For stepping away from the desk. Closing the lid still puts the Mac to sleep.";
+"For the road. Keeps working with the lid shut or the screen locked." = "For the road. Keeps working with the lid shut or the screen locked.";
+
+/* Status line */
+"%@ left" = "%@ left";
+"Screen stays on" = "Screen stays on";
+"Paused · on battery" = "Paused · on battery";
+"Battery %lld%%" = "Battery %lld%%";
+"Battery unknown" = "Battery unknown";
+
+/* Durations and values */
+"%lld min" = "%lld min";
+"%lld h" = "%lld h";
+"%lld h %lld min" = "%lld h %lld min";
+"30 min" = "30 min";
+"1 hour" = "1 hour";
+"2 hours" = "2 hours";
+"4 hours" = "4 hours";
+"8 hours" = "8 hours";
+"%lld%%" = "%lld%%";
+
+/* Settings */
+"Safety" = "Safety";
+"Timer" = "Timer";
+"Safety · lid closed only" = "Safety · lid closed only";
+"Sleep and wake" = "Sleep and wake";
+"General" = "General";
+"Stop when the Mac gets hot" = "Stop when the Mac gets hot";
+"Ends the session under thermal pressure" = "Ends the session under thermal pressure";
+"Stop on low battery" = "Stop on low battery";
+"When the charge drops below the limit" = "When the charge drops below the limit";
+"Not used with Only while charging" = "Not used with Only while charging";
+"Battery limit" = "Battery limit";
+"Only while charging" = "Only while charging";
+"Pauses on battery, resumes on power" = "Pauses on battery, resumes on power";
+"Turn off after" = "Turn off after";
+"Counts from the moment you switch on" = "Counts from the moment you switch on";
+"Sleep when idle" = "Sleep when idle";
+"After the work is done · for one session" = "After the work is done · for one session";
+"Kept awake by %@" = "Kept awake by %@";
+"Kept awake by CPU load" = "Kept awake by CPU load";
+"Kept awake by keyboard or mouse" = "Kept awake by keyboard or mouse";
+"Idle for %lld of %lld min" = "Idle for %lld of %lld min";
+"Wake at" = "Wake at";
+"If the Mac is asleep, every day, on power only" = "If the Mac is asleep, every day, on power only";
+"Could not set the wake" = "Could not set the wake";
+"Lock screen when the lid closes" = "Lock screen when the lid closes";
+"Screen lock is not available on this macOS version." = "Screen lock is not available on this macOS version.";
+"Launch at login" = "Launch at login";
+"Turn it on in System Settings > General > Login Items & Extensions." = "Turn it on in System Settings > General > Login Items & Extensions.";
+"Move LidAwake to the Applications folder to launch it at login." = "Move LidAwake to the Applications folder to launch it at login.";
+"Appearance" = "Appearance";
+"Glass" = "Glass";
+"Solid" = "Solid";
+"Accent" = "Accent";
+"Blue" = "Blue";
+"System" = "System";
+"Amber" = "Amber";
+"Settings" = "Settings";
+"Collapsed" = "Collapsed";
+"Expanded" = "Expanded";
+"Quit LidAwake" = "Quit LidAwake";
+
+/* Helper messages */
+"Permission needed" = "Permission needed";
+"Allow LidAwake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "Allow LidAwake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do.";
+"Allow LidAwake in System Settings > General > Login Items & Extensions, then choose %@ again." = "Allow LidAwake in System Settings > General > Login Items & Extensions, then choose %@ again.";
+"Allow LidAwake in System Settings > General > Login Items & Extensions." = "Allow LidAwake in System Settings > General > Login Items & Extensions.";
+"Move LidAwake to Applications" = "Move LidAwake to Applications";
+"%@ needs the app in the Applications folder." = "%@ needs the app in the Applications folder.";
+"LidAwake must be in /Applications to install the helper." = "LidAwake must be in /Applications to install the helper.";
+"The helper did not start" = "The helper did not start";
+"Install the helper to run with the lid closed." = "Install the helper to run with the lid closed.";
+"The helper could not be installed." = "The helper could not be installed.";
+"The helper could not be updated." = "The helper could not be updated.";
+"The helper did not respond." = "The helper did not respond.";
+"Unexpected helper reply." = "Unexpected helper reply.";
+"Unexpected helper interface." = "Unexpected helper interface.";
+"The helper reported error %lld." = "The helper reported error %lld.";
+"Open System Settings" = "Open System Settings";
+"Try Again" = "Try Again";
+
+/* Mode messages and notifications */
+"Could not turn on" = "Could not turn on";
+"Something went wrong" = "Something went wrong";
+"LidAwake turned off" = "LidAwake turned off";
+"LidAwake was restarted. Turn the mode on again if you need it." = "LidAwake was restarted. Turn the mode on again if you need it.";
+"The timer ran out." = "The timer ran out.";
+"The battery dropped below the limit." = "The battery dropped below the limit.";
+"The battery dropped to %lld%%." = "The battery dropped to %lld%%.";
+"The battery level could not be read." = "The battery level could not be read.";
+"The Mac got too hot." = "The Mac got too hot.";
+"The thermal state could not be read." = "The thermal state could not be read.";
+"The power source could not be read." = "The power source could not be read.";
+"The battery is at %lld%%, at or below the %lld%% limit." = "The battery is at %lld%%, at or below the %lld%% limit.";
+"LidAwake closed unexpectedly, so normal sleep was restored." = "LidAwake closed unexpectedly, so normal sleep was restored.";
+"Nothing was working for %lld minutes." = "Nothing was working for %lld minutes.";
+"Nothing was working for a while." = "Nothing was working for a while.";
+"LidAwake paused" = "LidAwake paused";
+"Running on battery. It resumes when you plug in." = "Running on battery. It resumes when you plug in.";
+"Only while charging is on, so %@ waits until power is connected." = "Only while charging is on, so %@ waits until power is connected.";
+
+/* Updates */
+"Check for updates" = "Check for updates";
+"Update available" = "Update available";
+"LidAwake %@ is available. You have %@." = "LidAwake %@ is available. You have %@.";
+"Download" = "Download";
+
+/* Automatic logout */
+"macOS will log you out" = "macOS will log you out";
+"Dismiss" = "Dismiss";
+"Privacy & Security > Advanced… > Log out automatically after inactivity" = "Privacy & Security > Advanced… > Log out automatically after inactivity";
+"Automatic logout after %@ of inactivity is on. The mode ends when macOS logs you out." = "Automatic logout after %@ of inactivity is on. The mode ends when macOS logs you out.";
+
+/* Activity log */
+"Activity log" = "Activity log";
+"Activity Log" = "Activity Log";
+"Today" = "Today";
+"Yesterday" = "Yesterday";
+"Last 200 events · kept only on this Mac" = "Last 200 events · kept only on this Mac";
+"Clear" = "Clear";
+"No events yet" = "No events yet";
+"Run with Lid Closed turned on" = "Run with Lid Closed turned on";
+"Run with Lid Closed turned off" = "Run with Lid Closed turned off";
+"Keep Screen On turned on" = "Keep Screen On turned on";
+"Keep Screen On turned off" = "Keep Screen On turned off";
+"Paused" = "Paused";
+"Resumed" = "Resumed";
+"Idle" = "Idle";
+"Mac went to sleep" = "Mac went to sleep";
+"Mac woke up" = "Mac woke up";
+"By you" = "By you";
+"On schedule" = "On schedule";
+"Run with Lid Closed not turned on" = "Run with Lid Closed not turned on";
+"Not on power" = "Not on power";
+"Mac was on battery or turned off" = "Mac was on battery or turned off";
+"The timer ended after %@." = "The timer ended after %@.";
+"Running on battery" = "Running on battery";
+"Power connected" = "Power connected";
+"The app asked macOS not to sleep." = "The app asked macOS not to sleep.";
+"Busiest app: %@" = "Busiest app: %@";
+"Started programs are working" = "Started programs are working";
+"No work detected, counting %lld minutes" = "No work detected, counting %lld minutes";
+"LidAwake was restarted." = "LidAwake was restarted.";
+"Watched apps" = "Watched apps";
+"Watched Apps" = "Watched Apps";
+"None" = "None";
+"While a watched app runs programs it started, such as a coding agent, a build or a script, Sleep when idle keeps counting it as work. Typing in the app and its own windows do not count." = "While a watched app runs programs it started, such as a coding agent, a build or a script, Sleep when idle keeps counting it as work. Typing in the app and its own windows do not count.";
+"Turn off after is set to 4 hours, so a stuck app can't keep the Mac awake forever. You can change it in Settings." = "Turn off after is set to 4 hours, so a stuck app can't keep the Mac awake forever. You can change it in Settings.";
+"Turn off after will be set to 4 hours when LidAwake stops keeping the Mac awake. You can change it in Settings." = "Turn off after will be set to 4 hours when LidAwake stops keeping the Mac awake. You can change it in Settings.";
+"Open now" = "Open now";
+"Watched, not open" = "Watched, not open";
+"Started programs are working now" = "Started programs are working now";
+"Nothing running" = "Nothing running";
+"Not open" = "Not open";
+"Add Other App…" = "Add Other App…";
+"Done" = "Done";
+
+/* LidAwake Pro */
+"Movie on a TV, In a Bag, waits for downloads and exports" = "Movie on a TV, In a Bag, waits for downloads and exports";
+
+"−%lld%%" = "−%lld%%";
+"until %@" = "until %@";
+
+/* What's new and How to use LidAwake */
+"What's new" = "What's new";
+"How to use LidAwake" = "How to use LidAwake";
+"What's new in %@" = "What's new in %@";
+"Version %@" = "Version %@";
+"and %lld earlier updates" = "and %lld earlier updates";
+"Six new languages" = "Six new languages";
+"Only in LidAwake Pro %@" = "Only in LidAwake Pro %@";
+"Movie on a TV" = "Movie on a TV";
+"Close the lid and the movie keeps playing on the TV." = "Close the lid and the movie keeps playing on the TV.";
+"Waits for downloads" = "Waits for downloads";
+"Stays awake until a big download is done, then sleeps." = "Stays awake until a big download is done, then sleeps.";
+"Waits for video exports" = "Waits for video exports";
+"Stays awake while a video renders, then sleeps." = "Stays awake while a video renders, then sleeps.";
+"In a Bag" = "In a Bag";
+"One switch with stricter protections for a Mac in a bag." = "One switch with stricter protections for a Mac in a bag.";
+"New" = "New";
+"Updates in one click" = "Updates in one click";
+"The Download button opens your purchases, where the new version is ready." = "The Download button opens your purchases, where the new version is ready.";
+"−%lld%% on LidAwake Pro" = "−%lld%% on LidAwake Pro";
+"one-time" = "one-time";
+"one-time · until %@" = "one-time · until %@";
+"Get Pro" = "Get Pro";
+"Continue" = "Continue";
+"Pick a mode" = "Pick a mode";
+"Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back.";
+"Allow the helper once" = "Allow the helper once";
+"The first time you choose Run with Lid Closed, allow LidAwake in System Settings › General › Login Items & Extensions. No password is needed." = "The first time you choose Run with Lid Closed, allow LidAwake in System Settings › General › Login Items & Extensions. No password is needed.";
+"Let it end by itself" = "Let it end by itself";
+"In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low.";
+"Avoid packing a running Mac in a closed bag" = "Avoid packing a running Mac in a closed bag";
+"A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use LidAwake at your own risk." = "A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use LidAwake at your own risk.";
+"Website" = "Website";
+"Source code" = "Source code";
+"Works only with Sleep when idle in Run with Lid Closed." = "Works only with Sleep when idle in Run with Lid Closed.";
+"The Mac is on battery, so the wake will not turn the mode on." = "The Mac is on battery, so the wake will not turn the mode on.";
+"On for this session, turned on by Wake at." = "On for this session, turned on by Wake at.";
+"This Mac has no battery." = "This Mac has no battery.";
+"Set to 4 hours for watched apps." = "Set to 4 hours for watched apps.";
+"Will be set to 4 hours for watched apps when the mode ends." = "Will be set to 4 hours for watched apps when the mode ends.";
+"%@ The timer keeps counting." = "%@ The timer keeps counting.";
