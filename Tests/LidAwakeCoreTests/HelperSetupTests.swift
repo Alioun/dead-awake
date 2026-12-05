@@ -96,7 +96,7 @@ final class HelperSetupTests: XCTestCase {
     }
 
     func testOutdatedHelperIsReinstalledAndModeStarts() async {
-        let helper = FakeInstaller(.outdated(6))
+        let helper = FakeInstaller(.outdated)
         let setup = makeSetup(helper)
         await setup.select(.lidClosed)
         XCTAssertEqual(helper.calls, ["refresh", "install"])

@@ -117,9 +117,10 @@ final class HelperClientTests: XCTestCase {
     func testStateMapping() async {
         let cases: [(HelperRegistration, Int?, HelperState)] = [
             (.notRegistered, nil, .notInstalled),
-            (.stale, 1, .outdated(1)),
+            (.stale, 1, .outdated),
+            (.stale, nil, .outdated),
             (.enabled, 1, .ready),
-            (.enabled, 2, .outdated(2)),
+            (.enabled, 2, .outdated),
             (.enabled, nil, .error(HelperError.timeout.localizedDescription)),
         ]
         for (registration, version, expected) in cases {
@@ -168,7 +169,7 @@ final class HelperClientTests: XCTestCase {
         let connection = FakeConnection(2)
         let sut = client(service, connection)
         await sut.refresh()
-        XCTAssertEqual(sut.state, .outdated(2))
+        XCTAssertEqual(sut.state, .outdated)
 
         service.onRegister = { connection.version = 1 }
         await sut.install()
@@ -336,7 +337,7 @@ final class HelperClientTests: XCTestCase {
     func testStaleRegistrationIsOutdated() async {
         let sut = client(FakeService(.stale), FakeConnection(1))
         await sut.refresh()
-        XCTAssertEqual(sut.state, .outdated(1))
+        XCTAssertEqual(sut.state, .outdated)
         XCTAssertFalse(sut.isRegistrationCurrent)
     }
 
@@ -365,6 +366,29 @@ final class HelperClientTests: XCTestCase {
         let service = FakeService(.stale)
         let sut = client(service, FakeConnection(1))
         await sut.updateIfOutdated()
+        XCTAssertEqual(service.calls, ["unregister", "register"])
+        XCTAssertEqual(sut.state, .ready)
+    }
+
+    /// After the app moves or updates, the stale plist can name a helper that no longer exists.
+    func testLaunchReinstallsStaleRegistrationWhoseHelperIsGone() async {
+        let service = FakeService(.stale)
+        let connection = FakeConnection(nil)
+        service.onRegister = { connection.version = 1 }
+        let sut = client(service, connection)
+        await sut.updateIfOutdated()
+        XCTAssertEqual(service.calls, ["unregister", "register"])
+        XCTAssertEqual(sut.state, .ready)
+        let ready = await sut.isReady()
+        XCTAssertTrue(ready)
+    }
+
+    func testPrepareForSessionReinstallsStaleRegistrationWhoseHelperIsGone() async throws {
+        let service = FakeService(.stale)
+        let connection = FakeConnection(nil)
+        service.onRegister = { connection.version = 1 }
+        let sut = client(service, connection)
+        try await sut.prepareForSession()
         XCTAssertEqual(service.calls, ["unregister", "register"])
         XCTAssertEqual(sut.state, .ready)
     }
@@ -425,7 +449,7 @@ final class HelperClientTests: XCTestCase {
         connection.build = "build-a"
         let sut = client(FakeService(.enabled), connection)
         await sut.refresh()
-        XCTAssertEqual(sut.state, .outdated(1))
+        XCTAssertEqual(sut.state, .outdated)
     }
 
     func testLaunchReregistersHelperOfAnotherBuild() async {
@@ -448,7 +472,7 @@ final class HelperClientTests: XCTestCase {
         let sut = client(service, connection)
         await sut.updateIfOutdated()
         XCTAssertEqual(service.calls, ["unregister", "register"])
-        XCTAssertEqual(sut.state, .outdated(1))
+        XCTAssertEqual(sut.state, .outdated)
 
         do {
             try await sut.prepareForSession()
@@ -460,7 +484,7 @@ final class HelperClientTests: XCTestCase {
             )
         }
         XCTAssertEqual(service.calls, ["unregister", "register", "unregister", "register"])
-        XCTAssertEqual(sut.state, .outdated(1))
+        XCTAssertEqual(sut.state, .outdated)
     }
 
     func testUnreadableRunningBuildIsNotOutdated() async {
@@ -492,7 +516,7 @@ final class HelperClientTests: XCTestCase {
         let connection = FakeConnection(2)
         let sut = client(FakeService(.enabled), connection)
         await sut.refresh()
-        XCTAssertEqual(sut.state, .outdated(2))
+        XCTAssertEqual(sut.state, .outdated)
         XCTAssertEqual(connection.buildReads, 0)
     }
 

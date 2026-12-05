@@ -13,7 +13,7 @@ public enum HelperState: Equatable {
     case ready
     case error(String)
     /// The agent runs another protocol version or build, or its plist is stale; registering again replaces it.
-    case outdated(Int)
+    case outdated
 }
 
 /// Whether the running helper was started from the same executable as the one in this bundle.
@@ -188,16 +188,18 @@ public final class HelperClient: ObservableObject, HelperPreparing {
     }
 
     private func agentState() async -> HelperState {
-        let registration = service.registration
-        switch registration {
+        switch service.registration {
         case .notRegistered:
             return .notInstalled
-        case .stale, .enabled:
+        case .stale:
+            // The plist may name a helper that moved or was deleted with an old copy of the app,
+            // so no XPC reply is needed to know that it must be registered again.
+            return .outdated
+        case .enabled:
             do {
-                let version = try await connection.protocolVersion()
-                guard version == expectedVersion, registration == .enabled else { return .outdated(version) }
+                guard try await connection.protocolVersion() == expectedVersion else { return .outdated }
                 // An unreadable build counts as current, so a failed read never blocks a session.
-                return await buildStatus() == .stale ? .outdated(version) : .ready
+                return await buildStatus() == .stale ? .outdated : .ready
             } catch {
                 return .error(error.localizedDescription)
             }
