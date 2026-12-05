@@ -37,8 +37,8 @@ struct HelpContent: View {
                 )
                 HelpStep(
                     number: 2,
-                    title: "Allow the helper once",
-                    text: "The first time you choose Run with Lid Closed, allow Dead Awake in System Settings › General › Login Items & Extensions. No password is needed.",
+                    title: "Approve the helper once",
+                    text: "The first time you choose Run with Lid Closed, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again.",
                     accent: accent,
                     onAccent: onAccent
                 )

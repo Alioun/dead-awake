@@ -27,9 +27,26 @@ private final class FakeService: HelperService {
         calls.append("unregister")
         registration = .notRegistered
     }
+}
 
-    func openSystemSettings() {
-        calls.append("settings")
+private final class FakeTool: ToolApproving {
+    var current: ToolStatus
+    var result: ToolApprovalResult = .approved
+    var statusAfterApproval: ToolStatus = .current
+    private(set) var approvals = 0
+
+    init(_ status: ToolStatus = .current) {
+        current = status
+    }
+
+    func status() -> ToolStatus { current }
+
+    func approve() async -> ToolApprovalResult {
+        approvals += 1
+        if result == .approved {
+            current = statusAfterApproval
+        }
+        return result
     }
 }
 
@@ -83,10 +100,12 @@ final class HelperClientTests: XCTestCase {
     private func client(
         _ service: FakeService,
         _ connection: FakeConnection,
-        bundle: URL? = nil
+        bundle: URL? = nil,
+        tool: FakeTool = FakeTool()
     ) -> HelperClient {
         HelperClient(
             service: service,
+            tool: tool,
             connection: connection,
             bundleURL: bundle ?? applications,
             expectedVersion: 1,
@@ -226,10 +245,85 @@ final class HelperClientTests: XCTestCase {
         XCTAssertTrue(WakePreferences(defaults: defaults).wakeEnabled)
     }
 
-    func testOpenSystemSettings() {
+    // MARK: Setup states
+
+    func testSetupStatesComeInOrderRuleToolAgent() async {
+        let cases: [(ToolStatus, HelperRegistration, HelperState)] = [
+            (.notApproved, .enabled, .notApproved),
+            (.notApproved, .notRegistered, .notApproved),
+            (.outdated, .enabled, .toolOutdated),
+            (.outdated, .notRegistered, .toolOutdated),
+            (.current, .notRegistered, .notInstalled),
+            (.current, .enabled, .ready),
+        ]
+        for (tool, registration, expected) in cases {
+            let sut = client(FakeService(registration), FakeConnection(1), tool: FakeTool(tool))
+            await sut.refresh()
+            XCTAssertEqual(sut.state, expected, "\(tool) \(registration)")
+        }
+    }
+
+    func testApprovalInstallsTheToolAndLeavesTheAgentToInstall() async {
         let service = FakeService(.notRegistered)
-        client(service, FakeConnection(nil)).openSystemSettings()
-        XCTAssertEqual(service.calls, ["settings"])
+        let tool = FakeTool(.notApproved)
+        let sut = client(service, FakeConnection(1), tool: tool)
+        let result = await sut.approve()
+        XCTAssertEqual(result, .approved)
+        XCTAssertEqual(tool.approvals, 1)
+        XCTAssertEqual(sut.state, .notInstalled)
+        XCTAssertEqual(service.calls, [])
+    }
+
+    func testCancelledApprovalKeepsTheState() async {
+        let tool = FakeTool(.outdated)
+        tool.result = .cancelled
+        let sut = client(FakeService(.enabled), FakeConnection(1), tool: tool)
+        let result = await sut.approve()
+        XCTAssertEqual(result, .cancelled)
+        XCTAssertEqual(sut.state, .toolOutdated)
+    }
+
+    func testApprovalOutsideApplicationsShowsNoPrompt() async {
+        let tool = FakeTool(.notApproved)
+        let sut = client(FakeService(.notRegistered), FakeConnection(nil), bundle: elsewhere, tool: tool)
+        let result = await sut.approve()
+        XCTAssertEqual(result, .failed(HelperError.notInApplications.localizedDescription))
+        XCTAssertEqual(tool.approvals, 0)
+        XCTAssertEqual(sut.state, .error(HelperError.notInApplications.localizedDescription))
+    }
+
+    func testInstallDoesNotReregisterAReadyAgentWhileTheToolIsOutdated() async {
+        let service = FakeService(.enabled)
+        let sut = client(service, FakeConnection(1), tool: FakeTool(.outdated))
+        await sut.install()
+        XCTAssertEqual(service.calls, [])
+        XCTAssertEqual(sut.state, .toolOutdated)
+    }
+
+    func testLaunchLeavesAnOutdatedToolForTheSetup() async {
+        let service = FakeService(.enabled)
+        let tool = FakeTool(.outdated)
+        let sut = client(service, FakeConnection(1), tool: tool)
+        await sut.updateIfOutdated()
+        XCTAssertEqual(service.calls, [])
+        XCTAssertEqual(tool.approvals, 0)
+        XCTAssertEqual(sut.state, .toolOutdated)
+    }
+
+    func testPrepareForSessionAsksForApproval() async {
+        for status in [ToolStatus.notApproved, .outdated] {
+            let sut = client(FakeService(.enabled), FakeConnection(1), tool: FakeTool(status))
+            do {
+                try await sut.prepareForSession()
+                XCTFail("expected an error")
+            } catch {
+                XCTAssertEqual(
+                    error as? HelperError,
+                    .notReady("Approve Dead Awake with your administrator password first."),
+                    "\(status)"
+                )
+            }
+        }
     }
 
     func testCurrentRegistrationIsReady() async {

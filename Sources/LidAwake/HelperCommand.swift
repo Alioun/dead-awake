@@ -76,6 +76,7 @@ enum HelperCommand: Equatable {
         } catch {
             printError("helper: \(error.localizedDescription)")
         }
+        line += " \(client.toolStatus().statusField)"
         if registration != .notRegistered {
             line += " \(build.statusField)"
             line += " registration=\(client.isRegistrationCurrent ? "current" : "stale")"

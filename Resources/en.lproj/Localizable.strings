@@ -67,16 +67,20 @@
 "Quit Dead Awake" = "Quit Dead Awake";
 
 /* Helper messages */
-"Permission needed" = "Permission needed";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do.";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose %@ again." = "Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose %@ again.";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions." = "Allow Dead Awake in System Settings > General > Login Items & Extensions.";
 "Move Dead Awake to Applications" = "Move Dead Awake to Applications";
+"Approval needed" = "Approval needed";
+"Dead Awake needs your administrator password once to install the tool that changes sleep settings." = "Dead Awake needs your administrator password once to install the tool that changes sleep settings.";
+"Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve.";
+"Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings." = "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings.";
+"Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve.";
 "%@ needs the app in the Applications folder." = "%@ needs the app in the Applications folder.";
 "Dead Awake must be in /Applications to install the helper." = "Dead Awake must be in /Applications to install the helper.";
 "The helper did not start" = "The helper did not start";
 "Install the helper to run with the lid closed." = "Install the helper to run with the lid closed.";
+"Approve Dead Awake with your administrator password first." = "Approve Dead Awake with your administrator password first.";
 "The helper could not be installed." = "The helper could not be installed.";
+"The tool that changes sleep settings could not be installed." = "The tool that changes sleep settings could not be installed.";
+"Your user name has characters that Dead Awake cannot put in a sudoers rule." = "Your user name has characters that Dead Awake cannot put in a sudoers rule.";
 "The helper could not be updated." = "The helper could not be updated.";
 "The helper did not respond." = "The helper did not respond.";
 "Unexpected helper reply." = "Unexpected helper reply.";
@@ -86,6 +90,7 @@
 "The helper did not stop." = "The helper did not stop.";
 "Open System Settings" = "Open System Settings";
 "Try Again" = "Try Again";
+"Approve" = "Approve";
 
 /* Mode messages and notifications */
 "Could not turn on" = "Could not turn on";
@@ -174,8 +179,8 @@
 "Continue" = "Continue";
 "Pick a mode" = "Pick a mode";
 "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back.";
-"Allow the helper once" = "Allow the helper once";
-"The first time you choose Run with Lid Closed, allow Dead Awake in System Settings › General › Login Items & Extensions. No password is needed." = "The first time you choose Run with Lid Closed, allow Dead Awake in System Settings › General › Login Items & Extensions. No password is needed.";
+"Approve the helper once" = "Approve the helper once";
+"The first time you choose Run with Lid Closed, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "The first time you choose Run with Lid Closed, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again.";
 "Let it end by itself" = "Let it end by itself";
 "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low.";
 "Avoid packing a running Mac in a closed bag" = "Avoid packing a running Mac in a closed bag";

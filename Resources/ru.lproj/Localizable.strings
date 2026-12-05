@@ -67,16 +67,20 @@
 "Quit Dead Awake" = "Завершить Dead Awake";
 
 /* Helper messages */
-"Permission needed" = "Нужно разрешение";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "Разрешите Dead Awake: «Системные настройки» > «Основные» > «Объекты входа и расширения». Режим включится сразу после этого.";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose %@ again." = "Разрешите Dead Awake: «Системные настройки» > «Основные» > «Объекты входа и расширения». Затем снова выберите «%@».";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions." = "Разрешите Dead Awake: «Системные настройки» > «Основные» > «Объекты входа и расширения».";
 "Move Dead Awake to Applications" = "Переместить Dead Awake в «Программы»";
+"Approval needed" = "Нужно подтверждение";
+"Dead Awake needs your administrator password once to install the tool that changes sleep settings." = "Dead Awake один раз нужен пароль администратора, чтобы установить инструмент, который меняет настройки сна.";
+"Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake один раз нужен пароль администратора, чтобы установить инструмент, который меняет настройки сна. Режим включится сразу после подтверждения.";
+"Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings." = "Dead Awake обновился, и ему нужен пароль администратора, чтобы обновить инструмент, который меняет настройки сна.";
+"Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake обновился, и ему нужен пароль администратора, чтобы обновить инструмент, который меняет настройки сна. Режим включится сразу после подтверждения.";
 "%@ needs the app in the Applications folder." = "Для режима «%@» приложение должно лежать в папке «Программы».";
 "Dead Awake must be in /Applications to install the helper." = "Чтобы установить помощник, Dead Awake должен лежать в папке «Программы».";
 "The helper did not start" = "Помощник не запустился";
 "Install the helper to run with the lid closed." = "Для работы с закрытой крышкой нужно установить помощник.";
+"Approve Dead Awake with your administrator password first." = "Сначала подтвердите Dead Awake паролем администратора.";
 "The helper could not be installed." = "Не удалось установить помощник.";
+"The tool that changes sleep settings could not be installed." = "Не удалось установить инструмент, который меняет настройки сна.";
+"Your user name has characters that Dead Awake cannot put in a sudoers rule." = "В имени пользователя есть символы, которые Dead Awake не может записать в правило sudoers.";
 "The helper could not be updated." = "Не удалось обновить помощник.";
 "The helper did not respond." = "Помощник не ответил.";
 "Unexpected helper reply." = "Неожиданный ответ помощника.";
@@ -86,6 +90,7 @@
 "The helper did not stop." = "Помощник не остановился.";
 "Open System Settings" = "Открыть «Системные настройки»";
 "Try Again" = "Повторить";
+"Approve" = "Подтвердить";
 
 /* Mode messages and notifications */
 "Could not turn on" = "Не удалось включить";
@@ -174,8 +179,8 @@
 "Continue" = "Продолжить";
 "Pick a mode" = "Выберите режим";
 "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "«Не гасить экран» — когда отходите от стола. «С закрытой крышкой» — когда Mac должен работать с закрытой крышкой. Включён всегда только один режим; «Выкл.» возвращает обычный сон.";
-"Allow the helper once" = "Один раз разрешите помощника";
-"The first time you choose Run with Lid Closed, allow Dead Awake in System Settings › General › Login Items & Extensions. No password is needed." = "Когда вы впервые выберете «С закрытой крышкой», разрешите Dead Awake: «Системные настройки» › «Основные» › «Объекты входа и расширения». Пароль не нужен.";
+"Approve the helper once" = "Один раз подтвердите помощника";
+"The first time you choose Run with Lid Closed, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "Когда вы впервые выберете «С закрытой крышкой», Dead Awake один раз попросит пароль администратора, чтобы установить инструмент, который меняет настройки сна. После обновления он может попросить снова.";
 "Let it end by itself" = "Пусть режим заканчивается сам";
 "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "В настройках «Сон после простоя» даёт Mac заснуть, когда работа закончена, а «Выключить через» завершает режим через заданное время. Когда «Сон после простоя» включён, первая программа, добавленная под наблюдение, ставит «Выключить через» на 4 часа, чтобы зависшая программа не держала Mac без сна бесконечно. Режим также останавливается при перегреве или низком заряде.";
 "Avoid packing a running Mac in a closed bag" = "Не кладите работающий Mac в закрытую сумку";

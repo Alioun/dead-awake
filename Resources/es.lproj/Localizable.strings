@@ -67,16 +67,20 @@
 "Quit Dead Awake" = "Salir de Dead Awake";
 
 /* Helper messages */
-"Permission needed" = "Se necesita permiso";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "Permite Dead Awake en Ajustes del Sistema > General > Ítems de inicio y extensiones. El modo se activará en cuanto lo hagas.";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose %@ again." = "Permite Dead Awake en Ajustes del Sistema > General > Ítems de inicio y extensiones y vuelve a elegir «%@».";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions." = "Permite Dead Awake en Ajustes del Sistema > General > Ítems de inicio y extensiones.";
 "Move Dead Awake to Applications" = "Mover Dead Awake a Aplicaciones";
+"Approval needed" = "Se necesita aprobación";
+"Dead Awake needs your administrator password once to install the tool that changes sleep settings." = "Dead Awake necesita tu contraseña de administrador una vez para instalar la herramienta que cambia los ajustes de reposo.";
+"Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake necesita tu contraseña de administrador una vez para instalar la herramienta que cambia los ajustes de reposo. El modo se activa en cuanto lo apruebes.";
+"Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings." = "Dead Awake se actualizó y necesita tu contraseña de administrador para actualizar la herramienta que cambia los ajustes de reposo.";
+"Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake se actualizó y necesita tu contraseña de administrador para actualizar la herramienta que cambia los ajustes de reposo. El modo se activa en cuanto lo apruebes.";
 "%@ needs the app in the Applications folder." = "«%@» necesita la app en la carpeta Aplicaciones.";
 "Dead Awake must be in /Applications to install the helper." = "Dead Awake debe estar en la carpeta Aplicaciones para instalar la herramienta auxiliar.";
 "The helper did not start" = "La herramienta auxiliar no se inició";
 "Install the helper to run with the lid closed." = "Instala la herramienta auxiliar para usar el Mac con la tapa cerrada.";
+"Approve Dead Awake with your administrator password first." = "Primero aprueba Dead Awake con tu contraseña de administrador.";
 "The helper could not be installed." = "No se pudo instalar la herramienta auxiliar.";
+"The tool that changes sleep settings could not be installed." = "No se pudo instalar la herramienta que cambia los ajustes de reposo.";
+"Your user name has characters that Dead Awake cannot put in a sudoers rule." = "Tu nombre de usuario tiene caracteres que Dead Awake no puede poner en una regla de sudoers.";
 "The helper could not be updated." = "No se pudo actualizar la herramienta auxiliar.";
 "The helper did not respond." = "La herramienta auxiliar no respondió.";
 "Unexpected helper reply." = "Respuesta inesperada de la herramienta auxiliar.";
@@ -86,6 +90,7 @@
 "The helper did not stop." = "La herramienta auxiliar no se detuvo.";
 "Open System Settings" = "Abrir Ajustes del Sistema";
 "Try Again" = "Reintentar";
+"Approve" = "Aprobar";
 
 /* Mode messages and notifications */
 "Could not turn on" = "No se pudo activar";
@@ -174,8 +179,8 @@
 "Continue" = "Continuar";
 "Pick a mode" = "Elige un modo";
 "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "«Mantener la pantalla encendida» cuando te alejas del escritorio. «Con la tapa cerrada» cuando el Mac debe seguir trabajando con la tapa cerrada. Solo hay un modo activo a la vez; «Desactivado» devuelve el reposo normal.";
-"Allow the helper once" = "Permite la herramienta auxiliar una vez";
-"The first time you choose Run with Lid Closed, allow Dead Awake in System Settings › General › Login Items & Extensions. No password is needed." = "La primera vez que elijas «Con la tapa cerrada», permite Dead Awake en Ajustes del Sistema › General › Ítems de inicio y extensiones. No se necesita contraseña.";
+"Approve the helper once" = "Aprueba la herramienta auxiliar una vez";
+"The first time you choose Run with Lid Closed, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "La primera vez que elijas «Con la tapa cerrada», Dead Awake te pide una vez la contraseña de administrador para instalar la herramienta que cambia los ajustes de reposo. Tras una actualización puede volver a pedirla.";
 "Let it end by itself" = "Deja que termine solo";
 "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "En Ajustes, «Reposo por inactividad» deja que el Mac entre en reposo cuando termina el trabajo, y «Desactivar tras» termina el modo tras un tiempo fijado. Con «Reposo por inactividad» activado, añadir la primera app vigilada pone «Desactivar tras» en 4 horas, para que una app bloqueada no mantenga el Mac activo para siempre. El modo también se detiene si el Mac se calienta demasiado o la batería está baja.";
 "Avoid packing a running Mac in a closed bag" = "No guardes un Mac en marcha en una mochila cerrada";

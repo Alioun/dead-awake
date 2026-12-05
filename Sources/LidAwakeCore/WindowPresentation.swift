@@ -79,27 +79,28 @@ public enum MessageKind: Equatable {
 
 /// A message about the helper after Run with Lid Closed was chosen, with the action it offers.
 public enum HelperPrompt: Equatable {
+    /// The root tool needs the user's approval with the admin prompt.
     case approval
-    /// The approval did not come in time and the mode will not start on its own any more.
-    case approvalExpired
+    /// The app was updated and its root tool needs approving again.
+    case toolUpdate
     case moveToApplications
     case failed(String)
 
     public enum Action: Equatable {
-        case openSystemSettings
+        case approve
         case tryAgain
     }
 
     public var kind: MessageKind {
         switch self {
-        case .approval, .approvalExpired, .moveToApplications: return .actionNeeded
+        case .approval, .toolUpdate, .moveToApplications: return .actionNeeded
         case .failed: return .error
         }
     }
 
     public var title: String {
         switch self {
-        case .approval, .approvalExpired: return String(localized: "Permission needed")
+        case .approval, .toolUpdate: return String(localized: "Approval needed")
         case .moveToApplications: return String(localized: "Move Dead Awake to Applications")
         case .failed: return String(localized: "The helper did not start")
         }
@@ -112,15 +113,17 @@ public enum HelperPrompt: Equatable {
     /// For Wake at the approval texts promise nothing about the mode: it does not turn on.
     public func text(forWake: Bool, mode: Mode = .lidClosed) -> String {
         switch self {
-        case .approval where forWake, .approvalExpired where forWake:
-            return String(localized: "Allow Dead Awake in System Settings > General > Login Items & Extensions.")
+        case .approval where forWake:
+            return String(localized: "Dead Awake needs your administrator password once to install the tool that changes sleep settings.")
         case .approval:
             return String(
-                localized: "Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do."
+                localized: "Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve."
             )
-        case .approvalExpired:
+        case .toolUpdate where forWake:
+            return String(localized: "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings.")
+        case .toolUpdate:
             return String(
-                localized: "Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose \(mode.name) again."
+                localized: "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve."
             )
         case .moveToApplications:
             return String(localized: "\(mode.name) needs the app in the Applications folder.")
@@ -131,7 +134,7 @@ public enum HelperPrompt: Equatable {
 
     public var action: Action? {
         switch self {
-        case .approval, .approvalExpired: return .openSystemSettings
+        case .approval, .toolUpdate: return .approve
         case .moveToApplications: return nil
         case .failed: return .tryAgain
         }
@@ -139,7 +142,7 @@ public enum HelperPrompt: Equatable {
 
     public var actionTitle: String? {
         switch action {
-        case .openSystemSettings: return String(localized: "Open System Settings")
+        case .approve: return String(localized: "Approve")
         case .tryAgain: return String(localized: "Try Again")
         case nil: return nil
         }

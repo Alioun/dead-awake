@@ -67,16 +67,20 @@
 "Quit Dead Awake" = "Dead Awakeを終了";
 
 /* Helper messages */
-"Permission needed" = "許可が必要です";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "「システム設定」＞「一般」＞「ログイン項目と機能拡張」でDead Awakeを許可してください。許可するとすぐにモードがオンになります。";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose %@ again." = "「システム設定」＞「一般」＞「ログイン項目と機能拡張」でDead Awakeを許可してから、もう一度「%@」を選択してください。";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions." = "「システム設定」＞「一般」＞「ログイン項目と機能拡張」でDead Awakeを許可してください。";
 "Move Dead Awake to Applications" = "Dead Awakeを「アプリケーション」に移動";
+"Approval needed" = "承認が必要です";
+"Dead Awake needs your administrator password once to install the tool that changes sleep settings." = "スリープ設定を変更するツールをインストールするため、Dead Awakeは管理者パスワードを一度だけ必要とします。";
+"Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve." = "スリープ設定を変更するツールをインストールするため、Dead Awakeは管理者パスワードを一度だけ必要とします。承認するとすぐにモードがオンになります。";
+"Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings." = "Dead Awakeがアップデートされました。スリープ設定を変更するツールをアップデートするため、管理者パスワードが必要です。";
+"Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awakeがアップデートされました。スリープ設定を変更するツールをアップデートするため、管理者パスワードが必要です。承認するとすぐにモードがオンになります。";
 "%@ needs the app in the Applications folder." = "「%@」を使うには、アプリを「アプリケーション」フォルダに入れる必要があります。";
 "Dead Awake must be in /Applications to install the helper." = "ヘルパーをインストールするには、Dead Awakeを「アプリケーション」フォルダに入れる必要があります。";
 "The helper did not start" = "ヘルパーが起動しませんでした";
 "Install the helper to run with the lid closed." = "蓋を閉じたまま動作させるには、ヘルパーをインストールしてください。";
+"Approve Dead Awake with your administrator password first." = "先に管理者パスワードでDead Awakeを承認してください。";
 "The helper could not be installed." = "ヘルパーをインストールできませんでした。";
+"The tool that changes sleep settings could not be installed." = "スリープ設定を変更するツールをインストールできませんでした。";
+"Your user name has characters that Dead Awake cannot put in a sudoers rule." = "ユーザ名に、Dead Awakeがsudoersルールに書き込めない文字が含まれています。";
 "The helper could not be updated." = "ヘルパーをアップデートできませんでした。";
 "The helper did not respond." = "ヘルパーが応答しませんでした。";
 "Unexpected helper reply." = "ヘルパーから予期しない応答がありました。";
@@ -86,6 +90,7 @@
 "The helper did not stop." = "ヘルパーが停止しませんでした。";
 "Open System Settings" = "システム設定を開く";
 "Try Again" = "再試行";
+"Approve" = "承認";
 
 /* Mode messages and notifications */
 "Could not turn on" = "オンにできませんでした";
@@ -174,8 +179,8 @@
 "Continue" = "続ける";
 "Pick a mode" = "モードを選ぶ";
 "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "席を外すときは「画面を消さない」。蓋を閉じたままMacを動かし続けたいときは「蓋を閉じたまま」。同時にオンにできるモードはひとつだけで、「オフ」で通常のスリープに戻ります。";
-"Allow the helper once" = "ヘルパーを一度だけ許可";
-"The first time you choose Run with Lid Closed, allow Dead Awake in System Settings › General › Login Items & Extensions. No password is needed." = "初めて「蓋を閉じたまま」を選んだときに、「システム設定」›「一般」›「ログイン項目と機能拡張」でDead Awakeを許可してください。パスワードは不要です。";
+"Approve the helper once" = "ヘルパーを一度だけ承認";
+"The first time you choose Run with Lid Closed, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "初めて「蓋を閉じたまま」を選んだときに、Dead Awakeはスリープ設定を変更するツールをインストールするため、管理者パスワードを一度だけ求めます。アップデート後に再度求めることがあります。";
 "Let it end by itself" = "自動で終わらせる";
 "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "設定の「アイドル時にスリープ」は作業が終わるとMacをスリープさせ、「自動オフ」は決めた時間でモードを終了します。「アイドル時にスリープ」がオンのときに最初の監視するアプリを追加すると、止まったアプリがMacをいつまでも起動したままにしないよう、「自動オフ」が4時間に設定されます。Macが熱くなりすぎたときやバッテリー残量が少なくなったときもモードは停止します。";
 "Avoid packing a running Mac in a closed bag" = "動作中のMacを閉じたバッグに入れないでください";

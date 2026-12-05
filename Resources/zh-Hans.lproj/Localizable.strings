@@ -67,16 +67,20 @@
 "Quit Dead Awake" = "退出 Dead Awake";
 
 /* Helper messages */
-"Permission needed" = "需要授权";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "请在“系统设置 > 通用 > 登录项与扩展”中允许 Dead Awake。授权后将自动开启合盖运行。";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose %@ again." = "请在“系统设置 > 通用 > 登录项与扩展”中允许 Dead Awake，然后重新选择“%@”。";
-"Allow Dead Awake in System Settings > General > Login Items & Extensions." = "请在“系统设置 > 通用 > 登录项与扩展”中允许 Dead Awake。";
 "Move Dead Awake to Applications" = "将 Dead Awake 移至“应用程序”";
+"Approval needed" = "需要批准";
+"Dead Awake needs your administrator password once to install the tool that changes sleep settings." = "Dead Awake 需要你输入一次管理员密码，以安装更改睡眠设置的工具。";
+"Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake 需要你输入一次管理员密码，以安装更改睡眠设置的工具。批准后模式会立即开启。";
+"Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings." = "Dead Awake 已更新，需要你输入管理员密码，以更新更改睡眠设置的工具。";
+"Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake 已更新，需要你输入管理员密码，以更新更改睡眠设置的工具。批准后模式会立即开启。";
 "%@ needs the app in the Applications folder." = "使用“%@”前，请将应用移至“应用程序”文件夹。";
 "Dead Awake must be in /Applications to install the helper." = "安装辅助程序前，请将 Dead Awake 移至 /Applications。";
 "The helper did not start" = "辅助程序未启动";
 "Install the helper to run with the lid closed." = "请先安装辅助程序，再使用合盖运行。";
+"Approve Dead Awake with your administrator password first." = "请先用管理员密码批准 Dead Awake。";
 "The helper could not be installed." = "无法安装辅助程序。";
+"The tool that changes sleep settings could not be installed." = "无法安装更改睡眠设置的工具。";
+"Your user name has characters that Dead Awake cannot put in a sudoers rule." = "你的用户名包含 Dead Awake 无法写入 sudoers 规则的字符。";
 "The helper could not be updated." = "无法更新辅助程序。";
 "The helper did not respond." = "辅助程序未响应。";
 "Unexpected helper reply." = "辅助程序返回了异常响应。";
@@ -86,6 +90,7 @@
 "The helper did not stop." = "辅助程序未停止。";
 "Open System Settings" = "打开系统设置";
 "Try Again" = "重试";
+"Approve" = "批准";
 
 /* Mode messages and notifications */
 "Could not turn on" = "无法开启";
@@ -174,8 +179,8 @@
 "Continue" = "继续";
 "Pick a mode" = "选择模式";
 "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "暂时离开时选“保持屏幕常亮”。需要 Mac 合盖继续工作时选“合盖运行”。同一时间只能开启一种模式；选“关闭”即恢复正常睡眠。";
-"Allow the helper once" = "允许辅助程序（仅需一次）";
-"The first time you choose Run with Lid Closed, allow Dead Awake in System Settings › General › Login Items & Extensions. No password is needed." = "首次选择“合盖运行”时，请在“系统设置 › 通用 › 登录项与扩展”中允许 Dead Awake。无需输入密码。";
+"Approve the helper once" = "批准辅助程序（仅需一次）";
+"The first time you choose Run with Lid Closed, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "首次选择“合盖运行”时，Dead Awake 会请你输入一次管理员密码，以安装更改睡眠设置的工具。更新后可能会再次请求。";
 "Let it end by itself" = "让它自动结束";
 "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "在设置中，“空闲时睡眠”会在工作完成后让 Mac 睡眠，“定时关闭”会在设定时间后结束模式。开启“空闲时睡眠”后，添加第一个监视的应用会将“定时关闭”设为 4 小时，以免卡住的应用让 Mac 一直保持唤醒。Mac 过热或电量不足时，模式也会停止。";
 "Avoid packing a running Mac in a closed bag" = "不要把运行中的 Mac 放进封闭的包里";

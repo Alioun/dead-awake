@@ -109,7 +109,7 @@ final class AutoLogoutNoticeTests: XCTestCase {
             messages.map(\.hint),
             [nil, nil, "Privacy & Security > Advanced… > Log out automatically after inactivity", nil]
         )
-        let prompts: [HelperPrompt] = [.approval, .approvalExpired, .moveToApplications, .failed("x")]
+        let prompts: [HelperPrompt] = [.approval, .toolUpdate, .moveToApplications, .failed("x")]
         let modeMessages: [ModeMessage] = [.couldNotTurnOn("x"), .turnedOff("x"), .turnedOffWithError("x"), .failed("x"), .restarted]
         let others: [WindowMessage] = prompts.flatMap { WindowMessage.list(helper: $0, mode: nil) }
             + modeMessages.flatMap { WindowMessage.list(helper: nil, mode: $0) }

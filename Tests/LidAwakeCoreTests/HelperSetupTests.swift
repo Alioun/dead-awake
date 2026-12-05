@@ -7,6 +7,9 @@ private final class FakeInstaller: HelperInstalling {
     var isInApplications = true
     /// The state registration leaves behind.
     var stateAfterInstall: HelperState = .ready
+    /// What the admin prompt returns, and the state an approval leaves behind.
+    var approvalResult: ToolApprovalResult = .approved
+    var stateAfterApproval: HelperState = .notInstalled
     private(set) var calls: [String] = []
 
     init(_ state: HelperState) {
@@ -22,52 +25,32 @@ private final class FakeInstaller: HelperInstalling {
         state = stateAfterInstall
     }
 
-    func openSystemSettings() {
-        calls.append("settings")
-    }
-}
-
-@MainActor
-private final class FakeClock {
-    var now: TimeInterval = 1000
-    private(set) var sleeps = 0
-
-    func sleep() async {
-        sleeps += 1
-        now += 2
-        await Task.yield()
+    func approve() async -> ToolApprovalResult {
+        calls.append("approve")
+        if approvalResult == .approved {
+            state = stateAfterApproval
+        }
+        return approvalResult
     }
 }
 
 @MainActor
 final class HelperSetupTests: XCTestCase {
-    private let clock = FakeClock()
     private var selected: [Mode] = []
     private var dismissals = 0
     private var wakeSyncs = 0
 
     private func makeSetup(_ helper: FakeInstaller) -> HelperSetup {
-        let clock = self.clock
-        return HelperSetup(
+        HelperSetup(
             helper: helper,
             dismissModeMessage: { [unowned self] in self.dismissals += 1 },
             selectMode: { [unowned self] in self.selected.append($0) },
-            syncWake: { [unowned self] in self.wakeSyncs += 1 },
-            pollSleep: { await clock.sleep() },
-            approvalTimeout: 300,
-            now: { clock.now }
+            syncWake: { [unowned self] in self.wakeSyncs += 1 }
         )
     }
 
-    private func settle(until done: () -> Bool) async {
-        for _ in 0..<5000 where !done() {
-            await Task.yield()
-        }
-    }
-
     private func waitingForApproval() async -> (FakeInstaller, HelperSetup) {
-        let helper = FakeInstaller(.notInstalled)
-        helper.stateAfterInstall = .requiresApproval
+        let helper = FakeInstaller(.notApproved)
         let setup = makeSetup(helper)
         await setup.select(.lidClosed)
         return (helper, setup)
@@ -124,28 +107,76 @@ final class HelperSetupTests: XCTestCase {
     func testApprovalPromptThenModeStartsOnApproval() async {
         let (helper, setup) = await waitingForApproval()
         XCTAssertEqual(setup.prompt, .approval)
+        XCTAssertEqual(setup.prompt?.action, .approve)
         XCTAssertTrue(setup.isWaiting)
         XCTAssertEqual(selected, [])
+        XCTAssertEqual(helper.calls, ["refresh"], "nothing is registered before the approval")
 
         await setup.performPromptAction()
-        XCTAssertEqual(helper.calls.last, "settings")
-
-        helper.state = .ready
-        await settle { !selected.isEmpty }
+        XCTAssertEqual(helper.calls, ["refresh", "approve", "refresh", "install"])
         XCTAssertEqual(selected, [.lidClosed])
         XCTAssertNil(setup.prompt)
         XCTAssertFalse(setup.isWaiting)
-        XCTAssertGreaterThanOrEqual(clock.sleeps, 1)
     }
 
-    func testApprovalIsCheckedEveryTwoSeconds() async {
+    func testApprovalWaitsForTheButton() async {
         let (helper, setup) = await waitingForApproval()
-        await settle { clock.sleeps >= 3 }
-        let refreshes = helper.calls.filter { $0 == "refresh" }.count
-        XCTAssertGreaterThanOrEqual(refreshes, 3)
-        XCTAssertEqual(clock.now, 1000 + 2 * Double(clock.sleeps))
+        for _ in 0..<100 {
+            await Task.yield()
+        }
+        XCTAssertEqual(helper.calls, ["refresh"])
+        XCTAssertEqual(setup.prompt, .approval)
         XCTAssertTrue(setup.isWaiting)
+    }
+
+    func testOutdatedToolAsksForApprovalAgain() async {
+        let helper = FakeInstaller(.toolOutdated)
+        helper.stateAfterApproval = .ready
+        let setup = makeSetup(helper)
+        await setup.select(.lidClosed)
+        XCTAssertEqual(setup.prompt, .toolUpdate)
+        XCTAssertEqual(setup.prompt?.action, .approve)
+        XCTAssertEqual(helper.calls, ["refresh"])
+
+        await setup.performPromptAction()
+        XCTAssertEqual(helper.calls, ["refresh", "approve", "refresh"])
+        XCTAssertEqual(selected, [.lidClosed])
+        XCTAssertNil(setup.prompt)
+    }
+
+    func testCancelledApprovalKeepsThePrompt() async {
+        let (helper, setup) = await waitingForApproval()
+        helper.approvalResult = .cancelled
+        await setup.performPromptAction()
+        XCTAssertEqual(helper.calls, ["refresh", "approve"])
+        XCTAssertEqual(setup.prompt, .approval)
+        XCTAssertTrue(setup.isWaiting)
+        XCTAssertFalse(setup.isWorking)
         XCTAssertEqual(selected, [])
+    }
+
+    func testFailedApprovalShowsTheErrorAndTryAgainAsksAgain() async {
+        let (helper, setup) = await waitingForApproval()
+        helper.approvalResult = .failed("The tool that changes sleep settings could not be installed.")
+        await setup.performPromptAction()
+        XCTAssertEqual(setup.prompt, .failed("The tool that changes sleep settings could not be installed."))
+        XCTAssertEqual(setup.prompt?.action, .tryAgain)
+        XCTAssertFalse(setup.isWaiting)
+
+        await setup.performPromptAction()
+        XCTAssertEqual(helper.calls, ["refresh", "approve", "refresh"])
+        XCTAssertEqual(setup.prompt, .approval)
+        XCTAssertEqual(selected, [])
+    }
+
+    func testApprovalOutsideApplicationsShowsTheMoveMessage() async {
+        let helper = FakeInstaller(.notApproved)
+        helper.isInApplications = false
+        let setup = makeSetup(helper)
+        await setup.select(.lidClosed)
+        XCTAssertEqual(setup.prompt, .moveToApplications)
+        XCTAssertEqual(helper.calls, ["refresh"])
+        XCTAssertFalse(setup.isWaiting)
     }
 
     func testOutsideApplicationsNothingIsRegistered() async {
@@ -207,41 +238,14 @@ final class HelperSetupTests: XCTestCase {
             XCTAssertFalse(setup.isWaiting, "\(mode)")
             XCTAssertEqual(selected, [mode])
 
-            helper.state = .ready
-            let sleeps = clock.sleeps
-            await settle { clock.sleeps > sleeps + 3 }
+            await setup.performPromptAction()
+            XCTAssertFalse(helper.calls.contains("approve"), "\(mode)")
             XCTAssertEqual(selected, [mode], "\(mode)")
         }
     }
 
-    func testTimeoutDropsAutomaticStart() async {
+    func testChoosingModeAgainStartsAHelperApprovedElsewhere() async {
         let (helper, setup) = await waitingForApproval()
-        XCTAssertEqual(setup.prompt, .approval)
-        await settle { !setup.isWaiting }
-        XCTAssertFalse(setup.isWaiting)
-        XCTAssertEqual(setup.prompt, .approvalExpired)
-        XCTAssertEqual(setup.prompt?.action, .openSystemSettings)
-        XCTAssertEqual(clock.sleeps, 150)
-
-        helper.state = .ready
-        for _ in 0..<100 {
-            await Task.yield()
-        }
-        XCTAssertEqual(clock.sleeps, 150)
-        XCTAssertEqual(selected, [])
-    }
-
-    func testSettingsButtonWorksAfterTimeout() async {
-        let (helper, setup) = await waitingForApproval()
-        await settle { !setup.isWaiting }
-        await setup.performPromptAction()
-        XCTAssertEqual(helper.calls.last, "settings")
-        XCTAssertEqual(setup.prompt, .approvalExpired)
-    }
-
-    func testChoosingModeAgainAfterTimeoutStartsReadyHelper() async {
-        let (helper, setup) = await waitingForApproval()
-        await settle { !setup.isWaiting }
         helper.state = .ready
         await setup.select(.lidClosed)
         XCTAssertEqual(selected, [.lidClosed])
@@ -261,21 +265,17 @@ final class HelperSetupTests: XCTestCase {
     }
 
     func testWakeTakesTheApprovalPathWithoutTurningTheModeOn() async {
-        let helper = FakeInstaller(.notInstalled)
-        helper.stateAfterInstall = .requiresApproval
+        let helper = FakeInstaller(.notApproved)
         let setup = makeSetup(helper)
         await setup.requestWake()
-        XCTAssertEqual(helper.calls, ["refresh", "install"])
+        XCTAssertEqual(helper.calls, ["refresh"])
         XCTAssertEqual(setup.prompt, .approval, "the same message as for Run with Lid Closed")
-        XCTAssertEqual(setup.prompt?.action, .openSystemSettings)
+        XCTAssertEqual(setup.prompt?.action, .approve)
         XCTAssertFalse(setup.isWaiting, "no mode waits for the helper")
         XCTAssertEqual(wakeSyncs, 0)
 
         await setup.performPromptAction()
-        XCTAssertEqual(helper.calls.last, "settings")
-
-        helper.state = .ready
-        await settle { wakeSyncs > 0 }
+        XCTAssertEqual(helper.calls, ["refresh", "approve", "refresh", "install"])
         XCTAssertEqual(wakeSyncs, 1, "the wake is agreed after the approval")
         XCTAssertEqual(selected, [], "the mode is not turned on")
         XCTAssertNil(setup.prompt)
@@ -305,31 +305,27 @@ final class HelperSetupTests: XCTestCase {
     }
 
     func testChoosingAnotherModeKeepsTheWakeWaiting() async {
-        let helper = FakeInstaller(.notInstalled)
-        helper.stateAfterInstall = .requiresApproval
+        let helper = FakeInstaller(.notApproved)
         let setup = makeSetup(helper)
         await setup.requestWake()
         await setup.select(.keepScreenOn)
         XCTAssertEqual(selected, [.keepScreenOn])
         XCTAssertEqual(setup.prompt, .approval)
 
-        helper.state = .ready
-        await settle { wakeSyncs > 0 }
+        await setup.performPromptAction()
         XCTAssertEqual(wakeSyncs, 1)
         XCTAssertEqual(selected, [.keepScreenOn])
     }
 
     func testTurningWakeOffDropsTheWait() async {
-        let helper = FakeInstaller(.notInstalled)
-        helper.stateAfterInstall = .requiresApproval
+        let helper = FakeInstaller(.notApproved)
         let setup = makeSetup(helper)
         await setup.requestWake()
         setup.cancelWake()
         XCTAssertNil(setup.prompt)
 
-        helper.state = .ready
-        let sleeps = clock.sleeps
-        await settle { clock.sleeps > sleeps + 3 }
+        await setup.performPromptAction()
+        XCTAssertEqual(helper.calls, ["refresh"])
         XCTAssertEqual(wakeSyncs, 0)
     }
 
@@ -337,10 +333,9 @@ final class HelperSetupTests: XCTestCase {
         let (helper, setup) = await waitingForApproval()
         await setup.requestWake()
         XCTAssertTrue(setup.isWaiting, "the mode keeps waiting")
-        XCTAssertEqual(helper.calls.filter { $0 == "install" }.count, 1)
+        XCTAssertEqual(helper.calls, ["refresh"])
 
-        helper.state = .ready
-        await settle { wakeSyncs > 0 }
+        await setup.performPromptAction()
         XCTAssertEqual(selected, [.lidClosed])
         XCTAssertEqual(wakeSyncs, 1)
     }
@@ -355,49 +350,43 @@ final class HelperSetupTests: XCTestCase {
 
     // MARK: Approval text
 
-    private let wakeApprovalText = "Allow Dead Awake in System Settings > General > Login Items & Extensions."
+    private let wakeApprovalText =
+        "Dead Awake needs your administrator password once to install the tool that changes sleep settings."
     private let modeApprovalText =
-        "Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do."
-    private let modeExpiredText =
-        "Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose Run with Lid Closed again."
+        "Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve."
+    private let wakeUpdateText =
+        "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings."
+    private let modeUpdateText =
+        "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve."
 
     private func helperMessage(_ setup: HelperSetup) -> WindowMessage? {
         WindowMessage.list(helper: setup.prompt, helperForWake: setup.isPromptForWake, mode: nil).first
     }
 
     func testWakeApprovalPromisesNothingAboutTheMode() async {
-        let helper = FakeInstaller(.notInstalled)
-        helper.stateAfterInstall = .requiresApproval
-        let setup = makeSetup(helper)
-        await setup.requestWake()
-        XCTAssertTrue(setup.isPromptForWake)
-        let message = helperMessage(setup)
-        XCTAssertEqual(message?.text, wakeApprovalText)
-        XCTAssertEqual(message?.title, "Permission needed")
-        XCTAssertEqual(message?.actionTitle, "Open System Settings")
-
-        await settle { setup.prompt == .approvalExpired }
-        XCTAssertEqual(setup.prompt, .approvalExpired)
-        let expired = helperMessage(setup)
-        XCTAssertEqual(expired?.text, wakeApprovalText)
-        XCTAssertEqual(expired?.title, "Permission needed")
-        XCTAssertEqual(expired?.action, .openSystemSettings)
-        XCTAssertEqual(expired?.actionTitle, "Open System Settings")
+        for (state, text) in [(HelperState.notApproved, wakeApprovalText), (.toolOutdated, wakeUpdateText)] {
+            let setup = makeSetup(FakeInstaller(state))
+            await setup.requestWake()
+            XCTAssertTrue(setup.isPromptForWake)
+            let message = helperMessage(setup)
+            XCTAssertEqual(message?.text, text)
+            XCTAssertEqual(message?.title, "Approval needed")
+            XCTAssertEqual(message?.action, .approve)
+            XCTAssertEqual(message?.actionTitle, "Approve")
+        }
     }
 
     func testModeApprovalKeepsItsTexts() async {
-        let (_, setup) = await waitingForApproval()
-        XCTAssertFalse(setup.isPromptForWake)
-        XCTAssertEqual(helperMessage(setup)?.text, modeApprovalText)
-
-        await settle { !setup.isWaiting }
-        XCTAssertEqual(setup.prompt, .approvalExpired)
-        XCTAssertEqual(helperMessage(setup)?.text, modeExpiredText)
+        for (state, text) in [(HelperState.notApproved, modeApprovalText), (.toolOutdated, modeUpdateText)] {
+            let setup = makeSetup(FakeInstaller(state))
+            await setup.select(.lidClosed)
+            XCTAssertFalse(setup.isPromptForWake)
+            XCTAssertEqual(helperMessage(setup)?.text, text)
+        }
     }
 
     func testChoosingTheModeAfterTheWakeShowsTheModeText() async {
-        let helper = FakeInstaller(.notInstalled)
-        helper.stateAfterInstall = .requiresApproval
+        let helper = FakeInstaller(.notApproved)
         let setup = makeSetup(helper)
         await setup.requestWake()
         await setup.select(.lidClosed)

@@ -792,7 +792,7 @@ private final class Inert: PowerAssertion, HelperPreparing, HelperInstalling, Li
     var isInApplications: Bool { true }
     func refresh() async {}
     func install() async {}
-    func openSystemSettings() {}
+    func approve() async -> ToolApprovalResult { .cancelled }
 
     nonisolated func startSession(leaseSeconds: Int, safety: SafetySettings) async throws {
         if startDelay > 0 {

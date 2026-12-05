@@ -1,6 +1,5 @@
 import Foundation
 import LidAwakeShared
-import ServiceManagement
 
 public enum HelperRegistration: Equatable {
     case notRegistered
@@ -13,7 +12,6 @@ public protocol HelperService {
     var registration: HelperRegistration { get }
     func register() throws
     func unregister() async throws
-    func openSystemSettings()
 }
 
 public protocol HelperConnecting {
@@ -133,11 +131,6 @@ public struct LaunchAgentHelperService: HelperService {
             try FileManager.default.removeItem(at: plistURL)
         }
         guard !isLoaded else { throw HelperError.agentNotUnloaded }
-    }
-
-    /// Login Items & Extensions, where the user can stop or allow background items.
-    public func openSystemSettings() {
-        SMAppService.openSystemSettingsLoginItems()
     }
 
     private func launchctl(_ arguments: [String]) throws -> CommandResult {

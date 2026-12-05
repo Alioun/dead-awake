@@ -116,25 +116,25 @@ final class WindowMessageTests: XCTestCase {
     func testApproval() {
         let message = only(helper: .approval)
         XCTAssertEqual(message?.kind, .actionNeeded)
-        XCTAssertEqual(message?.title, "Permission needed")
+        XCTAssertEqual(message?.title, "Approval needed")
         XCTAssertEqual(
             message?.text,
-            "Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do."
+            "Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve."
         )
-        XCTAssertEqual(message?.action, .openSystemSettings)
-        XCTAssertEqual(message?.actionTitle, "Open System Settings")
+        XCTAssertEqual(message?.action, .approve)
+        XCTAssertEqual(message?.actionTitle, "Approve")
     }
 
-    func testApprovalExpired() {
-        let message = only(helper: .approvalExpired)
+    func testToolUpdate() {
+        let message = only(helper: .toolUpdate)
         XCTAssertEqual(message?.kind, .actionNeeded)
-        XCTAssertEqual(message?.title, "Permission needed")
+        XCTAssertEqual(message?.title, "Approval needed")
         XCTAssertEqual(
             message?.text,
-            "Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose Run with Lid Closed again."
+            "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve."
         )
-        XCTAssertEqual(message?.action, .openSystemSettings)
-        XCTAssertEqual(message?.actionTitle, "Open System Settings")
+        XCTAssertEqual(message?.action, .approve)
+        XCTAssertEqual(message?.actionTitle, "Approve")
     }
 
     func testMoveToApplications() {
@@ -201,7 +201,7 @@ final class WindowMessageTests: XCTestCase {
     func testHelperMessageStandsAboveModeMessage() {
         let messages = WindowMessage.list(helper: .approval, mode: .turnedOff("The timer ran out."))
         XCTAssertEqual(messages.map(\.source), [.helper, .mode])
-        XCTAssertEqual(messages.map(\.title), ["Permission needed", "Dead Awake turned off"])
+        XCTAssertEqual(messages.map(\.title), ["Approval needed", "Dead Awake turned off"])
     }
 }
 

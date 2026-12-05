@@ -2,11 +2,17 @@ import Combine
 import Foundation
 import LidAwakeShared
 
+/// Where the setup stands, checked in this order: the sudoers rule, the root tool, the agent.
 public enum HelperState: Equatable {
+    /// The user has not approved the root tool with the admin prompt.
+    case notApproved
+    /// The root tool is missing or comes from another build; approving again replaces it.
+    case toolOutdated
+    /// The agent is not registered.
     case notInstalled
-    case requiresApproval
     case ready
     case error(String)
+    /// The agent runs another protocol version or build, or its plist is stale; registering again replaces it.
     case outdated(Int)
 }
 
@@ -40,6 +46,7 @@ public final class HelperClient: ObservableObject, HelperPreparing {
     @Published public private(set) var isBusy = false
 
     private let service: HelperService
+    private let tool: ToolApproving
     private let connection: HelperConnecting
     private let bundleURL: URL
     private let expectedVersion: Int
@@ -48,6 +55,7 @@ public final class HelperClient: ObservableObject, HelperPreparing {
 
     public init(
         service: HelperService = LaunchAgentHelperService(),
+        tool: ToolApproving = SudoToolApproval(),
         connection: HelperConnecting = XPCHelperConnection(),
         bundleURL: URL = Bundle.main.bundleURL,
         expectedVersion: Int = HelperConstants.protocolVersion,
@@ -55,6 +63,7 @@ public final class HelperClient: ObservableObject, HelperPreparing {
         bundledBuild: (() -> String?)? = nil
     ) {
         self.service = service
+        self.tool = tool
         self.connection = connection
         self.bundleURL = bundleURL
         self.expectedVersion = expectedVersion
@@ -81,6 +90,10 @@ public final class HelperClient: ObservableObject, HelperPreparing {
         return running == bundled ? .current : .stale
     }
 
+    public func toolStatus() -> ToolStatus {
+        tool.status()
+    }
+
     public func refresh() async {
         state = await currentState()
     }
@@ -99,7 +112,7 @@ public final class HelperClient: ObservableObject, HelperPreparing {
                 throw HelperError.notInApplications
             }
             if self.service.registration != .notRegistered {
-                if await self.currentState() == .ready {
+                if await self.agentState() == .ready {
                     return
                 }
                 try await self.service.unregister()
@@ -107,6 +120,19 @@ public final class HelperClient: ObservableObject, HelperPreparing {
             }
             try self.service.register()
         }
+    }
+
+    /// Shows the admin prompt that installs the root tool and the sudoers rule.
+    public func approve() async -> ToolApprovalResult {
+        guard isInApplications else {
+            state = .error(HelperError.notInApplications.localizedDescription)
+            return .failed(HelperError.notInApplications.localizedDescription)
+        }
+        isBusy = true
+        defer { isBusy = false }
+        let result = await tool.approve()
+        state = await currentState()
+        return result
     }
 
     /// Cancels the helper's wakes through `wakes` first, so the Mac stops waking once the helper is
@@ -128,8 +154,8 @@ public final class HelperClient: ObservableObject, HelperPreparing {
             return
         case .notInstalled:
             throw HelperError.notReady(String(localized: "Install the helper to run with the lid closed."))
-        case .requiresApproval:
-            throw HelperError.notReady(String(localized: "Allow Dead Awake in System Settings > General > Login Items & Extensions."))
+        case .notApproved, .toolOutdated:
+            throw HelperError.notReady(String(localized: "Approve Dead Awake with your administrator password first."))
         case .outdated:
             throw HelperError.notReady(String(localized: "The helper could not be updated."))
         case .error(let message):
@@ -140,10 +166,6 @@ public final class HelperClient: ObservableObject, HelperPreparing {
     public func isReady() async -> Bool {
         await refresh()
         return state == .ready
-    }
-
-    public func openSystemSettings() {
-        service.openSystemSettings()
     }
 
     private func perform(_ action: () async throws -> Void) async {
@@ -158,6 +180,14 @@ public final class HelperClient: ObservableObject, HelperPreparing {
     }
 
     private func currentState() async -> HelperState {
+        switch tool.status() {
+        case .notApproved: return .notApproved
+        case .outdated: return .toolOutdated
+        case .current: return await agentState()
+        }
+    }
+
+    private func agentState() async -> HelperState {
         let registration = service.registration
         switch registration {
         case .notRegistered:

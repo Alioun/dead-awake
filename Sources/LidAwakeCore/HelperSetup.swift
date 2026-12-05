@@ -7,33 +7,32 @@ public protocol HelperInstalling: AnyObject {
     var isInApplications: Bool { get }
     func refresh() async
     func install() async
-    func openSystemSettings()
+    func approve() async -> ToolApprovalResult
 }
 
 extension HelperClient: HelperInstalling {}
 
 /// Gets the helper ready when Run with Lid Closed is chosen and starts the mode once it is.
 /// Turning Wake at on takes the same path, but agrees the wake with the helper instead.
+///
+/// The steps follow `HelperState`: the user approves the root tool with the admin prompt, which
+/// also replaces an outdated tool, then the agent is registered without asking.
 @MainActor
 public final class HelperSetup: ObservableObject {
     /// What the window asks of the user; nil until Run with Lid Closed is chosen and while nothing is needed.
     @Published public private(set) var prompt: HelperPrompt?
-    /// True while Run with Lid Closed waits for the helper and will start on its own.
+    /// True while Run with Lid Closed waits for the helper and starts once the user approves.
     @Published public private(set) var isWaiting = false
     /// True when the prompt comes from turning Wake at on rather than from choosing the mode.
     public var isPromptForWake: Bool { goal == .wake }
-    /// True while the helper is being checked or registered.
+    /// True while the helper is being checked, approved or registered.
     @Published public private(set) var isWorking = false
 
     private let helper: HelperInstalling
     private let dismissModeMessage: () -> Void
     private let selectMode: (Mode) async throws -> Void
     private let syncWake: () async -> Void
-    private let pollSleep: () async throws -> Void
-    private let approvalTimeout: TimeInterval
-    private let now: () -> TimeInterval
     private var attempt = 0
-    private var pollTask: Task<Void, Never>?
     private var goal = Goal.lidClosed
     /// Wake at was turned on before the helper was ready; the wake is agreed once it is.
     private var wakeIsPending = false
@@ -47,18 +46,12 @@ public final class HelperSetup: ObservableObject {
         helper: HelperInstalling,
         dismissModeMessage: @escaping () -> Void = {},
         selectMode: @escaping (Mode) async throws -> Void,
-        syncWake: @escaping () async -> Void = {},
-        pollSleep: @escaping () async throws -> Void = { try await Task.sleep(nanoseconds: 2_000_000_000) },
-        approvalTimeout: TimeInterval = 300,
-        now: @escaping () -> TimeInterval = { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC)) / 1_000_000_000 }
+        syncWake: @escaping () async -> Void = {}
     ) {
         self.helper = helper
         self.dismissModeMessage = dismissModeMessage
         self.selectMode = selectMode
         self.syncWake = syncWake
-        self.pollSleep = pollSleep
-        self.approvalTimeout = approvalTimeout
-        self.now = now
     }
 
     /// The choice of a mode card.
@@ -75,7 +68,7 @@ public final class HelperSetup: ObservableObject {
         await requestHelper(for: .lidClosed)
     }
 
-    /// Wake at turned on: registers the helper or asks for its approval when needed, then agrees
+    /// Wake at turned on: gets the helper ready, asking for approval when needed, then agrees
     /// the wake with it. The mode is left as it is.
     public func requestWake() async {
         wakeIsPending = true
@@ -95,12 +88,30 @@ public final class HelperSetup: ObservableObject {
     /// The action button of the current prompt.
     public func performPromptAction() async {
         switch prompt?.action {
-        case .openSystemSettings:
-            helper.openSystemSettings()
+        case .approve:
+            await approve()
         case .tryAgain:
             await requestHelper(for: goal)
         case nil:
             break
+        }
+    }
+
+    private func approve() async {
+        guard !isWorking else { return }
+        let current = attempt
+        isWorking = true
+        let result = await helper.approve()
+        isWorking = false
+        guard current == attempt else { return }
+        switch result {
+        case .approved:
+            await requestHelper(for: goal)
+        case .cancelled:
+            // The prompt stays, so the user can approve later.
+            break
+        case .failed(let message):
+            stopWaiting(with: .failed(message))
         }
     }
 
@@ -115,24 +126,29 @@ public final class HelperSetup: ObservableObject {
 
         await helper.refresh()
         guard current == attempt else { return }
-        switch helper.state {
-        case .ready, .requiresApproval:
-            break
-        case .notInstalled, .outdated, .error:
+        if helper.state != .ready {
+            // The tool is copied from the app and the agent names it, so the app has to stay put.
             guard helper.isInApplications else {
                 stopWaiting(with: .moveToApplications)
                 return
             }
+        }
+        switch helper.state {
+        case .notInstalled, .outdated, .error:
             await helper.install()
             guard current == attempt else { return }
+        case .ready, .notApproved, .toolOutdated:
+            // Approval waits for the user to press the prompt's button.
+            break
         }
 
         switch helper.state {
         case .ready:
             await start()
-        case .requiresApproval:
+        case .notApproved:
             prompt = .approval
-            waitForApproval(attempt: current)
+        case .toolOutdated:
+            prompt = .toolUpdate
         case .notInstalled:
             stopWaiting(with: .failed(String(localized: "The helper could not be installed.")))
         case .outdated:
@@ -142,35 +158,9 @@ public final class HelperSetup: ObservableObject {
         }
     }
 
-    private func waitForApproval(attempt current: Int) {
-        let deadline = now() + approvalTimeout
-        pollTask = Task { [weak self] in
-            while true {
-                do {
-                    try await self?.pollSleep()
-                } catch {
-                    return
-                }
-                guard let self, current == self.attempt else { return }
-                await self.helper.refresh()
-                guard current == self.attempt else { return }
-                if self.helper.state == .ready {
-                    await self.start()
-                    return
-                }
-                if self.now() >= deadline {
-                    self.prompt = .approvalExpired
-                    self.isWaiting = false
-                    return
-                }
-            }
-        }
-    }
-
     private func start() async {
         prompt = nil
         isWaiting = false
-        pollTask = nil
         if goal == .lidClosed {
             try? await selectMode(.lidClosed)
         }
@@ -187,8 +177,6 @@ public final class HelperSetup: ObservableObject {
 
     private func cancel() {
         attempt += 1
-        pollTask?.cancel()
-        pollTask = nil
         prompt = nil
         isWaiting = false
     }
