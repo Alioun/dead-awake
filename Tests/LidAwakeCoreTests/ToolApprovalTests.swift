@@ -59,14 +59,25 @@ final class ToolApprovalScriptTests: XCTestCase {
     private let bundledTool = "/Applications/Dead Awake.app/Contents/MacOS/DeadAwakePower"
     private let toolHash = String(repeating: "ab", count: 32)
 
-    private func shell(user: String = "alex", bundledTool: String? = nil) -> String? {
-        ToolApprovalScript.shell(user: user, bundledTool: bundledTool ?? self.bundledTool, toolSHA256: toolHash)
+    private func shell(user: String = "alex", userID: uid_t = 501, bundledTool: String? = nil) -> String? {
+        ToolApprovalScript.shell(user: user, userID: userID, bundledTool: bundledTool ?? self.bundledTool, toolSHA256: toolHash)
     }
 
-    func testSudoersPathsReplaceDotsInTheUserName() {
-        XCTAssertEqual(ToolApprovalScript.sudoersPath(forUser: "alex"), "/etc/sudoers.d/dead-awake-alex")
-        XCTAssertEqual(ToolApprovalScript.sudoersPath(forUser: "first.last"), "/etc/sudoers.d/dead-awake-first_last")
-        XCTAssertEqual(ToolApprovalScript.legacySudoersPath(forUser: "first.last"), "/etc/sudoers.d/lid-awake-first_last")
+    func testTheRuleIsNamedByUserID() {
+        XCTAssertEqual(ToolApprovalScript.sudoersPath(forUserID: 501), "/etc/sudoers.d/dead-awake-501")
+        XCTAssertEqual(ToolApprovalScript.sudoersPath(forUserID: 502), "/etc/sudoers.d/dead-awake-502")
+    }
+
+    func testLegacyPathsReplaceDotsInTheUserName() {
+        XCTAssertEqual(
+            ToolApprovalScript.legacySudoersPaths(forUser: "first.last", userID: 501),
+            ["/etc/sudoers.d/dead-awake-first_last", "/etc/sudoers.d/lid-awake-first_last"]
+        )
+    }
+
+    /// A 1.x user named `501` had the file that is now the rule of UID 501.
+    func testALegacyPathEqualToTheNewRuleIsLeftOut() {
+        XCTAssertEqual(ToolApprovalScript.legacySudoersPaths(forUser: "501", userID: 501), ["/etc/sudoers.d/lid-awake-501"])
     }
 
     func testTheRuleAllowsOnlyTheInstalledTool() {
@@ -106,8 +117,10 @@ final class ToolApprovalScriptTests: XCTestCase {
             "/bin/chmod 0755 \"$p\"",
             "/bin/mv -f \"$p\" \(installed)",
             "/usr/sbin/visudo -cqf \"$t\"",
-            "/usr/bin/install -m 0440 -o root -g wheel \"$t\" /etc/sudoers.d/dead-awake-first_last",
-            "/bin/rm -f /etc/sudoers.d/lid-awake-first_last",
+            "/usr/bin/install -m 0440 -o root -g wheel \"$t\" /etc/sudoers.d/dead-awake-501",
+            "for f in /etc/sudoers.d/dead-awake-first_last /etc/sudoers.d/lid-awake-first_last; do"
+                + " if /usr/bin/sed -n 's/ .*//p' \"$f\" 2>/dev/null | /usr/bin/grep -qxF -- 'first.last';"
+                + " then /bin/rm -f \"$f\"; fi; done",
         ]
         let lines: [String] = [
             "/bin/mkdir -p /Library/PrivilegedHelperTools || exit 1",
@@ -140,13 +153,24 @@ final class ToolApprovalScriptTests: XCTestCase {
     }
 
     /// Runs the script in sh with its root paths moved into a temporary directory.
-    private func runOutsideRoot(toolBytes: Data, expectedHash: String) throws -> (status: Int32, root: URL) {
+    /// `sudoers` holds the files already in sudoers.d, by name.
+    private func runOutsideRoot(
+        user: String = "alex",
+        sudoers: [String: String] = [:],
+        toolBytes: Data = Data("tool".utf8),
+        expectedHash: String? = nil
+    ) throws -> (status: Int32, root: URL) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: root.appendingPathComponent("sudoers"), withIntermediateDirectories: true)
+        let sudoersDirectory = root.appendingPathComponent("sudoers")
+        try FileManager.default.createDirectory(at: sudoersDirectory, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        for (name, text) in sudoers {
+            try Data(text.utf8).write(to: sudoersDirectory.appendingPathComponent(name))
+        }
         let bundled = root.appendingPathComponent("bundled")
         try toolBytes.write(to: bundled)
-        let script = try XCTUnwrap(ToolApprovalScript.shell(user: "alex", bundledTool: bundled.path, toolSHA256: expectedHash))
+        let hash = expectedHash ?? ToolApprovalScript.sha256(of: toolBytes)
+        let script = try XCTUnwrap(ToolApprovalScript.shell(user: user, userID: 501, bundledTool: bundled.path, toolSHA256: hash))
             .replacingOccurrences(of: "/usr/sbin/chown root:wheel", with: "/usr/bin/true")
             .replacingOccurrences(of: "/usr/sbin/visudo -cqf", with: "/usr/bin/true")
             .replacingOccurrences(of: "-o root -g wheel ", with: "")
@@ -165,11 +189,10 @@ final class ToolApprovalScriptTests: XCTestCase {
     }
 
     func testAMatchingToolIsInstalledWithTheRule() throws {
-        let bytes = Data("tool".utf8)
-        let (status, root) = try runOutsideRoot(toolBytes: bytes, expectedHash: ToolApprovalScript.sha256(of: bytes))
+        let (status, root) = try runOutsideRoot()
         XCTAssertEqual(status, 0)
         XCTAssertEqual(contents(of: root.appendingPathComponent("tools")), ["io.github.alioun.dead-awake.power"])
-        XCTAssertEqual(contents(of: root.appendingPathComponent("sudoers")), ["dead-awake-alex"])
+        XCTAssertEqual(contents(of: root.appendingPathComponent("sudoers")), ["dead-awake-501"])
     }
 
     func testASwappedToolInstallsNothing() throws {
@@ -180,6 +203,35 @@ final class ToolApprovalScriptTests: XCTestCase {
         XCTAssertNotEqual(status, 0)
         XCTAssertEqual(contents(of: root.appendingPathComponent("tools")), [])
         XCTAssertEqual(contents(of: root.appendingPathComponent("sudoers")), [])
+    }
+
+    func testTheLegacyRulesOfThisUserAreRemoved() throws {
+        let (status, root) = try runOutsideRoot(user: "first.last", sudoers: [
+            "dead-awake-first_last": "first.last ALL=(root) NOPASSWD: /usr/bin/pmset sleepnow\n",
+            "lid-awake-first_last": "first.last ALL=(root) NOPASSWD: /usr/bin/pmset sleepnow\n",
+        ])
+        XCTAssertEqual(status, 0)
+        XCTAssertEqual(contents(of: root.appendingPathComponent("sudoers")), ["dead-awake-501"])
+    }
+
+    /// `first_last` and `first.last` share the legacy file names. Approving one keeps the other's rule.
+    func testTheLegacyRulesOfAnotherAccountStay() throws {
+        let other = [
+            "dead-awake-first_last": "first_last ALL=(root) NOPASSWD: /usr/bin/pmset sleepnow\n",
+            "lid-awake-first_last": "xfirst.last ALL=(root) NOPASSWD: /usr/bin/pmset sleepnow\n",
+        ]
+        let (status, root) = try runOutsideRoot(user: "first.last", sudoers: other)
+        XCTAssertEqual(status, 0)
+        XCTAssertEqual(
+            contents(of: root.appendingPathComponent("sudoers")),
+            ["dead-awake-501", "dead-awake-first_last", "lid-awake-first_last"]
+        )
+    }
+
+    func testTheLegacyCleanupIsGuardedByTheUserName() throws {
+        let shell = try XCTUnwrap(shell(user: "first.last"))
+        XCTAssertFalse(shell.contains("/bin/rm -f /etc/sudoers.d/"))
+        XCTAssertTrue(shell.contains("| /usr/bin/grep -qxF -- 'first.last'; then /bin/rm -f \"$f\"; fi"))
     }
 
     func testTheStagedFilesAreRemovedOnEveryOutcome() throws {
@@ -216,12 +268,13 @@ final class ToolApprovalScriptTests: XCTestCase {
 final class SudoToolApprovalTests: XCTestCase {
     /// A bundle without the tool, so the bundled build cannot be read.
     private let bundle = URL(fileURLWithPath: "/nonexistent/Dead Awake.app")
-    /// A user with no rule on any Mac, so the result does not depend on this Mac's sudoers files.
+    /// A user and a UID with no rule on any Mac, so the result does not depend on this Mac's sudoers files.
     private let user = "dead-awake-tests-nobody"
+    private let userID: uid_t = 999_999_999
 
     func testAWorkingVersionRunIsCurrent() {
         let runner = VersionRunner(CommandResult(status: 0, output: "ABC\n"))
-        let approval = SudoToolApproval(runner: runner, bundleURL: bundle, user: user)
+        let approval = SudoToolApproval(runner: runner, bundleURL: bundle, user: user, userID: userID)
         XCTAssertEqual(approval.status(), .current)
         XCTAssertEqual(runner.calls.map(\.path), ["/usr/bin/sudo"])
         XCTAssertEqual(runner.calls.map(\.arguments), [["-n", PrivilegedTool.installedPath, "version"]])
@@ -229,14 +282,14 @@ final class SudoToolApprovalTests: XCTestCase {
 
     func testARefusedVersionRunIsNotApproved() {
         let runner = VersionRunner(CommandResult(status: 1, output: ""))
-        XCTAssertEqual(SudoToolApproval(runner: runner, bundleURL: bundle, user: user).status(), .notApproved)
+        XCTAssertEqual(SudoToolApproval(runner: runner, bundleURL: bundle, user: user, userID: userID).status(), .notApproved)
     }
 
     /// Without the bundled bytes there is no hash to check, so no prompt opens.
     @MainActor
     func testAnUnreadableBundledToolFailsBeforeThePrompt() async {
         let runner = VersionRunner(CommandResult(status: 1, output: ""))
-        let result = await SudoToolApproval(runner: runner, bundleURL: bundle, user: user).approve()
+        let result = await SudoToolApproval(runner: runner, bundleURL: bundle, user: user, userID: userID).approve()
         XCTAssertEqual(result, .failed("The tool that changes sleep settings could not be installed."))
         XCTAssertTrue(runner.calls.isEmpty)
     }

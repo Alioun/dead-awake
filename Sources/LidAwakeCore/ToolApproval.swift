@@ -45,15 +45,26 @@ public protocol ToolApproving {
 
 /// The shell script that the admin prompt runs as root.
 public enum ToolApprovalScript {
-    /// sudo skips files in sudoers.d whose name contains a dot, so dots in the user name become `_`.
-    public static func sudoersPath(forUser user: String) -> String {
-        "/etc/sudoers.d/dead-awake-" + user.replacingOccurrences(of: ".", with: "_")
+    /// Named by UID, which no other account shares and which never holds a dot that sudo would skip.
+    public static func sudoersPath(forUserID userID: uid_t) -> String {
+        "/etc/sudoers.d/dead-awake-\(userID)"
     }
 
-    /// Dead Awake 1.x wrote its rule for pmset to `sudoersPath`, which the new rule replaces.
-    /// Versions 1.0 and 1.1, named Lid Awake, used this name.
-    public static func legacySudoersPath(forUser user: String) -> String {
-        "/etc/sudoers.d/lid-awake-" + user.replacingOccurrences(of: ".", with: "_")
+    /// The rules of Dead Awake 1.x, and of 1.0 and 1.1 under the name Lid Awake, which the new rule
+    /// replaces. They wrote each dot in the user name as `_`, so `first.last` and `first_last`
+    /// share these files. A path equal to this user's new rule is left out.
+    public static func legacySudoersPaths(forUser user: String, userID: uid_t) -> [String] {
+        let name = user.replacingOccurrences(of: ".", with: "_")
+        return ["/etc/sudoers.d/dead-awake-" + name, "/etc/sudoers.d/lid-awake-" + name]
+            .filter { $0 != sudoersPath(forUserID: userID) }
+    }
+
+    /// Removes a legacy file only when one of its lines starts with exactly `user` and a space, so
+    /// the rule of another account that maps to the same file name stays.
+    static func legacyCleanup(user: String, userID: uid_t) -> String {
+        "for f in \(legacySudoersPaths(forUser: user, userID: userID).joined(separator: " ")); do"
+            + " if /usr/bin/sed -n 's/ .*//p' \"$f\" 2>/dev/null | /usr/bin/grep -qxF -- \(quote(user));"
+            + " then /bin/rm -f \"$f\"; fi; done"
     }
 
     /// Letters, digits, `.`, `_` and `-` only, so the name is safe in the rule and in the shell.
@@ -76,7 +87,7 @@ public enum ToolApprovalScript {
     /// Root therefore copies it into a mktemp file in the root-only tool directory, installs that
     /// copy only if its bytes match `toolSHA256`, and only then checks the rule with visudo and
     /// installs it. Root writes the rule into its own mktemp file there too.
-    public static func shell(user: String, bundledTool: String, toolSHA256: String) -> String? {
+    public static func shell(user: String, userID: uid_t, bundledTool: String, toolSHA256: String) -> String? {
         guard isValid(user: user) else { return nil }
         let installed = PrivilegedTool.installedPath
         let directory = (installed as NSString).deletingLastPathComponent
@@ -91,8 +102,8 @@ public enum ToolApprovalScript {
                 + " && /bin/chmod 0755 \"$p\""
                 + " && /bin/mv -f \"$p\" \(installed)"
                 + " && /usr/sbin/visudo -cqf \"$t\""
-                + " && /usr/bin/install -m 0440 -o root -g wheel \"$t\" \(sudoersPath(forUser: user))"
-                + " && /bin/rm -f \(legacySudoersPath(forUser: user)); s=$?",
+                + " && /usr/bin/install -m 0440 -o root -g wheel \"$t\" \(sudoersPath(forUserID: userID))"
+                + " && \(legacyCleanup(user: user, userID: userID)); s=$?",
             "/bin/rm -f \"$t\" \"$p\"",
             "exit $s",
         ].joined(separator: "; ")
@@ -116,11 +127,18 @@ public struct SudoToolApproval: ToolApproving {
     private let runner: CommandRunning
     private let bundleURL: URL
     private let user: String
+    private let userID: uid_t
 
-    public init(runner: CommandRunning = ProcessRunner(), bundleURL: URL = Bundle.main.bundleURL, user: String = NSUserName()) {
+    public init(
+        runner: CommandRunning = ProcessRunner(),
+        bundleURL: URL = Bundle.main.bundleURL,
+        user: String = NSUserName(),
+        userID: uid_t = getuid()
+    ) {
         self.runner = runner
         self.bundleURL = bundleURL
         self.user = user
+        self.userID = userID
     }
 
     public func status() -> ToolStatus {
@@ -128,7 +146,7 @@ public struct SudoToolApproval: ToolApproving {
         return ToolStatus.from(
             versionRun: try? PrivilegedToolRunner(runner: runner).result(of: .version),
             bundled: HelperBuild.identifier(ofFile: PrivilegedTool.bundledURL(inBundle: bundleURL)),
-            ruleExists: manager.fileExists(atPath: ToolApprovalScript.sudoersPath(forUser: user)),
+            ruleExists: manager.fileExists(atPath: ToolApprovalScript.sudoersPath(forUserID: userID)),
             toolExists: manager.fileExists(atPath: PrivilegedTool.installedPath)
         )
     }
@@ -142,6 +160,7 @@ public struct SudoToolApproval: ToolApproving {
         }
         guard let shell = ToolApprovalScript.shell(
             user: user,
+            userID: userID,
             bundledTool: bundledTool.path,
             toolSHA256: ToolApprovalScript.sha256(of: toolData)
         ) else {

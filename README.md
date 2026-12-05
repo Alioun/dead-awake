@@ -43,8 +43,8 @@ Launch at login is on by default and is set up on the first launch from Applicat
 The first time you choose Run with Lid Closed or turn on Wake at, the window shows Approval needed with an Approve button. Approve opens the macOS administrator prompt, which asks for your password once. With it, Dead Awake does three things:
 
 - It copies its root tool to `/Library/PrivilegedHelperTools/io.github.alioun.dead-awake.power`, owned by root. The app computes the tool's SHA-256 before the prompt opens. Root installs its copy only when the bytes match, so a tool swapped in the bundle while the prompt waits is refused.
-- It writes the sudoers rule `/etc/sudoers.d/dead-awake-<user>`, which lets your user run that tool through `sudo` without a password. `visudo` checks the rule before it is installed.
-- It removes the sudoers rules that Dead Awake 1.x left behind.
+- It writes the sudoers rule `/etc/sudoers.d/dead-awake-<uid>`, named by your numeric user ID, which lets your user run that tool through `sudo` without a password. `visudo` checks the rule before it is installed.
+- It removes the sudoers rules that Dead Awake 1.x left behind for your user. Another account's rule stays, even when its file name matches.
 
 Then it registers its helper as a launch agent in `~/Library/LaunchAgents` without asking, and the mode turns on. When an update changes the root tool, the window asks for approval again. The helper is installed only when the app is in the Applications folder. macOS may show a notification that Dead Awake added a background item. If background items for Dead Awake are turned off in System Settings > General > Login Items & Extensions, the helper cannot start and the window says so.
 
@@ -261,11 +261,13 @@ The helper's plist points into the app bundle, so unregister it before deleting 
    rm ~/Library/LaunchAgents/io.github.alioun.dead-awake.helper.plist
    ```
 
-4. Remove the root tool and the sudoers rule:
+4. Remove the root tool and the sudoers rules:
 
    ```sh
-   sudo rm /Library/PrivilegedHelperTools/io.github.alioun.dead-awake.power "/etc/sudoers.d/dead-awake-${USER//./_}"
+   sudo rm -f /Library/PrivilegedHelperTools/io.github.alioun.dead-awake.power "/etc/sudoers.d/dead-awake-$(id -u)" "/etc/sudoers.d/dead-awake-${USER//./_}" "/etc/sudoers.d/lid-awake-${USER//./_}"
    ```
+
+   The last two names come from Dead Awake 1.x. Accounts named `first.last` and `first_last` share them, so leave them out when another account on this Mac shares yours.
 
 5. Move Dead Awake from Applications to the Trash.
 6. Optionally, remove the settings and the folder with the activity log and the helper's records:
