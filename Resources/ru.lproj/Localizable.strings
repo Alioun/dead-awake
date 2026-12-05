@@ -53,7 +53,7 @@
 "Screen lock is not available on this macOS version." = "Блокировка экрана недоступна в этой версии macOS.";
 "Launch at login" = "Запускать при входе";
 "Turn it on in System Settings > General > Login Items & Extensions." = "Включается здесь: «Системные настройки» > «Основные» > «Объекты входа и расширения».";
-"Move LidAwake to the Applications folder to launch it at login." = "Для запуска при входе LidAwake должен лежать в папке «Программы».";
+"Move Dead Awake to the Applications folder to launch it at login." = "Для запуска при входе Dead Awake должен лежать в папке «Программы».";
 "Appearance" = "Оформление";
 "Glass" = "Стекло";
 "Solid" = "Плотный";
@@ -64,16 +64,16 @@
 "Settings" = "Настройки";
 "Collapsed" = "Свёрнуто";
 "Expanded" = "Раскрыто";
-"Quit LidAwake" = "Завершить LidAwake";
+"Quit Dead Awake" = "Завершить Dead Awake";
 
 /* Helper messages */
 "Permission needed" = "Нужно разрешение";
-"Allow LidAwake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "Разрешите LidAwake: «Системные настройки» > «Основные» > «Объекты входа и расширения». Режим включится сразу после этого.";
-"Allow LidAwake in System Settings > General > Login Items & Extensions, then choose %@ again." = "Разрешите LidAwake: «Системные настройки» > «Основные» > «Объекты входа и расширения». Затем снова выберите «%@».";
-"Allow LidAwake in System Settings > General > Login Items & Extensions." = "Разрешите LidAwake: «Системные настройки» > «Основные» > «Объекты входа и расширения».";
-"Move LidAwake to Applications" = "Переместить LidAwake в «Программы»";
+"Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "Разрешите Dead Awake: «Системные настройки» > «Основные» > «Объекты входа и расширения». Режим включится сразу после этого.";
+"Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose %@ again." = "Разрешите Dead Awake: «Системные настройки» > «Основные» > «Объекты входа и расширения». Затем снова выберите «%@».";
+"Allow Dead Awake in System Settings > General > Login Items & Extensions." = "Разрешите Dead Awake: «Системные настройки» > «Основные» > «Объекты входа и расширения».";
+"Move Dead Awake to Applications" = "Переместить Dead Awake в «Программы»";
 "%@ needs the app in the Applications folder." = "Для режима «%@» приложение должно лежать в папке «Программы».";
-"LidAwake must be in /Applications to install the helper." = "Чтобы установить помощник, LidAwake должен лежать в папке «Программы».";
+"Dead Awake must be in /Applications to install the helper." = "Чтобы установить помощник, Dead Awake должен лежать в папке «Программы».";
 "The helper did not start" = "Помощник не запустился";
 "Install the helper to run with the lid closed." = "Для работы с закрытой крышкой нужно установить помощник.";
 "The helper could not be installed." = "Не удалось установить помощник.";
@@ -88,8 +88,8 @@
 /* Mode messages and notifications */
 "Could not turn on" = "Не удалось включить";
 "Something went wrong" = "Что-то пошло не так";
-"LidAwake turned off" = "LidAwake выключился";
-"LidAwake was restarted. Turn the mode on again if you need it." = "LidAwake перезапустился. Если режим нужен, включите его снова.";
+"Dead Awake turned off" = "Dead Awake выключился";
+"Dead Awake was restarted. Turn the mode on again if you need it." = "Dead Awake перезапустился. Если режим нужен, включите его снова.";
 "The timer ran out." = "Время таймера вышло.";
 "The battery dropped below the limit." = "Заряд опустился ниже порога.";
 "The battery dropped to %lld%%." = "Заряд опустился до %lld %%.";
@@ -98,17 +98,17 @@
 "The thermal state could not be read." = "Не удалось узнать температурное состояние.";
 "The power source could not be read." = "Не удалось определить источник питания.";
 "The battery is at %lld%%, at or below the %lld%% limit." = "Заряд %lld %% — на пороге %lld %% или ниже.";
-"LidAwake closed unexpectedly, so normal sleep was restored." = "LidAwake неожиданно завершился, обычный сон восстановлен.";
+"Dead Awake closed unexpectedly, so normal sleep was restored." = "Dead Awake неожиданно завершился, обычный сон восстановлен.";
 "Nothing was working for %lld minutes." = "%lld мин ничего не работало.";
 "Nothing was working for a while." = "Какое-то время ничего не работало.";
-"LidAwake paused" = "LidAwake на паузе";
+"Dead Awake paused" = "Dead Awake на паузе";
 "Running on battery. It resumes when you plug in." = "Mac работает от батареи. Режим продолжится после подключения зарядки.";
 "Only while charging is on, so %@ waits until power is connected." = "Включено «Только от зарядки», поэтому режим «%@» ждёт подключения зарядки.";
 
 /* Updates */
 "Check for updates" = "Проверять обновления";
 "Update available" = "Доступно обновление";
-"LidAwake %@ is available. You have %@." = "Вышла версия LidAwake %@. У вас установлена %@.";
+"Dead Awake %@ is available. You have %@." = "Вышла версия Dead Awake %@. У вас установлена %@.";
 "Download" = "Скачать";
 
 /* Automatic logout */
@@ -146,13 +146,13 @@
 "Busiest app: %@" = "Больше всего грузит: %@";
 "Started programs are working" = "Запущенные программы работают";
 "No work detected, counting %lld minutes" = "Работы не видно, отсчёт %lld мин";
-"LidAwake was restarted." = "LidAwake перезапустился.";
+"Dead Awake was restarted." = "Dead Awake перезапустился.";
 "Watched apps" = "Программы под наблюдением";
 "Watched Apps" = "Программы под наблюдением";
 "None" = "Нет";
 "While a watched app runs programs it started, such as a coding agent, a build or a script, Sleep when idle keeps counting it as work. Typing in the app and its own windows do not count." = "Пока программа под наблюдением выполняет запущенные ею программы — агента для кода, сборку или скрипт, — «Сон после простоя» считает это работой. Набор текста в самой программе и её окна не считаются.";
 "Turn off after is set to 4 hours, so a stuck app can't keep the Mac awake forever. You can change it in Settings." = "«Выключить через» стоит на 4 часа, чтобы зависшая программа не держала Mac без сна бесконечно. Это можно изменить в Настройках.";
-"Turn off after will be set to 4 hours when LidAwake stops keeping the Mac awake. You can change it in Settings." = "«Выключить через» встанет на 4 часа, когда LidAwake перестанет держать Mac без сна. Это можно изменить в Настройках.";
+"Turn off after will be set to 4 hours when Dead Awake stops keeping the Mac awake. You can change it in Settings." = "«Выключить через» встанет на 4 часа, когда Dead Awake перестанет держать Mac без сна. Это можно изменить в Настройках.";
 "Open now" = "Открыты сейчас";
 "Watched, not open" = "Под наблюдением, не открыты";
 "Started programs are working now" = "Запущенные программы сейчас работают";
@@ -161,9 +161,9 @@
 "Add Other App…" = "Добавить другую…";
 "Done" = "Готово";
 
-/* What's new and How to use LidAwake */
+/* What's new and How to use Dead Awake */
 "What's new" = "Что нового";
-"How to use LidAwake" = "Как пользоваться LidAwake";
+"How to use Dead Awake" = "Как пользоваться Dead Awake";
 "What's new in %@" = "Что нового в %@";
 "Version %@" = "Версия %@";
 "and %lld earlier updates" = "и ещё обновлений: %lld";
@@ -173,11 +173,11 @@
 "Pick a mode" = "Выберите режим";
 "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "«Не гасить экран» — когда отходите от стола. «С закрытой крышкой» — когда Mac должен работать с закрытой крышкой. Включён всегда только один режим; «Выкл.» возвращает обычный сон.";
 "Allow the helper once" = "Один раз разрешите помощника";
-"The first time you choose Run with Lid Closed, allow LidAwake in System Settings › General › Login Items & Extensions. No password is needed." = "Когда вы впервые выберете «С закрытой крышкой», разрешите LidAwake: «Системные настройки» › «Основные» › «Объекты входа и расширения». Пароль не нужен.";
+"The first time you choose Run with Lid Closed, allow Dead Awake in System Settings › General › Login Items & Extensions. No password is needed." = "Когда вы впервые выберете «С закрытой крышкой», разрешите Dead Awake: «Системные настройки» › «Основные» › «Объекты входа и расширения». Пароль не нужен.";
 "Let it end by itself" = "Пусть режим заканчивается сам";
 "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "В настройках «Сон после простоя» даёт Mac заснуть, когда работа закончена, а «Выключить через» завершает режим через заданное время. Когда «Сон после простоя» включён, первая программа, добавленная под наблюдение, ставит «Выключить через» на 4 часа, чтобы зависшая программа не держала Mac без сна бесконечно. Режим также останавливается при перегреве или низком заряде.";
 "Avoid packing a running Mac in a closed bag" = "Не кладите работающий Mac в закрытую сумку";
-"A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use LidAwake at your own risk." = "Закрытый ноутбук в сумке плохо охлаждается. Защиты снижают риск, но не устраняют его. Если всё же нужно нести его включённым, пусть сеанс будет коротким, и следите за температурой. Вы пользуетесь LidAwake на свой страх и риск.";
+"A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use Dead Awake at your own risk." = "Закрытый ноутбук в сумке плохо охлаждается. Защиты снижают риск, но не устраняют его. Если всё же нужно нести его включённым, пусть сеанс будет коротким, и следите за температурой. Вы пользуетесь Dead Awake на свой страх и риск.";
 "Source code" = "Исходный код";
 "Works only with Sleep when idle in Run with Lid Closed." = "Действует только при «Сон после простоя» в режиме «С закрытой крышкой».";
 "The Mac is on battery, so the wake will not turn the mode on." = "Mac работает от батареи, поэтому пробуждение не включит режим.";

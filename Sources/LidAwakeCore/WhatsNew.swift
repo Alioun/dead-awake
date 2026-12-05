@@ -83,7 +83,7 @@ public struct WhatsNewSelection: Equatable {
     }
 }
 
-/// The links at the bottom of How to use LidAwake. Fixed here, never taken from the settings or
+/// The links at the bottom of How to use Dead Awake. Fixed here, never taken from the settings or
 /// the network.
 public enum ProjectLink: Equatable, CaseIterable {
     case sourceCode

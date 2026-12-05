@@ -10,13 +10,13 @@ extension InfoWindowController {
     }
 
     static func help(accent: AccentPreference) -> InfoWindowController {
-        InfoWindowController(title: String(localized: "How to use LidAwake")) { close in
+        InfoWindowController(title: String(localized: "How to use Dead Awake")) { close in
             HelpScreen(accent: accent, close: close)
         }
     }
 }
 
-/// `--measure-info-windows`: opens What's new and How to use LidAwake on screen as the menu
+/// `--measure-info-windows`: opens What's new and How to use Dead Awake on screen as the menu
 /// opens them, once as tall as the screen allows and once on a short screen, so the middle
 /// scrolls, and prints where the title and the button are in each window, then quits. The windows
 /// open in a SwiftUI app with its own run loop, as in the real app, so they become key.

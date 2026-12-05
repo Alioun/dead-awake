@@ -83,8 +83,8 @@ private final class FakeStore: HelperRegistrationStore {
 
 @MainActor
 final class HelperClientTests: XCTestCase {
-    private let applications = URL(fileURLWithPath: "/Applications/LidAwake.app")
-    private let elsewhere = URL(fileURLWithPath: "/Users/someone/Downloads/LidAwake.app")
+    private let applications = URL(fileURLWithPath: "/Applications/Dead Awake.app")
+    private let elsewhere = URL(fileURLWithPath: "/Users/someone/Downloads/Dead Awake.app")
 
     private var bundledPlist = "plist-v2"
     private var bundledBuild: String? = "build-b"

@@ -53,7 +53,7 @@
 "Screen lock is not available on this macOS version." = "Le verrouillage de l’écran n’est pas disponible dans cette version de macOS.";
 "Launch at login" = "Ouvrir avec la session";
 "Turn it on in System Settings > General > Login Items & Extensions." = "Activez-le dans Réglages Système > Général > Ouverture et extensions.";
-"Move LidAwake to the Applications folder to launch it at login." = "Placez LidAwake dans le dossier Applications pour l’ouvrir avec la session.";
+"Move Dead Awake to the Applications folder to launch it at login." = "Placez Dead Awake dans le dossier Applications pour l’ouvrir avec la session.";
 "Appearance" = "Apparence";
 "Glass" = "Verre";
 "Solid" = "Opaque";
@@ -64,16 +64,16 @@
 "Settings" = "Réglages";
 "Collapsed" = "Replié";
 "Expanded" = "Déplié";
-"Quit LidAwake" = "Quitter LidAwake";
+"Quit Dead Awake" = "Quitter Dead Awake";
 
 /* Helper messages */
 "Permission needed" = "Autorisation requise";
-"Allow LidAwake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "Autorisez LidAwake dans Réglages Système > Général > Ouverture et extensions. Le mode s’active dès que c’est fait.";
-"Allow LidAwake in System Settings > General > Login Items & Extensions, then choose %@ again." = "Autorisez LidAwake dans Réglages Système > Général > Ouverture et extensions, puis choisissez à nouveau « %@ ».";
-"Allow LidAwake in System Settings > General > Login Items & Extensions." = "Autorisez LidAwake dans Réglages Système > Général > Ouverture et extensions.";
-"Move LidAwake to Applications" = "Placer LidAwake dans Applications";
+"Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "Autorisez Dead Awake dans Réglages Système > Général > Ouverture et extensions. Le mode s’active dès que c’est fait.";
+"Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose %@ again." = "Autorisez Dead Awake dans Réglages Système > Général > Ouverture et extensions, puis choisissez à nouveau « %@ ».";
+"Allow Dead Awake in System Settings > General > Login Items & Extensions." = "Autorisez Dead Awake dans Réglages Système > Général > Ouverture et extensions.";
+"Move Dead Awake to Applications" = "Placer Dead Awake dans Applications";
 "%@ needs the app in the Applications folder." = "« %@ » nécessite que l’app soit dans le dossier Applications.";
-"LidAwake must be in /Applications to install the helper." = "LidAwake doit se trouver dans le dossier Applications pour installer l’outil d’assistance.";
+"Dead Awake must be in /Applications to install the helper." = "Dead Awake doit se trouver dans le dossier Applications pour installer l’outil d’assistance.";
 "The helper did not start" = "L’outil d’assistance n’a pas démarré";
 "Install the helper to run with the lid closed." = "Installez l’outil d’assistance pour fonctionner capot fermé.";
 "The helper could not be installed." = "Impossible d’installer l’outil d’assistance.";
@@ -88,8 +88,8 @@
 /* Mode messages and notifications */
 "Could not turn on" = "Activation impossible";
 "Something went wrong" = "Un problème est survenu";
-"LidAwake turned off" = "LidAwake s’est désactivé";
-"LidAwake was restarted. Turn the mode on again if you need it." = "LidAwake a redémarré. Réactivez le mode si nécessaire.";
+"Dead Awake turned off" = "Dead Awake s’est désactivé";
+"Dead Awake was restarted. Turn the mode on again if you need it." = "Dead Awake a redémarré. Réactivez le mode si nécessaire.";
 "The timer ran out." = "Le minuteur est arrivé à son terme.";
 "The battery dropped below the limit." = "La batterie est passée sous la limite.";
 "The battery dropped to %lld%%." = "La batterie est descendue à %lld %%.";
@@ -98,17 +98,17 @@
 "The thermal state could not be read." = "Impossible de lire l’état thermique.";
 "The power source could not be read." = "Impossible de lire la source d’alimentation.";
 "The battery is at %lld%%, at or below the %lld%% limit." = "La batterie est à %lld %%, soit à la limite de %lld %% ou en dessous.";
-"LidAwake closed unexpectedly, so normal sleep was restored." = "LidAwake s’est fermé de façon inattendue, la suspension normale a été rétablie.";
+"Dead Awake closed unexpectedly, so normal sleep was restored." = "Dead Awake s’est fermé de façon inattendue, la suspension normale a été rétablie.";
 "Nothing was working for %lld minutes." = "Rien n’a fonctionné pendant %lld minutes.";
 "Nothing was working for a while." = "Rien n’a fonctionné depuis un moment.";
-"LidAwake paused" = "LidAwake en pause";
+"Dead Awake paused" = "Dead Awake en pause";
 "Running on battery. It resumes when you plug in." = "Sur batterie. Reprise dès que vous branchez le Mac.";
 "Only while charging is on, so %@ waits until power is connected." = "« Sur secteur uniquement » est activé, donc « %@ » attend le branchement sur secteur.";
 
 /* Updates */
 "Check for updates" = "Rechercher les mises à jour";
 "Update available" = "Mise à jour disponible";
-"LidAwake %@ is available. You have %@." = "LidAwake %@ est disponible. Vous avez la version %@.";
+"Dead Awake %@ is available. You have %@." = "Dead Awake %@ est disponible. Vous avez la version %@.";
 "Download" = "Télécharger";
 
 /* Automatic logout */
@@ -146,13 +146,13 @@
 "Busiest app: %@" = "App la plus active : %@";
 "Started programs are working" = "Les programmes lancés travaillent";
 "No work detected, counting %lld minutes" = "Aucun travail détecté, décompte de %lld minutes";
-"LidAwake was restarted." = "LidAwake a redémarré.";
+"Dead Awake was restarted." = "Dead Awake a redémarré.";
 "Watched apps" = "Apps surveillées";
 "Watched Apps" = "Apps surveillées";
 "None" = "Aucune";
 "While a watched app runs programs it started, such as a coding agent, a build or a script, Sleep when idle keeps counting it as work. Typing in the app and its own windows do not count." = "Tant qu’une app surveillée exécute des programmes qu’elle a lancés, comme un agent de code, une compilation ou un script, « Suspendre si inactif » compte cela comme du travail. La saisie dans l’app et ses propres fenêtres ne comptent pas.";
 "Turn off after is set to 4 hours, so a stuck app can't keep the Mac awake forever. You can change it in Settings." = "« Désactiver après » est réglé sur 4 heures pour qu’une app bloquée ne garde pas le Mac éveillé indéfiniment. Vous pouvez le modifier dans les réglages.";
-"Turn off after will be set to 4 hours when LidAwake stops keeping the Mac awake. You can change it in Settings." = "« Désactiver après » sera réglé sur 4 heures quand LidAwake cessera de garder le Mac éveillé. Vous pouvez le modifier dans les réglages.";
+"Turn off after will be set to 4 hours when Dead Awake stops keeping the Mac awake. You can change it in Settings." = "« Désactiver après » sera réglé sur 4 heures quand Dead Awake cessera de garder le Mac éveillé. Vous pouvez le modifier dans les réglages.";
 "Open now" = "Ouvertes";
 "Watched, not open" = "Surveillées, non ouvertes";
 "Started programs are working now" = "Les programmes lancés travaillent en ce moment";
@@ -161,9 +161,9 @@
 "Add Other App…" = "Ajouter une autre app…";
 "Done" = "Terminé";
 
-/* What's new and How to use LidAwake */
+/* What's new and How to use Dead Awake */
 "What's new" = "Nouveautés";
-"How to use LidAwake" = "Comment utiliser LidAwake";
+"How to use Dead Awake" = "Comment utiliser Dead Awake";
 "What's new in %@" = "Nouveautés de %@";
 "Version %@" = "Version %@";
 "and %lld earlier updates" = "et %lld mises à jour précédentes";
@@ -173,11 +173,11 @@
 "Pick a mode" = "Choisir un mode";
 "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "« Garder l’écran allumé » quand vous vous éloignez du bureau. « Capot fermé » quand le Mac doit continuer à travailler capot fermé. Un seul mode est actif à la fois ; « Désactivé » rétablit la suspension normale.";
 "Allow the helper once" = "Autoriser l’outil d’assistance une fois";
-"The first time you choose Run with Lid Closed, allow LidAwake in System Settings › General › Login Items & Extensions. No password is needed." = "La première fois que vous choisissez « Capot fermé », autorisez LidAwake dans Réglages Système › Général › Ouverture et extensions. Aucun mot de passe n’est nécessaire.";
+"The first time you choose Run with Lid Closed, allow Dead Awake in System Settings › General › Login Items & Extensions. No password is needed." = "La première fois que vous choisissez « Capot fermé », autorisez Dead Awake dans Réglages Système › Général › Ouverture et extensions. Aucun mot de passe n’est nécessaire.";
 "Let it end by itself" = "Le laisser s’arrêter tout seul";
 "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "Dans les réglages, « Suspendre si inactif » laisse le Mac suspendre son activité une fois le travail terminé, et « Désactiver après » arrête le mode après une durée fixée. Avec « Suspendre si inactif » activé, ajouter la première app surveillée règle « Désactiver après » sur 4 heures pour qu’une app bloquée ne garde pas le Mac éveillé indéfiniment. Le mode s’arrête aussi si le Mac devient trop chaud ou si la batterie est faible.";
 "Avoid packing a running Mac in a closed bag" = "Évitez de ranger un Mac allumé dans un sac fermé";
-"A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use LidAwake at your own risk." = "Un portable fermé dans un sac refroidit mal. Les protections réduisent le risque, sans le supprimer. Si vous devez le transporter allumé, préférez une session courte et surveillez la température. Vous utilisez LidAwake à vos propres risques.";
+"A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use Dead Awake at your own risk." = "Un portable fermé dans un sac refroidit mal. Les protections réduisent le risque, sans le supprimer. Si vous devez le transporter allumé, préférez une session courte et surveillez la température. Vous utilisez Dead Awake à vos propres risques.";
 "Source code" = "Code source";
 "Works only with Sleep when idle in Run with Lid Closed." = "Ne fonctionne qu’avec « Suspendre si inactif » en mode « Capot fermé ».";
 "The Mac is on battery, so the wake will not turn the mode on." = "Le Mac est sur batterie, la réactivation n’activera donc pas le mode.";

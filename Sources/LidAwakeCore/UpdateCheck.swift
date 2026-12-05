@@ -103,7 +103,7 @@ struct GitHubRequest: Sendable {
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = 15
         session = URLSession(configuration: configuration)
-        userAgent = "LidAwake/\(appVersion)"
+        userAgent = "DeadAwake/\(appVersion)"
     }
 
     func get(_ url: URL) async throws -> (status: Int, body: Data) {

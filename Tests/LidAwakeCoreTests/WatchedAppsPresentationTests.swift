@@ -67,8 +67,8 @@ final class WatchedAppListTests: XCTestCase {
         WatchedAppList.make(
             running: running,
             watched: watched,
-            ownBundleIdentifier: "com.vladimirpodgornyi.LidAwake",
-            ownPath: "/Applications/LidAwake.app",
+            ownBundleIdentifier: "io.github.alioun.dead-awake",
+            ownPath: "/Applications/Dead Awake.app",
             name: { "Named " + WatchedApps.name(ofAppAt: $0) }
         )
     }
@@ -91,11 +91,11 @@ final class WatchedAppListTests: XCTestCase {
     func testLidAwakeIsLeftOutByIdentifierAndByPath() {
         let list = make([
             app("Editor"),
-            app("LidAwake", id: "com.vladimirpodgornyi.LidAwake", path: "/Users/me/Build/LidAwake.app"),
-            app("LidAwake Copy", id: nil, path: "/Applications/LidAwake.app"),
+            app("Dead Awake", id: "io.github.alioun.dead-awake", path: "/Users/me/Build/Dead Awake.app"),
+            app("Dead Awake Copy", id: nil, path: "/Applications/Dead Awake.app"),
         ])
         XCTAssertEqual(list.open.map(\.name), ["Editor"])
-        XCTAssertEqual(make([app("Editor")], watched: ["/Applications/LidAwake.app"]).notOpen, [])
+        XCTAssertEqual(make([app("Editor")], watched: ["/Applications/Dead Awake.app"]).notOpen, [])
     }
 
     func testAppsOutsideBundlesAreLeftOut() {
@@ -302,8 +302,8 @@ final class WatchedAppsTurnedOffTests: XCTestCase {
             running: running,
             watched: watched,
             turnedOff: turnedOff.paths,
-            ownBundleIdentifier: "com.vladimirpodgornyi.LidAwake",
-            ownPath: "/Applications/LidAwake.app",
+            ownBundleIdentifier: "io.github.alioun.dead-awake",
+            ownPath: "/Applications/Dead Awake.app",
             name: { WatchedApps.name(ofAppAt: $0) }
         )
     }

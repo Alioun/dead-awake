@@ -148,7 +148,7 @@ public final class HelperClient: ObservableObject, HelperPreparing {
         case .notInstalled:
             throw HelperError.notReady(String(localized: "Install the helper to run with the lid closed."))
         case .requiresApproval:
-            throw HelperError.notReady(String(localized: "Allow LidAwake in System Settings > General > Login Items & Extensions."))
+            throw HelperError.notReady(String(localized: "Allow Dead Awake in System Settings > General > Login Items & Extensions."))
         case .outdated:
             throw HelperError.notReady(String(localized: "The helper could not be updated."))
         case .error(let message):

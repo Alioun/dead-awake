@@ -355,11 +355,11 @@ final class HelperSetupTests: XCTestCase {
 
     // MARK: Approval text
 
-    private let wakeApprovalText = "Allow LidAwake in System Settings > General > Login Items & Extensions."
+    private let wakeApprovalText = "Allow Dead Awake in System Settings > General > Login Items & Extensions."
     private let modeApprovalText =
-        "Allow LidAwake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do."
+        "Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do."
     private let modeExpiredText =
-        "Allow LidAwake in System Settings > General > Login Items & Extensions, then choose Run with Lid Closed again."
+        "Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose Run with Lid Closed again."
 
     private func helperMessage(_ setup: HelperSetup) -> WindowMessage? {
         WindowMessage.list(helper: setup.prompt, helperForWake: setup.isPromptForWake, mode: nil).first

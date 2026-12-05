@@ -44,7 +44,7 @@ enum ModeIcon {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "LidAwake"
+        image.accessibilityDescription = "Dead Awake"
         return image
     }
 
@@ -106,6 +106,6 @@ struct MenuBarIcon: View {
 
     var body: some View {
         Image(nsImage: ModeIcon.menuBarImage(for: controller.shownMode))
-            .accessibilityLabel(Text(verbatim: "LidAwake"))
+            .accessibilityLabel(Text(verbatim: "Dead Awake"))
     }
 }

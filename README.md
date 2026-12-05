@@ -122,7 +122,7 @@ Closed the Mac for the night, but need it in the morning for a scheduled job? Tu
 - On battery, the mode is not turned on and the Mac goes back to sleep. With the lid closed, macOS wakes a Mac on battery only briefly and does not tell apps about it, so the activity log shows the missed wake the next time the Mac wakes up.
 - The mode is turned on only after a wake at the chosen time, and only when Off is selected. If the Mac is already awake at that time, nothing changes.
 - LidAwake must be running. If it is not, the Mac wakes up and goes back to sleep.
-- The helper schedules the next two wakes with macOS; `pmset -g sched` lists them under `com.vladimirpodgornyi.LidAwake.helper`. Turning Wake at off, or unregistering the helper, removes them.
+- The helper schedules the next two wakes with macOS; `pmset -g sched` lists them under `io.github.alioun.dead-awake.helper`. Turning Wake at off, or unregistering the helper, removes them.
 
 ## Activity log
 
@@ -135,7 +135,7 @@ Activity log in Settings opens a window with what happened and when: a mode was 
   </picture>
 </p>
 
-The log keeps the last 200 events in a file on this Mac, `~/Library/Application Support/com.vladimirpodgornyi.LidAwake/activity-log.json`, readable only by your user account. It is never sent anywhere. Clear in the log window empties it.
+The log keeps the last 200 events in a file on this Mac, `~/Library/Application Support/io.github.alioun.dead-awake/activity-log.json`, readable only by your user account. It is never sent anywhere. Clear in the log window empties it.
 
 ## Automatic logout
 
@@ -199,7 +199,7 @@ Run with Lid Closed sets the system flag `SleepDisabled` (`pmset -a disablesleep
 - **Lease.** The helper keeps the flag only while the app keeps renewing the session: the app renews every 30 seconds, and the lease lasts two minutes of awake time. If the renewals stop, the helper clears the flag and normal sleep returns. Quitting LidAwake turns the mode off first.
 - **Leftovers.** The system starts the helper at boot and after a crash. On start it clears a flag that it set earlier and, if that fails, retries every 30 seconds. With nothing to do it exits after two minutes. When the app starts, it also ends a session left over from its previous run.
 - **Signature check.** The helper accepts connections only from LidAwake signed with the developer's Developer ID, and the app talks only to a helper signed the same way. Another program cannot change the flag through the helper.
-- **Someone else's flag.** If `SleepDisabled` was set by another program, LidAwake does not clear it. The helper records the flags it sets in `/Library/Application Support/com.vladimirpodgornyi.LidAwake`. If the other program clears its flag during a LidAwake session, the helper sets the flag again and treats it as its own.
+- **Someone else's flag.** If `SleepDisabled` was set by another program, LidAwake does not clear it. The helper records the flags it sets in `/Library/Application Support/io.github.alioun.dead-awake`. If the other program clears its flag during a LidAwake session, the helper sets the flag again and treats it as its own.
 
 Keep Screen On does not use the helper. It holds a power assertion that prevents idle display sleep, as `caffeinate -d` does.
 
@@ -224,7 +224,7 @@ This also clears a flag that another program has set.
 If Sleep when idle ended while a program was asking the Mac to stay awake, the helper may have failed to read the sleep requests. It writes these failures to the system log, with the code macOS returned:
 
 ```sh
-/usr/bin/log show --last 1d --predicate 'subsystem == "com.vladimirpodgornyi.LidAwake.helper"'
+/usr/bin/log show --last 1d --predicate 'subsystem == "io.github.alioun.dead-awake.helper"'
 ```
 
 ## Uninstall
@@ -235,7 +235,7 @@ If LidAwake was installed with Homebrew, first turn off Launch at login in Setti
 brew uninstall --cask lidawake
 ```
 
-This quits LidAwake, which turns the mode off, runs `LidAwake --uninstall-helper` to unregister the helper and remove the wakes it scheduled, and removes LidAwake from Applications. With `--zap` it also moves the settings file `~/Library/Preferences/com.vladimirpodgornyi.LidAwake.plist` to the Trash. The activity log in `~/Library/Application Support/com.vladimirpodgornyi.LidAwake` and the helper's folder in `/Library/Application Support` are left in place; remove them with the commands in step 5 below.
+This quits LidAwake, which turns the mode off, runs `LidAwake --uninstall-helper` to unregister the helper and remove the wakes it scheduled, and removes LidAwake from Applications. With `--zap` it also moves the settings file `~/Library/Preferences/io.github.alioun.dead-awake.plist` to the Trash. The activity log in `~/Library/Application Support/io.github.alioun.dead-awake` and the helper's folder in `/Library/Application Support` are left in place; remove them with the commands in step 5 below.
 
 Without Homebrew:
 
@@ -254,9 +254,9 @@ The helper's launchd job is registered from inside the app bundle, so remove it 
 5. Optionally, remove the settings, the activity log and the helper's folder:
 
    ```sh
-   defaults delete com.vladimirpodgornyi.LidAwake
-   rm -r "$HOME/Library/Application Support/com.vladimirpodgornyi.LidAwake"
-   sudo rm -r "/Library/Application Support/com.vladimirpodgornyi.LidAwake"
+   defaults delete io.github.alioun.dead-awake
+   rm -r "$HOME/Library/Application Support/io.github.alioun.dead-awake"
+   sudo rm -r "/Library/Application Support/io.github.alioun.dead-awake"
    ```
 
 ## Build from source

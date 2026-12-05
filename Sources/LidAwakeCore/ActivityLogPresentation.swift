@@ -131,7 +131,7 @@ public struct ActivityRow: Equatable {
         case .error(let message):
             return errorText(message)
         case .previousSession:
-            return String(localized: "LidAwake was restarted.")
+            return String(localized: "Dead Awake was restarted.")
         }
     }
 

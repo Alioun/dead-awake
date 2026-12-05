@@ -30,8 +30,8 @@ private final class FakeStore: LaunchAtLoginStore {
 final class LaunchAtLoginTests: XCTestCase {
     private let service = FakeLoginItem()
     private let store = FakeStore()
-    private let installed = URL(fileURLWithPath: "/Applications/LidAwake.app")
-    private let elsewhere = URL(fileURLWithPath: "/Users/someone/Downloads/LidAwake.app")
+    private let installed = URL(fileURLWithPath: "/Applications/Dead Awake.app")
+    private let elsewhere = URL(fileURLWithPath: "/Users/someone/Downloads/Dead Awake.app")
 
     private func make(bundleURL: URL? = nil) -> LaunchAtLogin {
         LaunchAtLogin(service: service, store: store, bundleURL: bundleURL ?? installed)
@@ -53,7 +53,7 @@ final class LaunchAtLoginTests: XCTestCase {
         XCTAssertFalse(store.isInitialized)
         XCTAssertFalse(launch.isEnabled)
         XCTAssertEqual(launch.notice, .moveToApplications)
-        XCTAssertEqual(launch.notice?.text, "Move LidAwake to the Applications folder to launch it at login.")
+        XCTAssertEqual(launch.notice?.text, "Move Dead Awake to the Applications folder to launch it at login.")
     }
 
     func testFailedFirstRegistrationDoesNotMark() {

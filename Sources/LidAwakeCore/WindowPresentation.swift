@@ -100,7 +100,7 @@ public enum HelperPrompt: Equatable {
     public var title: String {
         switch self {
         case .approval, .approvalExpired: return String(localized: "Permission needed")
-        case .moveToApplications: return String(localized: "Move LidAwake to Applications")
+        case .moveToApplications: return String(localized: "Move Dead Awake to Applications")
         case .failed: return String(localized: "The helper did not start")
         }
     }
@@ -113,14 +113,14 @@ public enum HelperPrompt: Equatable {
     public func text(forWake: Bool, mode: Mode = .lidClosed) -> String {
         switch self {
         case .approval where forWake, .approvalExpired where forWake:
-            return String(localized: "Allow LidAwake in System Settings > General > Login Items & Extensions.")
+            return String(localized: "Allow Dead Awake in System Settings > General > Login Items & Extensions.")
         case .approval:
             return String(
-                localized: "Allow LidAwake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do."
+                localized: "Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do."
             )
         case .approvalExpired:
             return String(
-                localized: "Allow LidAwake in System Settings > General > Login Items & Extensions, then choose \(mode.name) again."
+                localized: "Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose \(mode.name) again."
             )
         case .moveToApplications:
             return String(localized: "\(mode.name) needs the app in the Applications folder.")
@@ -169,7 +169,7 @@ public enum ModeMessage: Equatable {
     public var title: String {
         switch self {
         case .couldNotTurnOn: return String(localized: "Could not turn on")
-        case .turnedOff, .turnedOffWithError, .restarted: return String(localized: "LidAwake turned off")
+        case .turnedOff, .turnedOffWithError, .restarted: return String(localized: "Dead Awake turned off")
         case .failed: return String(localized: "Something went wrong")
         }
     }
@@ -179,7 +179,7 @@ public enum ModeMessage: Equatable {
         case .couldNotTurnOn(let text), .turnedOff(let text), .turnedOffWithError(let text), .failed(let text):
             return text
         case .restarted:
-            return String(localized: "LidAwake was restarted. Turn the mode on again if you need it.")
+            return String(localized: "Dead Awake was restarted. Turn the mode on again if you need it.")
         }
     }
 }
@@ -269,7 +269,7 @@ public struct WindowMessage: Equatable, Identifiable {
                 source: .update,
                 kind: .info,
                 title: String(localized: "Update available"),
-                text: String(localized: "LidAwake \(update.latest) is available. You have \(update.current)."),
+                text: String(localized: "Dead Awake \(update.latest) is available. You have \(update.current)."),
                 hint: nil,
                 action: nil,
                 actionTitle: String(localized: "Download")

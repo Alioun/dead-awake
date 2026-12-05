@@ -11,7 +11,7 @@ final class RequirementTests: XCTestCase {
 
     func testAppRequirement() {
         let requirement = HelperConstants.appRequirement
-        XCTAssertTrue(requirement.contains("identifier \"com.vladimirpodgornyi.LidAwake\" "))
+        XCTAssertTrue(requirement.contains("identifier \"io.github.alioun.dead-awake\" "))
         for clause in developerID {
             XCTAssertTrue(requirement.contains(clause), clause)
         }
@@ -19,7 +19,7 @@ final class RequirementTests: XCTestCase {
 
     func testHelperRequirement() {
         let requirement = HelperConstants.helperRequirement
-        XCTAssertTrue(requirement.contains("identifier \"com.vladimirpodgornyi.LidAwake.helper\" "))
+        XCTAssertTrue(requirement.contains("identifier \"io.github.alioun.dead-awake.helper\" "))
         for clause in developerID {
             XCTAssertTrue(requirement.contains(clause), clause)
         }
@@ -33,8 +33,8 @@ final class RequirementTests: XCTestCase {
     }
 
     func testIdentifiers() {
-        XCTAssertEqual(HelperConstants.machServiceName, "com.vladimirpodgornyi.LidAwake.helper")
-        XCTAssertEqual(HelperConstants.plistName, "com.vladimirpodgornyi.LidAwake.helper.plist")
+        XCTAssertEqual(HelperConstants.machServiceName, "io.github.alioun.dead-awake.helper")
+        XCTAssertEqual(HelperConstants.plistName, "io.github.alioun.dead-awake.helper.plist")
         XCTAssertEqual(HelperConstants.protocolVersion, 13)
     }
 }

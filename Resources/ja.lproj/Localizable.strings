@@ -53,7 +53,7 @@
 "Screen lock is not available on this macOS version." = "このバージョンのmacOSでは画面ロックを使用できません。";
 "Launch at login" = "ログイン時に開く";
 "Turn it on in System Settings > General > Login Items & Extensions." = "「システム設定」＞「一般」＞「ログイン項目と機能拡張」でオンにしてください。";
-"Move LidAwake to the Applications folder to launch it at login." = "ログイン時に開くには、LidAwakeを「アプリケーション」フォルダに移動してください。";
+"Move Dead Awake to the Applications folder to launch it at login." = "ログイン時に開くには、Dead Awakeを「アプリケーション」フォルダに移動してください。";
 "Appearance" = "外観";
 "Glass" = "ガラス";
 "Solid" = "不透明";
@@ -64,16 +64,16 @@
 "Settings" = "設定";
 "Collapsed" = "折りたたみ";
 "Expanded" = "展開";
-"Quit LidAwake" = "LidAwakeを終了";
+"Quit Dead Awake" = "Dead Awakeを終了";
 
 /* Helper messages */
 "Permission needed" = "許可が必要です";
-"Allow LidAwake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "「システム設定」＞「一般」＞「ログイン項目と機能拡張」でLidAwakeを許可してください。許可するとすぐにモードがオンになります。";
-"Allow LidAwake in System Settings > General > Login Items & Extensions, then choose %@ again." = "「システム設定」＞「一般」＞「ログイン項目と機能拡張」でLidAwakeを許可してから、もう一度「%@」を選択してください。";
-"Allow LidAwake in System Settings > General > Login Items & Extensions." = "「システム設定」＞「一般」＞「ログイン項目と機能拡張」でLidAwakeを許可してください。";
-"Move LidAwake to Applications" = "LidAwakeを「アプリケーション」に移動";
+"Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "「システム設定」＞「一般」＞「ログイン項目と機能拡張」でDead Awakeを許可してください。許可するとすぐにモードがオンになります。";
+"Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose %@ again." = "「システム設定」＞「一般」＞「ログイン項目と機能拡張」でDead Awakeを許可してから、もう一度「%@」を選択してください。";
+"Allow Dead Awake in System Settings > General > Login Items & Extensions." = "「システム設定」＞「一般」＞「ログイン項目と機能拡張」でDead Awakeを許可してください。";
+"Move Dead Awake to Applications" = "Dead Awakeを「アプリケーション」に移動";
 "%@ needs the app in the Applications folder." = "「%@」を使うには、アプリを「アプリケーション」フォルダに入れる必要があります。";
-"LidAwake must be in /Applications to install the helper." = "ヘルパーをインストールするには、LidAwakeを「アプリケーション」フォルダに入れる必要があります。";
+"Dead Awake must be in /Applications to install the helper." = "ヘルパーをインストールするには、Dead Awakeを「アプリケーション」フォルダに入れる必要があります。";
 "The helper did not start" = "ヘルパーが起動しませんでした";
 "Install the helper to run with the lid closed." = "蓋を閉じたまま動作させるには、ヘルパーをインストールしてください。";
 "The helper could not be installed." = "ヘルパーをインストールできませんでした。";
@@ -88,8 +88,8 @@
 /* Mode messages and notifications */
 "Could not turn on" = "オンにできませんでした";
 "Something went wrong" = "問題が発生しました";
-"LidAwake turned off" = "LidAwakeがオフになりました";
-"LidAwake was restarted. Turn the mode on again if you need it." = "LidAwakeが再起動しました。必要であればもう一度モードをオンにしてください。";
+"Dead Awake turned off" = "Dead Awakeがオフになりました";
+"Dead Awake was restarted. Turn the mode on again if you need it." = "Dead Awakeが再起動しました。必要であればもう一度モードをオンにしてください。";
 "The timer ran out." = "タイマーが終了しました。";
 "The battery dropped below the limit." = "バッテリー残量が下限を下回りました。";
 "The battery dropped to %lld%%." = "バッテリー残量が%lld%%まで下がりました。";
@@ -98,17 +98,17 @@
 "The thermal state could not be read." = "温度状態を読み取れませんでした。";
 "The power source could not be read." = "電源の状態を読み取れませんでした。";
 "The battery is at %lld%%, at or below the %lld%% limit." = "バッテリー残量は%lld%%で、下限の%lld%%以下です。";
-"LidAwake closed unexpectedly, so normal sleep was restored." = "LidAwakeが予期せず終了したため、通常のスリープに戻しました。";
+"Dead Awake closed unexpectedly, so normal sleep was restored." = "Dead Awakeが予期せず終了したため、通常のスリープに戻しました。";
 "Nothing was working for %lld minutes." = "%lld分間、何も動作していませんでした。";
 "Nothing was working for a while." = "しばらく何も動作していませんでした。";
-"LidAwake paused" = "LidAwakeは一時停止中";
+"Dead Awake paused" = "Dead Awakeは一時停止中";
 "Running on battery. It resumes when you plug in." = "バッテリーで動作中です。電源につなぐと再開します。";
 "Only while charging is on, so %@ waits until power is connected." = "「電源接続時のみ」がオンのため、「%@」は電源が接続されるまで待機します。";
 
 /* Updates */
 "Check for updates" = "アップデートを確認";
 "Update available" = "アップデートがあります";
-"LidAwake %@ is available. You have %@." = "LidAwake %@を利用できます。現在のバージョンは%@です。";
+"Dead Awake %@ is available. You have %@." = "Dead Awake %@を利用できます。現在のバージョンは%@です。";
 "Download" = "ダウンロード";
 
 /* Automatic logout */
@@ -146,13 +146,13 @@
 "Busiest app: %@" = "最も負荷の高いアプリ：%@";
 "Started programs are working" = "起動したプログラムが動作中";
 "No work detected, counting %lld minutes" = "作業が検出されないため、%lld分のカウントを開始";
-"LidAwake was restarted." = "LidAwakeが再起動しました。";
+"Dead Awake was restarted." = "Dead Awakeが再起動しました。";
 "Watched apps" = "監視するアプリ";
 "Watched Apps" = "監視するアプリ";
 "None" = "なし";
 "While a watched app runs programs it started, such as a coding agent, a build or a script, Sleep when idle keeps counting it as work. Typing in the app and its own windows do not count." = "監視するアプリが起動したプログラム（コーディングエージェント、ビルド、スクリプトなど）を実行している間、「アイドル時にスリープ」はそれを作業とみなします。アプリへの入力やアプリ自体のウインドウは含まれません。";
 "Turn off after is set to 4 hours, so a stuck app can't keep the Mac awake forever. You can change it in Settings." = "止まったアプリがMacをいつまでも起動したままにしないよう、「自動オフ」を4時間に設定しました。設定で変更できます。";
-"Turn off after will be set to 4 hours when LidAwake stops keeping the Mac awake. You can change it in Settings." = "LidAwakeがMacのスリープ防止を終えると、「自動オフ」が4時間に設定されます。設定で変更できます。";
+"Turn off after will be set to 4 hours when Dead Awake stops keeping the Mac awake. You can change it in Settings." = "Dead AwakeがMacのスリープ防止を終えると、「自動オフ」が4時間に設定されます。設定で変更できます。";
 "Open now" = "開いているアプリ";
 "Watched, not open" = "監視中、開いていない";
 "Started programs are working now" = "起動したプログラムが現在動作中";
@@ -161,9 +161,9 @@
 "Add Other App…" = "ほかのアプリを追加…";
 "Done" = "完了";
 
-/* What's new and How to use LidAwake */
+/* What's new and How to use Dead Awake */
 "What's new" = "新機能";
-"How to use LidAwake" = "LidAwakeの使いかた";
+"How to use Dead Awake" = "Dead Awakeの使いかた";
 "What's new in %@" = "%@の新機能";
 "Version %@" = "バージョン%@";
 "and %lld earlier updates" = "ほか以前のアップデート%lld件";
@@ -173,11 +173,11 @@
 "Pick a mode" = "モードを選ぶ";
 "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "席を外すときは「画面を消さない」。蓋を閉じたままMacを動かし続けたいときは「蓋を閉じたまま」。同時にオンにできるモードはひとつだけで、「オフ」で通常のスリープに戻ります。";
 "Allow the helper once" = "ヘルパーを一度だけ許可";
-"The first time you choose Run with Lid Closed, allow LidAwake in System Settings › General › Login Items & Extensions. No password is needed." = "初めて「蓋を閉じたまま」を選んだときに、「システム設定」›「一般」›「ログイン項目と機能拡張」でLidAwakeを許可してください。パスワードは不要です。";
+"The first time you choose Run with Lid Closed, allow Dead Awake in System Settings › General › Login Items & Extensions. No password is needed." = "初めて「蓋を閉じたまま」を選んだときに、「システム設定」›「一般」›「ログイン項目と機能拡張」でDead Awakeを許可してください。パスワードは不要です。";
 "Let it end by itself" = "自動で終わらせる";
 "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "設定の「アイドル時にスリープ」は作業が終わるとMacをスリープさせ、「自動オフ」は決めた時間でモードを終了します。「アイドル時にスリープ」がオンのときに最初の監視するアプリを追加すると、止まったアプリがMacをいつまでも起動したままにしないよう、「自動オフ」が4時間に設定されます。Macが熱くなりすぎたときやバッテリー残量が少なくなったときもモードは停止します。";
 "Avoid packing a running Mac in a closed bag" = "動作中のMacを閉じたバッグに入れないでください";
-"A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use LidAwake at your own risk." = "バッグの中で閉じたノートブックは冷えにくくなります。保護機能はリスクを減らしますが、なくすことはできません。動作させたまま持ち運ぶ必要がある場合は、短いセッションにして温度に注意してください。LidAwakeの使用は自己責任でお願いします。";
+"A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use Dead Awake at your own risk." = "バッグの中で閉じたノートブックは冷えにくくなります。保護機能はリスクを減らしますが、なくすことはできません。動作させたまま持ち運ぶ必要がある場合は、短いセッションにして温度に注意してください。Dead Awakeの使用は自己責任でお願いします。";
 "Source code" = "ソースコード";
 "Works only with Sleep when idle in Run with Lid Closed." = "「蓋を閉じたまま」で「アイドル時にスリープ」がオンのときのみ有効です。";
 "The Mac is on battery, so the wake will not turn the mode on." = "Macはバッテリー駆動中のため、スリープ解除してもモードはオンになりません。";

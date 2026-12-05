@@ -53,7 +53,7 @@
 "Screen lock is not available on this macOS version." = "当前 macOS 版本不支持此锁屏功能。";
 "Launch at login" = "登录时启动";
 "Turn it on in System Settings > General > Login Items & Extensions." = "请在“系统设置 > 通用 > 登录项与扩展”中开启。";
-"Move LidAwake to the Applications folder to launch it at login." = "请将 LidAwake 移至“应用程序”文件夹，以便登录时启动。";
+"Move Dead Awake to the Applications folder to launch it at login." = "请将 Dead Awake 移至“应用程序”文件夹，以便登录时启动。";
 "Appearance" = "外观";
 "Glass" = "玻璃";
 "Solid" = "纯色";
@@ -64,16 +64,16 @@
 "Settings" = "设置";
 "Collapsed" = "已收起";
 "Expanded" = "已展开";
-"Quit LidAwake" = "退出 LidAwake";
+"Quit Dead Awake" = "退出 Dead Awake";
 
 /* Helper messages */
 "Permission needed" = "需要授权";
-"Allow LidAwake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "请在“系统设置 > 通用 > 登录项与扩展”中允许 LidAwake。授权后将自动开启合盖运行。";
-"Allow LidAwake in System Settings > General > Login Items & Extensions, then choose %@ again." = "请在“系统设置 > 通用 > 登录项与扩展”中允许 LidAwake，然后重新选择“%@”。";
-"Allow LidAwake in System Settings > General > Login Items & Extensions." = "请在“系统设置 > 通用 > 登录项与扩展”中允许 LidAwake。";
-"Move LidAwake to Applications" = "将 LidAwake 移至“应用程序”";
+"Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do." = "请在“系统设置 > 通用 > 登录项与扩展”中允许 Dead Awake。授权后将自动开启合盖运行。";
+"Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose %@ again." = "请在“系统设置 > 通用 > 登录项与扩展”中允许 Dead Awake，然后重新选择“%@”。";
+"Allow Dead Awake in System Settings > General > Login Items & Extensions." = "请在“系统设置 > 通用 > 登录项与扩展”中允许 Dead Awake。";
+"Move Dead Awake to Applications" = "将 Dead Awake 移至“应用程序”";
 "%@ needs the app in the Applications folder." = "使用“%@”前，请将应用移至“应用程序”文件夹。";
-"LidAwake must be in /Applications to install the helper." = "安装辅助程序前，请将 LidAwake 移至 /Applications。";
+"Dead Awake must be in /Applications to install the helper." = "安装辅助程序前，请将 Dead Awake 移至 /Applications。";
 "The helper did not start" = "辅助程序未启动";
 "Install the helper to run with the lid closed." = "请先安装辅助程序，再使用合盖运行。";
 "The helper could not be installed." = "无法安装辅助程序。";
@@ -88,8 +88,8 @@
 /* Mode messages and notifications */
 "Could not turn on" = "无法开启";
 "Something went wrong" = "运行出错";
-"LidAwake turned off" = "LidAwake 已关闭";
-"LidAwake was restarted. Turn the mode on again if you need it." = "LidAwake 已重新启动。如需继续，请重新开启模式。";
+"Dead Awake turned off" = "Dead Awake 已关闭";
+"Dead Awake was restarted. Turn the mode on again if you need it." = "Dead Awake 已重新启动。如需继续，请重新开启模式。";
 "The timer ran out." = "定时时间已到。";
 "The battery dropped below the limit." = "电量已降至设定下限。";
 "The battery dropped to %lld%%." = "电量已降至 %lld%%。";
@@ -98,17 +98,17 @@
 "The thermal state could not be read." = "无法读取温度状态。";
 "The power source could not be read." = "无法读取供电状态。";
 "The battery is at %lld%%, at or below the %lld%% limit." = "电量为 %lld%%，已达到或低于 %lld%% 的下限。";
-"LidAwake closed unexpectedly, so normal sleep was restored." = "LidAwake 意外退出，已恢复正常睡眠。";
+"Dead Awake closed unexpectedly, so normal sleep was restored." = "Dead Awake 意外退出，已恢复正常睡眠。";
 "Nothing was working for %lld minutes." = "已有 %lld 分钟没有任务在运行。";
 "Nothing was working for a while." = "已有一段时间没有任务在运行。";
-"LidAwake paused" = "LidAwake 已暂停";
+"Dead Awake paused" = "Dead Awake 已暂停";
 "Running on battery. It resumes when you plug in." = "当前使用电池供电，接通电源后将恢复运行。";
 "Only while charging is on, so %@ waits until power is connected." = "已开启“仅在接通电源时运行”，因此“%@”会等到接通电源后再开始。";
 
 /* Updates */
 "Check for updates" = "检查更新";
 "Update available" = "有可用更新";
-"LidAwake %@ is available. You have %@." = "LidAwake %@ 已发布，当前版本为 %@。";
+"Dead Awake %@ is available. You have %@." = "Dead Awake %@ 已发布，当前版本为 %@。";
 "Download" = "下载";
 
 /* Automatic logout */
@@ -146,13 +146,13 @@
 "Busiest app: %@" = "占用最高：%@";
 "Started programs are working" = "已启动的程序正在运行";
 "No work detected, counting %lld minutes" = "未检测到任务，开始计时 %lld 分钟";
-"LidAwake was restarted." = "LidAwake 已重新启动。";
+"Dead Awake was restarted." = "Dead Awake 已重新启动。";
 "Watched apps" = "监视的应用";
 "Watched Apps" = "监视的应用";
 "None" = "无";
 "While a watched app runs programs it started, such as a coding agent, a build or a script, Sleep when idle keeps counting it as work. Typing in the app and its own windows do not count." = "当被监视的应用正在运行由它启动的程序（例如编程助手、构建或脚本）时，“空闲时睡眠”会将其视为工作。在应用中打字以及应用自身的窗口不计入。";
 "Turn off after is set to 4 hours, so a stuck app can't keep the Mac awake forever. You can change it in Settings." = "“定时关闭”已设为 4 小时，以免卡住的应用让 Mac 一直保持唤醒。你可以在设置中更改。";
-"Turn off after will be set to 4 hours when LidAwake stops keeping the Mac awake. You can change it in Settings." = "LidAwake 停止让 Mac 保持唤醒后，“定时关闭”将设为 4 小时。你可以在设置中更改。";
+"Turn off after will be set to 4 hours when Dead Awake stops keeping the Mac awake. You can change it in Settings." = "Dead Awake 停止让 Mac 保持唤醒后，“定时关闭”将设为 4 小时。你可以在设置中更改。";
 "Open now" = "当前打开";
 "Watched, not open" = "已监视，未打开";
 "Started programs are working now" = "已启动的程序正在运行";
@@ -161,9 +161,9 @@
 "Add Other App…" = "添加其他应用…";
 "Done" = "完成";
 
-/* What's new and How to use LidAwake */
+/* What's new and How to use Dead Awake */
 "What's new" = "新功能";
-"How to use LidAwake" = "如何使用 LidAwake";
+"How to use Dead Awake" = "如何使用 Dead Awake";
 "What's new in %@" = "%@ 新功能";
 "Version %@" = "版本 %@";
 "and %lld earlier updates" = "以及另外 %lld 次更新";
@@ -173,11 +173,11 @@
 "Pick a mode" = "选择模式";
 "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "暂时离开时选“保持屏幕常亮”。需要 Mac 合盖继续工作时选“合盖运行”。同一时间只能开启一种模式；选“关闭”即恢复正常睡眠。";
 "Allow the helper once" = "允许辅助程序（仅需一次）";
-"The first time you choose Run with Lid Closed, allow LidAwake in System Settings › General › Login Items & Extensions. No password is needed." = "首次选择“合盖运行”时，请在“系统设置 › 通用 › 登录项与扩展”中允许 LidAwake。无需输入密码。";
+"The first time you choose Run with Lid Closed, allow Dead Awake in System Settings › General › Login Items & Extensions. No password is needed." = "首次选择“合盖运行”时，请在“系统设置 › 通用 › 登录项与扩展”中允许 Dead Awake。无需输入密码。";
 "Let it end by itself" = "让它自动结束";
 "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "在设置中，“空闲时睡眠”会在工作完成后让 Mac 睡眠，“定时关闭”会在设定时间后结束模式。开启“空闲时睡眠”后，添加第一个监视的应用会将“定时关闭”设为 4 小时，以免卡住的应用让 Mac 一直保持唤醒。Mac 过热或电量不足时，模式也会停止。";
 "Avoid packing a running Mac in a closed bag" = "不要把运行中的 Mac 放进封闭的包里";
-"A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use LidAwake at your own risk." = "合上的笔记本放在包里散热很差。保护功能可以降低风险，但无法消除风险。如果必须在运行状态下携带，请尽量缩短时间并留意温度。使用 LidAwake 的风险由你自行承担。";
+"A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use Dead Awake at your own risk." = "合上的笔记本放在包里散热很差。保护功能可以降低风险，但无法消除风险。如果必须在运行状态下携带，请尽量缩短时间并留意温度。使用 Dead Awake 的风险由你自行承担。";
 "Source code" = "源代码";
 "Works only with Sleep when idle in Run with Lid Closed." = "仅在“合盖运行”中开启“空闲时睡眠”时生效。";
 "The Mac is on battery, so the wake will not turn the mode on." = "Mac 正在使用电池，唤醒后不会开启该模式。";

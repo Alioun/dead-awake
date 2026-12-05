@@ -575,7 +575,7 @@ final class UpdateMessageTests: XCTestCase {
         let update = messages[2]
         XCTAssertEqual(update.kind, .info)
         XCTAssertEqual(update.title, "Update available")
-        XCTAssertEqual(update.text, "LidAwake 1.1.0 is available. You have 1.0.0.")
+        XCTAssertEqual(update.text, "Dead Awake 1.1.0 is available. You have 1.0.0.")
         XCTAssertEqual(update.actionTitle, "Download")
         XCTAssertNil(update.action)
     }

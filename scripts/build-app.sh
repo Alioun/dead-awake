@@ -4,9 +4,14 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-APP_NAME="LidAwake"
-HELPER_NAME="LidAwakeHelper"
-HELPER_ID="com.vladimirpodgornyi.LidAwake.helper"
+# The Swift products keep LidAwake's names; the bundle carries Dead Awake's.
+APP_NAME="Dead Awake"
+APP_PRODUCT="LidAwake"
+APP_EXECUTABLE="DeadAwake"
+HELPER_PRODUCT="LidAwakeHelper"
+HELPER_NAME="DeadAwakeHelper"
+APP_ID="io.github.alioun.dead-awake"
+HELPER_ID="$APP_ID.helper"
 
 # Apple silicon and Intel are built and shipped as separate apps, never as one
 # universal binary. Each architecture gets its own SwiftPM scratch directory,
@@ -43,8 +48,8 @@ BIN_DIR="$(swift build -c release --arch "$ARCH" --scratch-path "$SCRATCH" --sho
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Library/LaunchDaemons"
-cp "$BIN_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
-cp "$BIN_DIR/$HELPER_NAME" "$HELPER"
+cp "$BIN_DIR/$APP_PRODUCT" "$APP/Contents/MacOS/$APP_EXECUTABLE"
+cp "$BIN_DIR/$HELPER_PRODUCT" "$HELPER"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp "Resources/$HELPER_ID.plist" "$APP/Contents/Library/LaunchDaemons/$HELPER_ID.plist"
 
@@ -97,8 +102,8 @@ else
 
     # Read the requirements back from the binaries, so the check uses exactly
     # what the app and the helper enforce at run time.
-    APP_REQ="$(strings "$HELPER" | grep -m 1 -F "identifier \"com.vladimirpodgornyi.LidAwake\" " || true)"
-    HELPER_REQ="$(strings "$APP/Contents/MacOS/$APP_NAME" | grep -m 1 -F "identifier \"$HELPER_ID\" " || true)"
+    APP_REQ="$(strings "$HELPER" | grep -m 1 -F "identifier \"$APP_ID\" " || true)"
+    HELPER_REQ="$(strings "$APP/Contents/MacOS/$APP_EXECUTABLE" | grep -m 1 -F "identifier \"$HELPER_ID\" " || true)"
     if [[ -z "$APP_REQ" || -z "$HELPER_REQ" ]]; then
         echo "ERROR: code signing requirements not found in the binaries." >&2
         exit 1
@@ -111,7 +116,7 @@ fi
 codesign --verify --strict "$HELPER"
 codesign --verify --strict "$APP"
 
-for BINARY in "$APP/Contents/MacOS/$APP_NAME" "$HELPER"; do
+for BINARY in "$APP/Contents/MacOS/$APP_EXECUTABLE" "$HELPER"; do
     BINARY_ARCHS="$(lipo -archs "$BINARY")"
     if [[ "$BINARY_ARCHS" != "$ARCH" ]]; then
         echo "ERROR: $BINARY is built for '$BINARY_ARCHS', expected exactly '$ARCH'." >&2

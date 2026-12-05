@@ -167,6 +167,6 @@ final class WakeScheduleTests: XCTestCase {
 
     func testWakeTypeIsTheSystemOne() {
         XCTAssertEqual(WakeSchedule.wakeType, kIOPMAutoWake)
-        XCTAssertEqual(WakeSchedule.owner, "com.vladimirpodgornyi.LidAwake.helper")
+        XCTAssertEqual(WakeSchedule.owner, "io.github.alioun.dead-awake.helper")
     }
 }

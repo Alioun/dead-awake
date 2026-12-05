@@ -60,8 +60,8 @@ final class HelperBuildTests: XCTestCase {
 
     func testExecutableURL() {
         XCTAssertEqual(
-            HelperBuild.executableURL(inBundle: URL(fileURLWithPath: "/Applications/LidAwake.app")).path,
-            "/Applications/LidAwake.app/Contents/MacOS/LidAwakeHelper"
+            HelperBuild.executableURL(inBundle: URL(fileURLWithPath: "/Applications/Dead Awake.app")).path,
+            "/Applications/Dead Awake.app/Contents/MacOS/DeadAwakeHelper"
         )
     }
 }

@@ -206,7 +206,7 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(verbatim: "LidAwake")
+            Text(verbatim: "Dead Awake")
                 .font(.system(size: 13, weight: .semibold))
                 .fixedSize()
             Spacer(minLength: 0)
@@ -346,7 +346,7 @@ struct ContentView: View {
         case .accent: accentRow
         case .activityLog: ActivityLogOpenRow(action: openActivityLog)
         case .whatsNew: WindowOpenRow(symbol: "star", title: "What's new", action: openWhatsNew)
-        case .howToUse: WindowOpenRow(symbol: "info.circle", title: "How to use LidAwake", action: openHowToUse)
+        case .howToUse: WindowOpenRow(symbol: "info.circle", title: "How to use Dead Awake", action: openHowToUse)
         case .quit: quitRow
         }
     }
@@ -628,7 +628,7 @@ struct ContentView: View {
             NSApplication.shared.terminate(nil)
         } label: {
             HStack {
-                Text("Quit LidAwake")
+                Text("Quit Dead Awake")
                     .font(.system(size: 13))
                 Spacer()
                 Text(verbatim: "⌘Q")
@@ -641,7 +641,7 @@ struct ContentView: View {
         }
         .buttonStyle(.plain)
         .keyboardShortcut("q", modifiers: .command)
-        .accessibilityLabel(Text("Quit LidAwake"))
+        .accessibilityLabel(Text("Quit Dead Awake"))
     }
 }
 

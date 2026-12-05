@@ -57,7 +57,7 @@ public enum HelperError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .notInApplications:
-            return String(localized: "LidAwake must be in /Applications to install the helper.")
+            return String(localized: "Dead Awake must be in /Applications to install the helper.")
         case .timeout:
             return String(localized: "The helper did not respond.")
         case .connection(let message), .notReady(let message), .helper(_, let message):

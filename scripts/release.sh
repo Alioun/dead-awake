@@ -3,8 +3,8 @@ set -euo pipefail
 
 usage() {
     echo "Usage: $0 [--skip-notarize]" >&2
-    echo "  NOTARY_PROFILE  notarytool keychain profile (default: lidawake-notary)" >&2
-    echo "  ARCH            arm64 (default) or x86_64; x86_64 makes LidAwake-<version>-intel.dmg" >&2
+    echo "  NOTARY_PROFILE  notarytool keychain profile (default: dead-awake-notary)" >&2
+    echo "  ARCH            arm64 (default) or x86_64; x86_64 makes Dead-Awake-<version>-intel.dmg" >&2
 }
 
 SKIP_NOTARIZE=0
@@ -19,7 +19,8 @@ done
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-APP_NAME="LidAwake"
+APP_NAME="Dead Awake"
+DMG_NAME="Dead-Awake"
 ARCH="${ARCH:-arm64}"
 case "$ARCH" in
     arm64)
@@ -36,7 +37,7 @@ case "$ARCH" in
         ;;
 esac
 TEAM_ID="ZW984867UC"
-NOTARY_PROFILE="${NOTARY_PROFILE:-lidawake-notary}"
+NOTARY_PROFILE="${NOTARY_PROFILE:-dead-awake-notary}"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -93,12 +94,12 @@ IDENTITY="$(openssl x509 -inform DER -in "$WORK/cert0" -noout -fingerprint -sha1
     | sed 's/^.*=//; s/://g')"
 
 VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")"
-DMG="build/$APP_NAME-$VERSION$DMG_SUFFIX.dmg"
+DMG="build/$DMG_NAME-$VERSION$DMG_SUFFIX.dmg"
 
 if [[ "$SKIP_NOTARIZE" -eq 0 ]]; then
     step "Notarizing $APP (profile $NOTARY_PROFILE)"
-    ditto -c -k --keepParent "$APP" "$WORK/$APP_NAME.zip"
-    notarize "$WORK/$APP_NAME.zip"
+    ditto -c -k --keepParent "$APP" "$WORK/$DMG_NAME.zip"
+    notarize "$WORK/$DMG_NAME.zip"
     xcrun stapler staple "$APP"
 else
     step "Skipping notarization of $APP"

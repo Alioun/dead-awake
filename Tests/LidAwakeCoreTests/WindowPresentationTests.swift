@@ -94,7 +94,7 @@ final class WindowMessageTests: XCTestCase {
         let messages = WindowMessage.list(helper: .approval, mode: nil, isPausedOnBattery: true)
         XCTAssertEqual(messages.map(\.source), [.helper, .mode])
         XCTAssertEqual(messages.last?.kind, .info)
-        XCTAssertEqual(messages.last?.title, "LidAwake paused")
+        XCTAssertEqual(messages.last?.title, "Dead Awake paused")
         XCTAssertEqual(
             messages.last?.text,
             "Only while charging is on, so Run with Lid Closed waits until power is connected."
@@ -119,7 +119,7 @@ final class WindowMessageTests: XCTestCase {
         XCTAssertEqual(message?.title, "Permission needed")
         XCTAssertEqual(
             message?.text,
-            "Allow LidAwake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do."
+            "Allow Dead Awake in System Settings > General > Login Items & Extensions. The mode turns on as soon as you do."
         )
         XCTAssertEqual(message?.action, .openSystemSettings)
         XCTAssertEqual(message?.actionTitle, "Open System Settings")
@@ -131,7 +131,7 @@ final class WindowMessageTests: XCTestCase {
         XCTAssertEqual(message?.title, "Permission needed")
         XCTAssertEqual(
             message?.text,
-            "Allow LidAwake in System Settings > General > Login Items & Extensions, then choose Run with Lid Closed again."
+            "Allow Dead Awake in System Settings > General > Login Items & Extensions, then choose Run with Lid Closed again."
         )
         XCTAssertEqual(message?.action, .openSystemSettings)
         XCTAssertEqual(message?.actionTitle, "Open System Settings")
@@ -140,7 +140,7 @@ final class WindowMessageTests: XCTestCase {
     func testMoveToApplications() {
         let message = only(helper: .moveToApplications)
         XCTAssertEqual(message?.kind, .actionNeeded)
-        XCTAssertEqual(message?.title, "Move LidAwake to Applications")
+        XCTAssertEqual(message?.title, "Move Dead Awake to Applications")
         XCTAssertEqual(message?.text, "Run with Lid Closed needs the app in the Applications folder.")
         XCTAssertNil(message?.action)
         XCTAssertNil(message?.actionTitle)
@@ -167,7 +167,7 @@ final class WindowMessageTests: XCTestCase {
     func testTurnedOff() {
         let message = only(mode: .turnedOff("The timer ran out."))
         XCTAssertEqual(message?.kind, .info)
-        XCTAssertEqual(message?.title, "LidAwake turned off")
+        XCTAssertEqual(message?.title, "Dead Awake turned off")
         XCTAssertEqual(message?.text, "The timer ran out.")
         XCTAssertNil(message?.action)
         XCTAssertNil(message?.actionTitle)
@@ -176,7 +176,7 @@ final class WindowMessageTests: XCTestCase {
     func testTurnedOffWithError() {
         let message = only(mode: .turnedOffWithError("The helper did not respond."))
         XCTAssertEqual(message?.kind, .error)
-        XCTAssertEqual(message?.title, "LidAwake turned off")
+        XCTAssertEqual(message?.title, "Dead Awake turned off")
         XCTAssertEqual(message?.text, "The helper did not respond.")
         XCTAssertNil(message?.actionTitle)
     }
@@ -192,8 +192,8 @@ final class WindowMessageTests: XCTestCase {
     func testRestarted() {
         let message = only(mode: .restarted)
         XCTAssertEqual(message?.kind, .info)
-        XCTAssertEqual(message?.title, "LidAwake turned off")
-        XCTAssertEqual(message?.text, "LidAwake was restarted. Turn the mode on again if you need it.")
+        XCTAssertEqual(message?.title, "Dead Awake turned off")
+        XCTAssertEqual(message?.text, "Dead Awake was restarted. Turn the mode on again if you need it.")
         XCTAssertNil(message?.action)
         XCTAssertNil(message?.actionTitle)
     }
@@ -201,7 +201,7 @@ final class WindowMessageTests: XCTestCase {
     func testHelperMessageStandsAboveModeMessage() {
         let messages = WindowMessage.list(helper: .approval, mode: .turnedOff("The timer ran out."))
         XCTAssertEqual(messages.map(\.source), [.helper, .mode])
-        XCTAssertEqual(messages.map(\.title), ["Permission needed", "LidAwake turned off"])
+        XCTAssertEqual(messages.map(\.title), ["Permission needed", "Dead Awake turned off"])
     }
 }
 

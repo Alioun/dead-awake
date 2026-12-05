@@ -385,7 +385,7 @@ struct WatchedAppsContent: View {
                 }
             }
             if showsPendingTimerNote {
-                Text("Turn off after will be set to 4 hours when LidAwake stops keeping the Mac awake. You can change it in Settings.")
+                Text("Turn off after will be set to 4 hours when Dead Awake stops keeping the Mac awake. You can change it in Settings.")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

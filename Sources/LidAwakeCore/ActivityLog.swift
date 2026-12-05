@@ -85,7 +85,7 @@ public final class ActivityLog: ActivityLogging, ObservableObject {
 
     public nonisolated static var defaultFileURL: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.vladimirpodgornyi.LidAwake", isDirectory: true)
+            .appendingPathComponent("io.github.alioun.dead-awake", isDirectory: true)
             .appendingPathComponent("activity-log.json")
     }
 

@@ -19,7 +19,7 @@ import UniformTypeIdentifiers
 /// It also draws the content of the wake time popover, the activity log window from made-up
 /// entries, with the log file left alone, the Watched Apps window with made-up apps, also with
 /// the list in focus and one row chosen, What's new with and without made-up missed versions,
-/// its pictures on their last frame, and How to use LidAwake, the last two in their own window.
+/// its pictures on their last frame, and How to use Dead Awake, the last two in their own window.
 enum WindowSnapshot {
     static let flag = "--render-window"
 
@@ -34,7 +34,7 @@ enum WindowSnapshot {
     }
 
     struct UsageError: Error {
-        let message = "usage: LidAwake --render-window <folder>"
+        let message = "usage: DeadAwake --render-window <folder>"
     }
 
     @MainActor
@@ -312,7 +312,7 @@ enum WindowSnapshot {
         }
     }
 
-    private static let snapshotSuite = "com.vladimirpodgornyi.LidAwake.window-snapshot"
+    private static let snapshotSuite = "io.github.alioun.dead-awake.window-snapshot"
 
     @MainActor
     private static func render(_ shot: Shot) throws -> Data {
@@ -389,7 +389,7 @@ enum WindowSnapshot {
             launchAtLogin: LaunchAtLogin(
                 service: inert,
                 store: inert,
-                bundleURL: URL(fileURLWithPath: "/Applications/LidAwake.app")
+                bundleURL: URL(fileURLWithPath: "/Applications/Dead Awake.app")
             ),
             accent: AccentPreference(defaults: defaults),
             windowStyle: WindowAppearancePreference(defaults: defaults),
@@ -475,7 +475,7 @@ enum WindowSnapshot {
             launchAtLogin: LaunchAtLogin(
                 service: inert,
                 store: inert,
-                bundleURL: URL(fileURLWithPath: "/Applications/LidAwake.app")
+                bundleURL: URL(fileURLWithPath: "/Applications/Dead Awake.app")
             ),
             accent: AccentPreference(defaults: defaults),
             windowStyle: WindowAppearancePreference(defaults: defaults),
@@ -604,7 +604,7 @@ enum WindowSnapshot {
         return try png(of: host, appearance: appearance)
     }
 
-    /// What's new and How to use LidAwake in their own window, title bar and window buttons
+    /// What's new and How to use Dead Awake in their own window, title bar and window buttons
     /// included, as tall as the window opens on a screen whose visible area is `visibleHeight`.
     @MainActor
     private static func renderPage<Content: View>(
@@ -844,7 +844,7 @@ private final class Inert: PowerAssertion, HelperPreparing, HelperInstalling, Li
     }
 }
 
-/// What's new and How to use LidAwake. The screen is as tall as a 14-inch MacBook Pro's, or
+/// What's new and How to use Dead Awake. The screen is as tall as a 14-inch MacBook Pro's, or
 /// short enough for What's new to scroll.
 private struct InfoShot {
     enum Page {

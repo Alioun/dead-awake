@@ -9,7 +9,7 @@ public protocol OwnershipMarker {
 
 public struct FileOwnershipMarker: OwnershipMarker {
     public static let defaultDirectory = URL(
-        fileURLWithPath: "/Library/Application Support/com.vladimirpodgornyi.LidAwake",
+        fileURLWithPath: "/Library/Application Support/io.github.alioun.dead-awake",
         isDirectory: true
     )
 
@@ -18,7 +18,7 @@ public struct FileOwnershipMarker: OwnershipMarker {
 
     public init(directory: URL = FileOwnershipMarker.defaultDirectory) {
         self.directory = directory
-        self.file = directory.appendingPathComponent("sleep-disabled-by-lidawake")
+        self.file = directory.appendingPathComponent("sleep-disabled-by-dead-awake")
     }
 
     public var isSet: Bool {

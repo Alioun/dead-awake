@@ -6,7 +6,7 @@ import MachO
 /// signing leaves it untouched.
 public enum HelperBuild {
     public static func executableURL(inBundle bundleURL: URL) -> URL {
-        bundleURL.appendingPathComponent("Contents/MacOS/LidAwakeHelper")
+        bundleURL.appendingPathComponent("Contents/MacOS/DeadAwakeHelper")
     }
 
     /// Reads the header the running image was loaded from, so a file replaced on disk later does not count.

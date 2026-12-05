@@ -23,11 +23,11 @@ public enum WindowBlock: Hashable {
     case accent
     /// Opens the activity log window.
     case activityLog
-    /// The divider above What's new, How to use LidAwake and Quit.
+    /// The divider above What's new, How to use Dead Awake and Quit.
     case closingDivider
     /// Opens the What's new window.
     case whatsNew
-    /// Opens the How to use LidAwake window.
+    /// Opens the How to use Dead Awake window.
     case howToUse
     case quit
 

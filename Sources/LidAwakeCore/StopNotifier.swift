@@ -9,7 +9,7 @@ public protocol StopNotifying: AnyObject {
 }
 
 public enum StopNotice {
-    public static let title = String(localized: "LidAwake turned off")
+    public static let title = String(localized: "Dead Awake turned off")
 
     public static func body(for record: StopRecord) -> String {
         switch record.reason {
@@ -29,7 +29,7 @@ public enum StopNotice {
         case .powerUnreadable:
             return String(localized: "The power source could not be read.")
         case .leaseExpired:
-            return String(localized: "LidAwake closed unexpectedly, so normal sleep was restored.")
+            return String(localized: "Dead Awake closed unexpectedly, so normal sleep was restored.")
         case .idle:
             guard let minutes = record.idleMinutes else {
                 return String(localized: "Nothing was working for a while.")
@@ -83,7 +83,7 @@ public enum RefusalNotice {
 }
 
 public enum PauseNotice {
-    public static let title = String(localized: "LidAwake paused")
+    public static let title = String(localized: "Dead Awake paused")
     public static let body = String(localized: "Running on battery. It resumes when you plug in.")
     /// The window's banner while the pause of `mode` lasts. The helper counts the timer from the
     /// start of the session, pause included.

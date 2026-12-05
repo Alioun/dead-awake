@@ -5,7 +5,7 @@ import XCTest
 
 final class DisplaySleepAssertionTests: XCTestCase {
     func testAssertionAppearsInProcessAssertions() throws {
-        let name = "LidAwake test \(UUID().uuidString)"
+        let name = "Dead Awake test \(UUID().uuidString)"
         let assertion = DisplaySleepAssertion(name: name)
 
         try assertion.acquire()

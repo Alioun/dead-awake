@@ -582,8 +582,8 @@ final class ModeControllerTests: XCTestCase {
 
         await controller.clearLeftover()
         XCTAssertEqual(sessions.calls, ["end", "reason", "clear reason"])
-        XCTAssertEqual(controller.message, .turnedOff("LidAwake closed unexpectedly, so normal sleep was restored."))
-        XCTAssertEqual(notifier.posts, ["LidAwake turned off: LidAwake closed unexpectedly, so normal sleep was restored."])
+        XCTAssertEqual(controller.message, .turnedOff("Dead Awake closed unexpectedly, so normal sleep was restored."))
+        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: Dead Awake closed unexpectedly, so normal sleep was restored."])
     }
 
     func testLaunchLeavesRunningModeAlone() async throws {
@@ -665,7 +665,7 @@ final class ModeControllerTests: XCTestCase {
         XCTAssertEqual(controller.mode, .off)
         XCTAssertFalse(assertion.isHeld)
         XCTAssertNil(controller.timerRemaining())
-        XCTAssertEqual(notifier.posts, ["LidAwake turned off: The timer ran out."])
+        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The timer ran out."])
         XCTAssertEqual(controller.message, .turnedOff("The timer ran out."))
         XCTAssertEqual(sessions.calls, [])
     }
@@ -691,7 +691,7 @@ final class ModeControllerTests: XCTestCase {
         preferences.timerSeconds = 1800
         await settle { controller.mode == .off }
         XCTAssertEqual(controller.mode, .off)
-        XCTAssertEqual(notifier.posts, ["LidAwake turned off: The timer ran out."])
+        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The timer ran out."])
     }
 
     func testSettingChangeSendsRenewal() async throws {
@@ -810,7 +810,7 @@ final class ModeControllerTests: XCTestCase {
         XCTAssertEqual(controller.mode, .off)
         XCTAssertFalse(activity.isActive)
         XCTAssertEqual(sessions.calls, ["start 120", "renew 120", "end", "reason", "clear reason"])
-        XCTAssertEqual(notifier.posts, ["LidAwake turned off: The battery dropped to 15%."])
+        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The battery dropped to 15%."])
         XCTAssertEqual(controller.message, .turnedOff("The battery dropped to 15%."))
         XCTAssertNil(sessions.stopRecord)
     }
@@ -825,7 +825,7 @@ final class ModeControllerTests: XCTestCase {
         XCTAssertEqual(controller.mode, .off)
         XCTAssertFalse(activity.isActive)
         XCTAssertEqual(sessions.calls, ["start 120", "renew 120", "end", "reason", "clear reason"])
-        XCTAssertEqual(notifier.posts, ["LidAwake turned off: The Mac got too hot."])
+        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The Mac got too hot."])
         XCTAssertEqual(controller.message, .turnedOff("The Mac got too hot."))
     }
 
@@ -837,7 +837,7 @@ final class ModeControllerTests: XCTestCase {
         sessions.renewError = HelperError.helper(.noSession, "No active session.")
         await controller.renew()
         XCTAssertEqual(controller.mode, .off)
-        XCTAssertEqual(notifier.posts, ["LidAwake turned off: The thermal state could not be read."])
+        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The thermal state could not be read."])
     }
 
     func testThermalRefusalShowsError() async {
@@ -880,7 +880,7 @@ final class ModeControllerTests: XCTestCase {
         sessions.renewError = HelperError.helper(.noSession, "No active session.")
         await controller.checkTimer()
         XCTAssertEqual(controller.mode, .off)
-        XCTAssertEqual(notifier.posts, ["LidAwake turned off: The timer ran out."])
+        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The timer ran out."])
     }
 
     func testBatteryRefusalShowsError() async {
@@ -948,7 +948,7 @@ final class ModeControllerTests: XCTestCase {
 
         await controller.clearLeftover()
         XCTAssertEqual(sessions.calls, ["clear", "reason", "clear reason"])
-        XCTAssertEqual(notifier.posts, ["LidAwake turned off: LidAwake closed unexpectedly, so normal sleep was restored."])
+        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: Dead Awake closed unexpectedly, so normal sleep was restored."])
         XCTAssertNil(sessions.stopRecord)
     }
 
@@ -1008,7 +1008,7 @@ final class ModeControllerTests: XCTestCase {
 
     func testNoticeTexts() {
         let time = Date()
-        XCTAssertEqual(StopNotice.title, "LidAwake turned off")
+        XCTAssertEqual(StopNotice.title, "Dead Awake turned off")
         XCTAssertEqual(StopNotice.body(for: StopRecord(reason: .timer, time: time)), "The timer ran out.")
         XCTAssertEqual(
             StopNotice.body(for: StopRecord(reason: .battery, time: time, batteryPercent: 9)),
@@ -1020,7 +1020,7 @@ final class ModeControllerTests: XCTestCase {
         )
         XCTAssertEqual(
             StopNotice.body(for: StopRecord(reason: .leaseExpired, time: time)),
-            "LidAwake closed unexpectedly, so normal sleep was restored."
+            "Dead Awake closed unexpectedly, so normal sleep was restored."
         )
         XCTAssertEqual(StopNotice.body(for: StopRecord(reason: .thermal, time: time)), "The Mac got too hot.")
         XCTAssertEqual(
@@ -1039,7 +1039,7 @@ final class ModeControllerTests: XCTestCase {
             StopNotice.body(for: StopRecord(reason: .idle, time: time)),
             "Nothing was working for a while."
         )
-        XCTAssertEqual(PauseNotice.title, "LidAwake paused")
+        XCTAssertEqual(PauseNotice.title, "Dead Awake paused")
         XCTAssertEqual(PauseNotice.body, "Running on battery. It resumes when you plug in.")
         XCTAssertEqual(
             PauseNotice.windowText(for: .lidClosed, timerIsOn: false),
@@ -1049,7 +1049,7 @@ final class ModeControllerTests: XCTestCase {
 
     // MARK: Charging only
 
-    private let pausedNotice = "LidAwake paused: Running on battery. It resumes when you plug in."
+    private let pausedNotice = "Dead Awake paused: Running on battery. It resumes when you plug in."
 
     func testPowerSourceChangeSendsRenewalThenAsksForStatus() async throws {
         let controller = makeController()
@@ -1159,7 +1159,7 @@ final class ModeControllerTests: XCTestCase {
         sessions.renewError = HelperError.helper(.noSession, "The power source could not be read.")
         await controller.renew()
         XCTAssertEqual(controller.mode, .off)
-        XCTAssertEqual(notifier.posts, ["LidAwake turned off: The power source could not be read."])
+        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The power source could not be read."])
     }
 
     func testLockSettingDefaultsOnAndSendsNothing() async throws {

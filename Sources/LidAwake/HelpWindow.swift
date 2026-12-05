@@ -25,7 +25,7 @@ struct HelpContent: View {
 
     var body: some View {
         InfoPage {
-            InfoPageTitle(title: "How to use LidAwake")
+            InfoPageTitle(title: "How to use Dead Awake")
         } middle: {
             VStack(alignment: .leading, spacing: 16) {
                 HelpStep(
@@ -38,7 +38,7 @@ struct HelpContent: View {
                 HelpStep(
                     number: 2,
                     title: "Allow the helper once",
-                    text: "The first time you choose Run with Lid Closed, allow LidAwake in System Settings › General › Login Items & Extensions. No password is needed.",
+                    text: "The first time you choose Run with Lid Closed, allow Dead Awake in System Settings › General › Login Items & Extensions. No password is needed.",
                     accent: accent,
                     onAccent: onAccent
                 )
@@ -148,7 +148,7 @@ private struct BagWarning: View {
                 Text("Avoid packing a running Mac in a closed bag")
                     .font(.system(size: 13, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text("A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use LidAwake at your own risk.")
+                Text("A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use Dead Awake at your own risk.")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

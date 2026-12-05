@@ -122,7 +122,7 @@ final class ActivityRowTests: XCTestCase {
             "The Mac got too hot.",
             "The thermal state could not be read.",
             "The power source could not be read.",
-            "LidAwake closed unexpectedly, so normal sleep was restored.",
+            "Dead Awake closed unexpectedly, so normal sleep was restored.",
             "Nothing was working for 20 minutes.",
             "Nothing was working for a while.",
         ]
@@ -143,7 +143,7 @@ final class ActivityRowTests: XCTestCase {
     }
 
     func testPreviousSession() {
-        XCTAssertEqual(offDetail(.previousSession), "LidAwake was restarted.")
+        XCTAssertEqual(offDetail(.previousSession), "Dead Awake was restarted.")
     }
 
     func testScheduleEvents() {

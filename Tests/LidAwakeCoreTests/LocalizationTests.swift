@@ -226,13 +226,13 @@ final class LocalizationTests: XCTestCase {
             ("System", "System", "Система"),
             ("Amber", "Bernstein", "Amber"),
             ("Settings", "Einstellungen", "Настройки"),
-            ("Quit LidAwake", "LidAwake beenden", "Завершить LidAwake"),
+            ("Quit Dead Awake", "Dead Awake beenden", "Завершить Dead Awake"),
             ("Permission needed", "Erlaubnis erforderlich", "Нужно разрешение"),
             ("Open System Settings", "Systemeinstellungen öffnen", "Открыть «Системные настройки»"),
             ("Try Again", "Erneut versuchen", "Повторить"),
             ("Dismiss", "Ausblenden", "Скрыть"),
-            ("LidAwake turned off", "LidAwake wurde ausgeschaltet", "LidAwake выключился"),
-            ("LidAwake paused", "LidAwake pausiert", "LidAwake на паузе"),
+            ("Dead Awake turned off", "Dead Awake wurde ausgeschaltet", "Dead Awake выключился"),
+            ("Dead Awake paused", "Dead Awake pausiert", "Dead Awake на паузе"),
             ("30 min", "30\u{00A0}Min.", "30\u{00A0}мин"),
             ("1 hour", "1\u{00A0}Stunde", "1\u{00A0}час"),
             ("2 hours", "2\u{00A0}Stunden", "2\u{00A0}часа"),
@@ -359,10 +359,10 @@ final class LocalizationTests: XCTestCase {
                 "ru": "Работы не видно, отсчёт %lld\u{00A0}мин",
                 "zh-Hans": "未检测到任务，开始计时 %lld 分钟",
             ],
-            "LidAwake was restarted.": [
-                "de": "LidAwake wurde neu gestartet.",
-                "ru": "LidAwake перезапустился.",
-                "zh-Hans": "LidAwake 已重新启动。",
+            "Dead Awake was restarted.": [
+                "de": "Dead Awake wurde neu gestartet.",
+                "ru": "Dead Awake перезапустился.",
+                "zh-Hans": "Dead Awake 已重新启动。",
             ],
         ]
         XCTAssertEqual(expected.count, 24)
@@ -544,7 +544,7 @@ final class LocalizationTests: XCTestCase {
             "Settings": ["設定", "Réglages", "Ajustes", "Ajustes", "설정", "Impostazioni"],
             "Watched apps": ["監視するアプリ", "Apps surveillées", "Apps vigiladas", "Apps monitorados", "지켜보는 앱", "App monitorate"],
             "Activity log": ["アクティビティログ", "Journal d’activité", "Registro de actividad", "Registro de atividades", "활동 기록", "Registro attività"],
-            "Quit LidAwake": ["LidAwakeを終了", "Quitter LidAwake", "Salir de LidAwake", "Encerrar LidAwake", "LidAwake 종료", "Esci da LidAwake"],
+            "Quit Dead Awake": ["Dead Awakeを終了", "Quitter Dead Awake", "Salir de Dead Awake", "Encerrar Dead Awake", "Dead Awake 종료", "Esci da Dead Awake"],
         ]
         let languages = ["ja", "fr", "es", "pt-BR", "ko", "it"]
         let tables = try languages.map(table)
