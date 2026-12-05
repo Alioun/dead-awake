@@ -184,6 +184,18 @@ private final class FakeScreenLocker: ScreenLocking {
     }
 }
 
+private final class FakeExternalDisplays: ExternalDisplayReading {
+    var connected = false
+
+    func isConnected() -> Bool { connected }
+}
+
+private final class FakeDisplaySleeper: DisplaySleeping {
+    private(set) var count = 0
+
+    func sleepDisplays() { count += 1 }
+}
+
 @MainActor
 private final class FakeActivityLog: ActivityLogging {
     private(set) var records: [(event: ActivityEvent, time: Date?)] = []
@@ -239,6 +251,8 @@ final class ModeControllerTests: XCTestCase {
     private let lidMonitor = FakeLidMonitor()
     private let power = FakePowerSource()
     private let locker = FakeScreenLocker()
+    private let externalDisplays = FakeExternalDisplays()
+    private let displaySleeper = FakeDisplaySleeper()
     private let time = FakeTime()
     private let log = FakeActivityLog()
     private lazy var idleEvents = FakeIdleEvents(sessions: sessions)
@@ -263,6 +277,8 @@ final class ModeControllerTests: XCTestCase {
             powerSource: power,
             lidMonitor: lidMonitor,
             screenLocker: locker,
+            externalDisplays: externalDisplays,
+            displaySleeper: displaySleeper,
             activityLog: log,
             idleEvents: idleEvents,
             leaseSeconds: 120,
@@ -605,10 +621,11 @@ final class ModeControllerTests: XCTestCase {
         XCTAssertTrue(preferences.batteryLimitEnabled)
         XCTAssertEqual(preferences.batteryLimitPercent, 20)
         XCTAssertTrue(preferences.thermalProtectionEnabled)
-        XCTAssertFalse(preferences.chargingOnlyEnabled)
+        // Dead Awake 1.x only ran on power, so Only while charging starts on and the battery limit waits.
+        XCTAssertTrue(preferences.chargingOnlyEnabled)
         XCTAssertEqual(
             preferences.helperSettings,
-            SafetySettings(timerSeconds: 0, batteryLimitPercent: 20, thermalProtection: true)
+            SafetySettings(timerSeconds: 0, batteryLimitPercent: 0, thermalProtection: true, chargingOnly: true)
         )
     }
 
@@ -636,6 +653,7 @@ final class ModeControllerTests: XCTestCase {
     }
 
     func testLidClosedSendsSafetySettings() async throws {
+        preferences.chargingOnlyEnabled = false
         preferences.timerEnabled = true
         preferences.timerSeconds = 3600
         let controller = makeController()
@@ -695,6 +713,7 @@ final class ModeControllerTests: XCTestCase {
     }
 
     func testSettingChangeSendsRenewal() async throws {
+        preferences.chargingOnlyEnabled = false
         let controller = makeController()
         try await controller.select(.lidClosed)
 
@@ -774,6 +793,7 @@ final class ModeControllerTests: XCTestCase {
     }
 
     func testThermalSettingChangeSendsRenewal() async throws {
+        preferences.chargingOnlyEnabled = false
         let controller = makeController()
         try await controller.select(.lidClosed)
 
@@ -1122,6 +1142,7 @@ final class ModeControllerTests: XCTestCase {
     }
 
     func testChargingOnlySettingChangeSendsRenewal() async throws {
+        preferences.chargingOnlyEnabled = false
         let controller = makeController()
         try await controller.select(.lidClosed)
         XCTAssertEqual(sessions.safety.last?.chargingOnly, false)
@@ -1175,25 +1196,27 @@ final class ModeControllerTests: XCTestCase {
         XCTAssertEqual(sessions.calls, ["start 120"])
     }
 
-    func testLidCloseLocksInLidClosed() async throws {
+    func testLidCloseLocksAndSleepsTheDisplayInLidClosed() async throws {
         let controller = makeController()
         try await controller.select(.lidClosed)
 
         lidMonitor.change(closed: true)
         XCTAssertEqual(locker.lockCount, 1)
+        XCTAssertEqual(displaySleeper.count, 1)
         XCTAssertEqual(controller.mode, .lidClosed)
     }
 
-    func testLidCloseWithSettingOffDoesNotLock() async throws {
+    func testLidCloseWithSettingOffDoesNotLockButSleepsTheDisplay() async throws {
         preferences.lockOnLidCloseEnabled = false
         let controller = makeController()
         try await controller.select(.lidClosed)
 
         lidMonitor.change(closed: true)
         XCTAssertEqual(locker.lockCount, 0)
+        XCTAssertEqual(displaySleeper.count, 1)
     }
 
-    func testLidCloseOutsideLidClosedDoesNotLock() async throws {
+    func testLidCloseOutsideLidClosedDoesNothing() async throws {
         let controller = makeController()
         lidMonitor.change(closed: true)
         lidMonitor.change(closed: false)
@@ -1201,6 +1224,23 @@ final class ModeControllerTests: XCTestCase {
         try await controller.select(.keepScreenOn)
         lidMonitor.change(closed: true)
         XCTAssertEqual(locker.lockCount, 0)
+        XCTAssertEqual(displaySleeper.count, 0)
+    }
+
+    func testLidCloseWithAnExternalDisplayDoesNothing() async throws {
+        externalDisplays.connected = true
+        let controller = makeController()
+        try await controller.select(.lidClosed)
+
+        lidMonitor.change(closed: true)
+        XCTAssertEqual(locker.lockCount, 0)
+        XCTAssertEqual(displaySleeper.count, 0)
+
+        lidMonitor.change(closed: false)
+        externalDisplays.connected = false
+        lidMonitor.change(closed: true)
+        XCTAssertEqual(locker.lockCount, 1)
+        XCTAssertEqual(displaySleeper.count, 1)
     }
 
     func testLidCloseLocksWhilePaused() async throws {
@@ -1219,6 +1259,7 @@ final class ModeControllerTests: XCTestCase {
 
         lidMonitor.change(closed: false)
         XCTAssertEqual(locker.lockCount, 0)
+        XCTAssertEqual(displaySleeper.count, 0)
     }
 
     func testUnavailableLockShowsNotice() async throws {

@@ -53,6 +53,8 @@ public final class LidSession {
     private let thermal: ThermalStateReading
     private let idle: IdleWatching
     private let stopReasons: StopReasonStore
+    private let lid: LidStateReading
+    private let sleeper: SystemSleeping
     private let wallClock: () -> Date
 
     public private(set) var ownership: Ownership?
@@ -76,6 +78,8 @@ public final class LidSession {
         thermal: ThermalStateReading,
         idle: IdleWatching,
         stopReasons: StopReasonStore,
+        lid: LidStateReading,
+        sleeper: SystemSleeping,
         wallClock: @escaping () -> Date = Date.init
     ) {
         self.flag = flag
@@ -86,6 +90,8 @@ public final class LidSession {
         self.thermal = thermal
         self.idle = idle
         self.stopReasons = stopReasons
+        self.lid = lid
+        self.sleeper = sleeper
         self.wallClock = wallClock
     }
 
@@ -118,11 +124,15 @@ public final class LidSession {
         }
         if power == .pause {
             // A flag left over from an earlier session of ours is released, not kept through the pause.
-            if marker.isSet {
+            let releases = marker.isSet
+            if releases {
                 let released = releaseFlag()
                 guard released == .ok else { return released }
             }
             begin(.ours, lease: lease, safety: safety, paused: true)
+            if releases {
+                sleepIfLidClosed()
+            }
             return .ok
         }
 
@@ -377,13 +387,25 @@ public final class LidSession {
     // A foreign flag stays untouched; only our own flag and marker are released.
     private func pause() -> SessionResult {
         guard !isPaused else { return .ok }
-        if ownership == .ours {
+        let releases = ownership == .ours
+        if releases {
             let released = releaseFlag()
             guard released == .ok else { return released }
         }
         isPaused = true
         updateIdleRequirement()
+        if releases {
+            sleepIfLidClosed()
+        }
         return .ok
+    }
+
+    /// macOS decided about lid sleep when the lid closed, while our flag still held, and does not
+    /// decide again once the flag is released on battery power, so a closed Mac is put to sleep here.
+    /// A failure leaves the Mac to its own idle sleep; the pause itself has worked.
+    private func sleepIfLidClosed() {
+        guard lid.isClosed() else { return }
+        try? sleeper.sleepNow()
     }
 
     private func resume() -> SessionResult {

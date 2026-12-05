@@ -103,6 +103,24 @@ private final class FakeIdle: IdleWatching {
     }
 }
 
+private final class FakeLid: LidStateReading {
+    var closed = false
+
+    func isClosed() -> Bool { closed }
+}
+
+/// Records the flag's value at each sleep, so a test sees that the flag was released first.
+private final class FakeSleeper: SystemSleeping {
+    var flag: FakeFlag?
+    var fails = false
+    private(set) var flagAtSleep: [Bool] = []
+
+    func sleepNow() throws {
+        flagAtSleep.append(flag?.value ?? false)
+        if fails { throw FakeError() }
+    }
+}
+
 private final class FakeStopReasons: StopReasonStore {
     var record: StopRecord?
 
@@ -120,6 +138,8 @@ final class LidSessionTests: XCTestCase {
     private let thermal = FakeThermal()
     private let idle = FakeIdle()
     private let stopReasons = FakeStopReasons()
+    private let lid = FakeLid()
+    private let sleeper = FakeSleeper()
     private let wallTime = Date(timeIntervalSince1970: 1_800_000_000)
     private let noLimits = SafetySettings.off
 
@@ -130,7 +150,8 @@ final class LidSessionTests: XCTestCase {
     }
 
     private func makeSession() -> LidSession {
-        LidSession(
+        sleeper.flag = flag
+        return LidSession(
             flag: flag,
             marker: marker,
             clock: clock,
@@ -139,6 +160,8 @@ final class LidSessionTests: XCTestCase {
             thermal: thermal,
             idle: idle,
             stopReasons: stopReasons,
+            lid: lid,
+            sleeper: sleeper,
             wallClock: { [wallTime] in wallTime }
         )
     }
@@ -458,7 +481,9 @@ final class LidSessionTests: XCTestCase {
             power: power,
             thermal: thermal,
             idle: idle,
-            stopReasons: stopReasons
+            stopReasons: stopReasons,
+            lid: lid,
+            sleeper: sleeper
         )
         XCTAssertEqual(first.start(lease: 120, safety: noLimits), .ok)
         XCTAssertTrue(flag.value)
@@ -473,7 +498,9 @@ final class LidSessionTests: XCTestCase {
             power: power,
             thermal: thermal,
             idle: idle,
-            stopReasons: stopReasons
+            stopReasons: stopReasons,
+            lid: lid,
+            sleeper: sleeper
         )
         XCTAssertFalse(second.isActive)
         XCTAssertEqual(second.clearLeftover(), .ok)
@@ -705,6 +732,8 @@ final class LidSessionTests: XCTestCase {
                 thermal: self.thermal,
                 idle: self.idle,
                 stopReasons: FileStopReasonStore(directory: directory),
+                lid: self.lid,
+                sleeper: self.sleeper,
                 wallClock: { [wallTime = self.wallTime] in wallTime }
             )
         }
@@ -1474,6 +1503,95 @@ final class LidSessionTests: XCTestCase {
         XCTAssertFalse(marker.isSet)
         XCTAssertFalse(flag.value)
         XCTAssertEqual(flag.writes, [])
+    }
+
+    // MARK: Closed lid on battery
+
+    func testPauseWithTheLidClosedSleepsAfterReleasingTheFlag() {
+        let session = makeSession()
+        XCTAssertEqual(session.start(lease: 120, safety: chargingOnly()), .ok)
+        lid.closed = true
+
+        power.reading = onBattery
+        XCTAssertEqual(session.enforceLimits(), .ok)
+        XCTAssertTrue(session.isPaused)
+        XCTAssertEqual(sleeper.flagAtSleep, [false], "the flag is released before the sleep")
+
+        XCTAssertNil(session.enforceLimits())
+        XCTAssertEqual(sleeper.flagAtSleep, [false], "one sleep per pause")
+    }
+
+    func testPauseThroughRenewWithTheLidClosedSleeps() {
+        let session = makeSession()
+        XCTAssertEqual(session.start(lease: 120, safety: chargingOnly()), .ok)
+        lid.closed = true
+        power.reading = onBattery
+        XCTAssertEqual(session.renew(lease: 120, safety: chargingOnly()), .ok)
+        XCTAssertEqual(sleeper.flagAtSleep, [false])
+    }
+
+    func testPauseWithTheLidOpenDoesNotSleep() {
+        let session = makeSession()
+        XCTAssertEqual(session.start(lease: 120, safety: chargingOnly()), .ok)
+        power.reading = onBattery
+        XCTAssertEqual(session.enforceLimits(), .ok)
+        XCTAssertTrue(session.isPaused)
+        XCTAssertEqual(sleeper.flagAtSleep, [])
+    }
+
+    func testAFailedSleepStillPauses() {
+        let session = makeSession()
+        XCTAssertEqual(session.start(lease: 120, safety: chargingOnly()), .ok)
+        lid.closed = true
+        sleeper.fails = true
+        power.reading = onBattery
+        XCTAssertEqual(session.enforceLimits(), .ok)
+        XCTAssertTrue(session.isPaused)
+        XCTAssertFalse(flag.value)
+        XCTAssertEqual(sleeper.flagAtSleep, [false])
+    }
+
+    func testAFlagThatCannotBeReleasedDoesNotSleep() {
+        let session = makeSession()
+        XCTAssertEqual(session.start(lease: 120, safety: chargingOnly()), .ok)
+        lid.closed = true
+        flag.writeFails = true
+        power.reading = onBattery
+        XCTAssertNotEqual(session.enforceLimits(), .ok)
+        XCTAssertEqual(sleeper.flagAtSleep, [])
+    }
+
+    func testAForeignFlagOnBatteryDoesNotSleep() {
+        flag = FakeFlag(true)
+        let session = makeSession()
+        XCTAssertEqual(session.start(lease: 120, safety: chargingOnly()), .ok)
+        XCTAssertEqual(session.ownership, .foreign)
+        lid.closed = true
+        power.reading = onBattery
+        XCTAssertEqual(session.enforceLimits(), .ok)
+        XCTAssertTrue(session.isPaused)
+        XCTAssertTrue(flag.value)
+        XCTAssertEqual(sleeper.flagAtSleep, [])
+    }
+
+    func testStartOnBatteryReleasingOwnLeftoverWithTheLidClosedSleeps() {
+        flag = FakeFlag(true)
+        marker = FakeMarker(true)
+        power.reading = onBattery
+        lid.closed = true
+        let session = makeSession()
+        XCTAssertEqual(session.start(lease: 120, safety: chargingOnly()), .ok)
+        XCTAssertTrue(session.isPaused)
+        XCTAssertEqual(sleeper.flagAtSleep, [false])
+    }
+
+    func testStartOnBatteryWithNothingToReleaseDoesNotSleep() {
+        power.reading = onBattery
+        lid.closed = true
+        let session = makeSession()
+        XCTAssertEqual(session.start(lease: 120, safety: chargingOnly()), .ok)
+        XCTAssertTrue(session.isPaused)
+        XCTAssertEqual(sleeper.flagAtSleep, [])
     }
 
     func testStartOnBatteryWithForeignFlagIsPausedForeign() {

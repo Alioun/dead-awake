@@ -30,6 +30,8 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
     private let notifier: StopNotifying
     private let lidMonitor: LidMonitoring
     private let screenLocker: ScreenLocking
+    private let externalDisplays: ExternalDisplayReading
+    private let displaySleeper: DisplaySleeping
     private let activityLog: ActivityLogging
     private let idleEvents: IdleEventFetching
     private let leaseSeconds: Int
@@ -53,6 +55,8 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
         powerSource: PowerSourceReading = IOKitPowerSource(),
         lidMonitor: LidMonitoring = IOKitLidMonitor(),
         screenLocker: ScreenLocking = LoginScreenLocker(),
+        externalDisplays: ExternalDisplayReading = CGExternalDisplays(),
+        displaySleeper: DisplaySleeping = PmsetDisplaySleep(),
         activityLog: ActivityLogging = NoActivityLog(),
         idleEvents: IdleEventFetching = NoIdleEvents(),
         leaseSeconds: Int = 120,
@@ -70,6 +74,8 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
         self.powerSource = powerSource
         self.lidMonitor = lidMonitor
         self.screenLocker = screenLocker
+        self.externalDisplays = externalDisplays
+        self.displaySleeper = displaySleeper
         self.activityLog = activityLog
         self.idleEvents = idleEvents
         self.leaseSeconds = leaseSeconds
@@ -269,10 +275,15 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
         }
     }
 
-    // Run with Lid Closed keeps the Mac awake, so the usual lock on sleep never happens.
+    // Run with Lid Closed keeps the Mac awake, so the lock and the display sleep that come with
+    // sleep never happen. With an external display the user works on it, as in macOS's own
+    // clamshell mode, so both are left out.
     private func lidChanged(closed: Bool) {
-        guard closed, mode == .lidClosed, preferences.lockOnLidCloseEnabled, screenLocker.isAvailable else { return }
-        screenLocker.lock()
+        guard closed, mode == .lidClosed, !externalDisplays.isConnected() else { return }
+        if preferences.lockOnLidCloseEnabled, screenLocker.isAvailable {
+            screenLocker.lock()
+        }
+        displaySleeper.sleepDisplays()
     }
 
     private func powerSourceChanged() async {

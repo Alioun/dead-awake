@@ -129,7 +129,7 @@ public final class SafetyPreferences: ObservableObject {
             Key.batteryLimitEnabled: true,
             Key.batteryLimitPercent: 20,
             Key.thermalProtectionEnabled: true,
-            Key.chargingOnlyEnabled: false,
+            Key.chargingOnlyEnabled: true,
             Key.lockOnLidCloseEnabled: true,
             Key.idleSleepEnabled: false,
             Key.idleSleepMinutes: 20,

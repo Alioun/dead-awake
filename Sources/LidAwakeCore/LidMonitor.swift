@@ -1,6 +1,7 @@
 import Foundation
 import IOKit
 import IOKit.pwr_mgt
+import LidAwakeShared
 
 public protocol LidMonitoring: AnyObject {
     /// Calls `handler` on the main thread each time the lid opens (false) or closes (true).
@@ -59,7 +60,7 @@ public final class IOKitLidMonitor: LidMonitoring {
         }
         port = created
         self.handler = handler
-        closed = Self.isClosed(rootDomain)
+        closed = IOKitLidState.isClosed(rootDomain)
     }
 
     // The message also fires when only the "lid causes sleep" bit changes.
@@ -67,10 +68,5 @@ public final class IOKitLidMonitor: LidMonitoring {
         guard newValue != closed else { return }
         closed = newValue
         handler?(newValue)
-    }
-
-    private static func isClosed(_ rootDomain: io_service_t) -> Bool {
-        let value = IORegistryEntryCreateCFProperty(rootDomain, "AppleClamshellState" as CFString, kCFAllocatorDefault, 0)
-        return (value?.takeRetainedValue() as? Bool) ?? false
     }
 }

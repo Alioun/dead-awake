@@ -50,3 +50,20 @@ public struct SudoPowerEvents: PowerEventScheduling {
     }
 }
 
+
+public protocol SystemSleeping {
+    func sleepNow() throws
+}
+
+/// Puts the Mac to sleep through the root tool, as `pmset sleepnow` does.
+public struct SudoSystemSleep: SystemSleeping {
+    private let tool: PrivilegedToolRunner
+
+    public init(runner: CommandRunning = ProcessRunner(), toolPath: String = PrivilegedTool.installedPath) {
+        self.tool = PrivilegedToolRunner(runner: runner, toolPath: toolPath)
+    }
+
+    public func sleepNow() throws {
+        try tool.run(.sleepNow)
+    }
+}

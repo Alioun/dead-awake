@@ -22,7 +22,9 @@ private let session = LidSession(
     power: IOKitPowerSource(),
     thermal: ProcessInfoThermalState(),
     idle: idleWatcher,
-    stopReasons: FileStopReasonStore()
+    stopReasons: FileStopReasonStore(),
+    lid: IOKitLidState(),
+    sleeper: SudoSystemSleep()
 )
 
 private let wakeScheduler = WakeScheduler(
