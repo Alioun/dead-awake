@@ -1,5 +1,6 @@
 import XCTest
 @testable import LidAwakeHelperKit
+import LidAwakeShared
 
 private final class FakeRunner: CommandRunning {
     var results: [CommandResult]
@@ -110,7 +111,7 @@ final class PmsetSleepFlagTests: XCTestCase {
 
     func testProcessRunnerTimesOut() {
         XCTAssertThrowsError(try ProcessRunner().run("/bin/sleep", ["5"], timeout: 0.2)) { error in
-            XCTAssertEqual(error as? SleepFlagError, .timedOut)
+            XCTAssertEqual(error as? CommandTimedOut, CommandTimedOut(path: "/bin/sleep"))
         }
     }
 }

@@ -349,7 +349,8 @@ public protocol ProcessTimeSource {
     func read() -> [ProcessTime]?
 }
 
-/// Reads the processes with documented calls only. Running as root, it sees every process.
+/// Reads the processes with documented calls only. The helper runs as the user, so it sees the
+/// user's own processes; processes of root and other users are left out.
 public struct SystemProcessTimes: ProcessTimeSource {
     public init() {}
 

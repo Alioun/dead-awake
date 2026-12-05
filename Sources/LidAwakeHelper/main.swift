@@ -15,7 +15,7 @@ private let idleWatcher = IdleWatcher(
 )
 
 private let session = LidSession(
-    flag: PmsetSleepFlag(),
+    flag: SudoSleepFlag(),
     marker: FileOwnershipMarker(),
     clock: MonotonicClock(),
     awakeClock: AwakeClock(),
@@ -26,7 +26,7 @@ private let session = LidSession(
 )
 
 private let wakeScheduler = WakeScheduler(
-    events: IOKitPowerEvents(),
+    events: SudoPowerEvents(),
     now: Date.init,
     calendar: {
         // The process caches the time zone; the system one may have changed since.
@@ -247,6 +247,16 @@ limitTimer.setEventHandler {
     session.retryLeftover()
 }
 limitTimer.resume()
+
+// launchd stops the agent with SIGTERM when the user logs out or the Mac shuts down.
+// The flag is released first, so the Mac does not stay awake at the login window.
+signal(SIGTERM, SIG_IGN)
+let terminationSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+terminationSource.setEventHandler {
+    _ = session.end()
+    exit(0)
+}
+terminationSource.resume()
 
 let delegate = ListenerDelegate()
 let listener = NSXPCListener(machServiceName: HelperConstants.machServiceName)

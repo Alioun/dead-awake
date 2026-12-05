@@ -35,7 +35,7 @@ enum HelperCommand: Equatable {
         if case .scheduleWake(let text) = self {
             return await scheduleWake(text)
         }
-        let service = DaemonHelperService()
+        let service = LaunchAgentHelperService()
         let connection = XPCHelperConnection()
         let client = HelperClient(service: service, connection: connection)
 
@@ -76,7 +76,7 @@ enum HelperCommand: Equatable {
         } catch {
             printError("helper: \(error.localizedDescription)")
         }
-        if registration == .enabled || registration == .requiresApproval {
+        if registration != .notRegistered {
             line += " \(build.statusField)"
             line += " registration=\(client.isRegistrationCurrent ? "current" : "stale")"
         }
@@ -121,9 +121,8 @@ enum HelperCommand: Equatable {
     private static func token(for registration: HelperRegistration) -> String {
         switch registration {
         case .notRegistered: return "not-registered"
-        case .requiresApproval: return "requires-approval"
+        case .stale: return "stale"
         case .enabled: return "enabled"
-        case .notFound: return "not-found"
         }
     }
 

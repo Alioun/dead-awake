@@ -1,4 +1,5 @@
 import Foundation
+import LidAwakeShared
 
 public protocol SleepFlag {
     func read() throws -> Bool
@@ -8,7 +9,6 @@ public protocol SleepFlag {
 public enum SleepFlagError: Error, Equatable, LocalizedError {
     case unreadable(String)
     case commandFailed(Int32)
-    case timedOut
     case notApplied(expected: Bool)
 
     public var errorDescription: String? {
@@ -17,8 +17,6 @@ public enum SleepFlagError: Error, Equatable, LocalizedError {
             return "Could not read SleepDisabled: \(detail)"
         case .commandFailed(let status):
             return "pmset exited with status \(status)."
-        case .timedOut:
-            return "pmset did not finish in time."
         case .notApplied(let expected):
             return "SleepDisabled did not change to \(expected ? 1 : 0)."
         }
@@ -57,20 +55,6 @@ public enum PmsetOutput {
     }
 }
 
-public struct CommandResult: Equatable {
-    public let status: Int32
-    public let output: String
-
-    public init(status: Int32, output: String) {
-        self.status = status
-        self.output = output
-    }
-}
-
-public protocol CommandRunning {
-    func run(_ path: String, _ arguments: [String], timeout: TimeInterval) throws -> CommandResult
-}
-
 public struct PmsetSleepFlag: SleepFlag {
     public static let pmsetPath = "/usr/bin/pmset"
     public static let timeout: TimeInterval = 10
@@ -97,39 +81,5 @@ public struct PmsetSleepFlag: SleepFlag {
         guard try read() == value else {
             throw SleepFlagError.notApplied(expected: value)
         }
-    }
-}
-
-public struct ProcessRunner: CommandRunning {
-    public init() {}
-
-    public func run(_ path: String, _ arguments: [String], timeout: TimeInterval) throws -> CommandResult {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: path)
-        process.arguments = arguments
-        process.environment = [:]
-        process.standardInput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        let pipe = Pipe()
-        process.standardOutput = pipe
-
-        let finished = DispatchSemaphore(value: 0)
-        process.terminationHandler = { _ in finished.signal() }
-        try process.run()
-
-        // Drain the pipe while the process runs so a full pipe cannot block it.
-        var output = Data()
-        let drained = DispatchSemaphore(value: 0)
-        DispatchQueue.global().async {
-            output = pipe.fileHandleForReading.readDataToEndOfFile()
-            drained.signal()
-        }
-
-        if finished.wait(timeout: .now() + timeout) == .timedOut {
-            process.terminate()
-            throw SleepFlagError.timedOut
-        }
-        drained.wait()
-        return CommandResult(status: process.terminationStatus, output: String(decoding: output, as: UTF8.self))
     }
 }

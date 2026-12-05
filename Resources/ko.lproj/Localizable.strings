@@ -82,6 +82,8 @@
 "Unexpected helper reply." = "도우미가 예상치 못한 응답을 보냈습니다.";
 "Unexpected helper interface." = "도우미 인터페이스가 예상과 다릅니다.";
 "The helper reported error %lld." = "도우미가 오류(%lld)를 보고했습니다.";
+"The helper could not start (error %d). Allow Dead Awake to run in the background in System Settings > General > Login Items & Extensions." = "도우미를 시작할 수 없습니다(오류 %d). 시스템 설정 > 일반 > 로그인 항목 및 확장 프로그램에서 Dead Awake의 백그라운드 실행을 허용하세요.";
+"The helper did not stop." = "도우미가 중지되지 않았습니다.";
 "Open System Settings" = "시스템 설정 열기";
 "Try Again" = "다시 시도";
 

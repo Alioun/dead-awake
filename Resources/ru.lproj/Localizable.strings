@@ -82,6 +82,8 @@
 "Unexpected helper reply." = "Неожиданный ответ помощника.";
 "Unexpected helper interface." = "Неожиданный интерфейс помощника.";
 "The helper reported error %lld." = "Помощник сообщил об ошибке %lld.";
+"The helper could not start (error %d). Allow Dead Awake to run in the background in System Settings > General > Login Items & Extensions." = "Помощник не запустился (ошибка %d). Разрешите Dead Awake работать в фоне: «Системные настройки» > «Основные» > «Объекты входа и расширения».";
+"The helper did not stop." = "Помощник не остановился.";
 "Open System Settings" = "Открыть «Системные настройки»";
 "Try Again" = "Повторить";
 

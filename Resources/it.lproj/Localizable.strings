@@ -82,6 +82,8 @@
 "Unexpected helper reply." = "Risposta inattesa dello strumento di supporto.";
 "Unexpected helper interface." = "Interfaccia inattesa dello strumento di supporto.";
 "The helper reported error %lld." = "Lo strumento di supporto ha segnalato l’errore %lld.";
+"The helper could not start (error %d). Allow Dead Awake to run in the background in System Settings > General > Login Items & Extensions." = "Lo strumento di supporto non si è avviato (errore %d). Consenti a Dead Awake di funzionare in background in Impostazioni di Sistema > Generali > Elementi login ed estensioni.";
+"The helper did not stop." = "Lo strumento di supporto non si è fermato.";
 "Open System Settings" = "Apri Impostazioni di Sistema";
 "Try Again" = "Riprova";
 

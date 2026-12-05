@@ -1,6 +1,6 @@
 import Foundation
 
-/// Records that LidAwake set SleepDisabled, so a flag set by another program is never cleared.
+/// Records that Dead Awake set SleepDisabled, so a flag set by another program is never cleared.
 public protocol OwnershipMarker {
     var isSet: Bool { get }
     func set() throws
@@ -8,10 +8,9 @@ public protocol OwnershipMarker {
 }
 
 public struct FileOwnershipMarker: OwnershipMarker {
-    public static let defaultDirectory = URL(
-        fileURLWithPath: "/Library/Application Support/io.github.alioun.dead-awake",
-        isDirectory: true
-    )
+    /// The helper runs as the user, so its files live in the user's Library.
+    public static let defaultDirectory = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Application Support/io.github.alioun.dead-awake", isDirectory: true)
 
     private let directory: URL
     private let file: URL
@@ -39,17 +38,9 @@ public struct FileOwnershipMarker: OwnershipMarker {
 }
 
 func prepareSupportDirectory(_ directory: URL) throws {
-    let manager = FileManager.default
-    try manager.createDirectory(
+    try FileManager.default.createDirectory(
         at: directory,
         withIntermediateDirectories: true,
         attributes: [.posixPermissions: 0o755]
     )
-    if getuid() == 0 {
-        // The directory may predate the helper; only root may write to it.
-        try manager.setAttributes(
-            [.ownerAccountID: 0, .groupOwnerAccountID: 0, .posixPermissions: 0o755],
-            ofItemAtPath: directory.path
-        )
-    }
 }

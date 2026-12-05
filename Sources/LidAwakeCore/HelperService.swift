@@ -4,9 +4,9 @@ import ServiceManagement
 
 public enum HelperRegistration: Equatable {
     case notRegistered
-    case requiresApproval
+    /// The agent plist names another copy of the app or differs from the one this build writes.
+    case stale
     case enabled
-    case notFound
 }
 
 public protocol HelperService {
@@ -53,6 +53,8 @@ public enum HelperError: Error, Equatable, LocalizedError {
     case connection(String)
     case notReady(String)
     case helper(HelperResultCode, String)
+    case agentNotLoaded(Int32)
+    case agentNotUnloaded
 
     public var errorDescription: String? {
         switch self {
@@ -62,40 +64,112 @@ public enum HelperError: Error, Equatable, LocalizedError {
             return String(localized: "The helper did not respond.")
         case .connection(let message), .notReady(let message), .helper(_, let message):
             return message
+        case .agentNotLoaded(let status):
+            return String(localized: "The helper could not start (error \(status)). Allow Dead Awake to run in the background in System Settings > General > Login Items & Extensions.")
+        case .agentNotUnloaded:
+            return String(localized: "The helper did not stop.")
         }
     }
 }
 
-public struct DaemonHelperService: HelperService {
-    private let service = SMAppService.daemon(plistName: HelperConstants.plistName)
+/// Runs the helper as a per-user launch agent: a plist in ~/Library/LaunchAgents that names the
+/// helper inside this app, loaded into the user's GUI session with launchctl. launchd starts the
+/// helper when the app connects to its Mach service and once at each login.
+///
+/// SMAppService is not used: for a build without a Team ID it pins the job to the helper's code
+/// hash, so the job dies with a launch constraint violation after every update.
+public struct LaunchAgentHelperService: HelperService {
+    public static let launchctlPath = "/bin/launchctl"
+    public static let timeout: TimeInterval = 30
 
-    public init() {}
+    private let runner: CommandRunning
+    private let helperPath: String
+    private let plistURL: URL
+    private let userID: uid_t
 
-    public var registration: HelperRegistration {
-        switch service.status {
-        case .notRegistered: return .notRegistered
-        case .requiresApproval: return .requiresApproval
-        case .enabled: return .enabled
-        // A daemon that was never registered also reports notFound.
-        case .notFound: return plistExists ? .notRegistered : .notFound
-        @unknown default: return .notFound
-        }
+    public init(
+        runner: CommandRunning = ProcessRunner(),
+        bundleURL: URL = Bundle.main.bundleURL,
+        launchAgentsDirectory: URL = HelperAgentPlist.defaultDirectory,
+        userID: uid_t = getuid()
+    ) {
+        self.runner = runner
+        self.helperPath = HelperBuild.executableURL(inBundle: bundleURL).path
+        self.plistURL = launchAgentsDirectory.appendingPathComponent(HelperConstants.plistName)
+        self.userID = userID
     }
 
-    private var plistExists: Bool {
-        FileManager.default.fileExists(atPath: HelperPlist.url(inBundle: Bundle.main.bundleURL).path)
+    private var domain: String { "gui/\(userID)" }
+    private var service: String { "\(domain)/\(HelperConstants.helperIdentifier)" }
+
+    public var registration: HelperRegistration {
+        guard let data = try? Data(contentsOf: plistURL) else { return .notRegistered }
+        guard HelperAgentPlist.matches(data, helperPath: helperPath) else { return .stale }
+        return isLoaded ? .enabled : .notRegistered
+    }
+
+    private var isLoaded: Bool {
+        (try? launchctl(["print", service]).status) == 0
     }
 
     public func register() throws {
-        try service.register()
+        if isLoaded {
+            _ = try launchctl(["bootout", service])
+        }
+        try FileManager.default.createDirectory(
+            at: plistURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try HelperAgentPlist.contents(helperPath: helperPath).write(to: plistURL, options: .atomic)
+        let status = try launchctl(["bootstrap", domain, plistURL.path]).status
+        guard status == 0 else { throw HelperError.agentNotLoaded(status) }
     }
 
     public func unregister() async throws {
-        try await service.unregister()
+        if isLoaded {
+            _ = try launchctl(["bootout", service])
+        }
+        if FileManager.default.fileExists(atPath: plistURL.path) {
+            try FileManager.default.removeItem(at: plistURL)
+        }
+        guard !isLoaded else { throw HelperError.agentNotUnloaded }
     }
 
+    /// Login Items & Extensions, where the user can stop or allow background items.
     public func openSystemSettings() {
         SMAppService.openSystemSettingsLoginItems()
+    }
+
+    private func launchctl(_ arguments: [String]) throws -> CommandResult {
+        try runner.run(Self.launchctlPath, arguments, timeout: Self.timeout)
+    }
+}
+
+public enum HelperAgentPlist {
+    public static let defaultDirectory = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/LaunchAgents", isDirectory: true)
+
+    /// The job: the helper's Mach service, a run at each login, and a restart only after a crash.
+    /// The helper exits on its own when it has nothing to do.
+    public static func job(helperPath: String) -> [String: Any] {
+        [
+            "Label": HelperConstants.helperIdentifier,
+            "Program": helperPath,
+            "MachServices": [HelperConstants.machServiceName: true],
+            "RunAtLoad": true,
+            "KeepAlive": ["SuccessfulExit": false],
+        ]
+    }
+
+    public static func contents(helperPath: String) throws -> Data {
+        try PropertyListSerialization.data(fromPropertyList: job(helperPath: helperPath), format: .xml, options: 0)
+    }
+
+    public static func matches(_ data: Data, helperPath: String) -> Bool {
+        guard let found = try? PropertyListSerialization.propertyList(from: data, format: nil) as? NSDictionary else {
+            return false
+        }
+        return found.isEqual(to: job(helperPath: helperPath))
     }
 }
 
@@ -103,7 +177,7 @@ public struct XPCHelperConnection: HelperConnecting, LidSessionService, IdleStat
     private let timeout: TimeInterval
     private let sessionTimeout: TimeInterval
 
-    // Session calls may run pmset twice with a 10 second limit each.
+    // Session calls may run the root tool and pmset with a 10 second limit each.
     public init(timeout: TimeInterval = 10, sessionTimeout: TimeInterval = 25) {
         self.timeout = timeout
         self.sessionTimeout = sessionTimeout
@@ -275,7 +349,8 @@ public struct XPCHelperConnection: HelperConnecting, LidSessionService, IdleStat
         timeout: TimeInterval,
         _ body: @escaping (HelperProtocol, @escaping (Result<T, Error>) -> Void) -> Void
     ) async throws -> T {
-        let connection = NSXPCConnection(machServiceName: HelperConstants.machServiceName, options: .privileged)
+        // The helper runs in the user's own session, so the connection is not privileged.
+        let connection = NSXPCConnection(machServiceName: HelperConstants.machServiceName, options: [])
         connection.remoteObjectInterface = NSXPCInterface(with: HelperProtocol.self)
         connection.setCodeSigningRequirement(HelperConstants.helperRequirement)
         connection.resume()

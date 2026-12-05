@@ -44,20 +44,14 @@ public final class HelperClient: ObservableObject, HelperPreparing {
     private let bundleURL: URL
     private let expectedVersion: Int
     private let reinstallDelay: () async -> Void
-    private let registrationStore: HelperRegistrationStore
-    private let bundledPlist: () -> Data?
-    private let digest: (Data) -> String
     private let bundledBuild: () -> String?
 
     public init(
-        service: HelperService = DaemonHelperService(),
+        service: HelperService = LaunchAgentHelperService(),
         connection: HelperConnecting = XPCHelperConnection(),
         bundleURL: URL = Bundle.main.bundleURL,
         expectedVersion: Int = HelperConstants.protocolVersion,
         reinstallDelay: @escaping () async -> Void = { try? await Task.sleep(nanoseconds: 2_000_000_000) },
-        registrationStore: HelperRegistrationStore = DefaultsRegistrationStore(),
-        bundledPlist: (() -> Data?)? = nil,
-        digest: @escaping (Data) -> String = HelperPlist.sha256,
         bundledBuild: (() -> String?)? = nil
     ) {
         self.service = service
@@ -65,9 +59,6 @@ public final class HelperClient: ObservableObject, HelperPreparing {
         self.bundleURL = bundleURL
         self.expectedVersion = expectedVersion
         self.reinstallDelay = reinstallDelay
-        self.registrationStore = registrationStore
-        self.bundledPlist = bundledPlist ?? { HelperPlist.read(inBundle: bundleURL) }
-        self.digest = digest
         self.bundledBuild = bundledBuild ?? {
             HelperBuild.identifier(ofFile: HelperBuild.executableURL(inBundle: bundleURL))
         }
@@ -77,15 +68,10 @@ public final class HelperClient: ObservableObject, HelperPreparing {
         bundleURL.resolvingSymlinksInPath().deletingLastPathComponent().path == "/Applications"
     }
 
-    /// False when the helper was registered with a plist other than the one in this bundle.
-    /// launchd keeps the job description from registration time, so a changed plist needs a new registration.
+    /// False when the agent plist names another copy of the app or differs from the one this build writes.
+    /// launchd keeps the job description from load time, so a changed plist needs a new registration.
     public var isRegistrationCurrent: Bool {
-        guard let bundled = bundledDigest else { return true }
-        return registrationStore.registrationDigest == bundled
-    }
-
-    private var bundledDigest: String? {
-        bundledPlist().map(digest)
+        service.registration != .stale
     }
 
     /// A helper keeps running its old code after the app is replaced, until it exits on its own.
@@ -112,19 +98,14 @@ public final class HelperClient: ObservableObject, HelperPreparing {
             guard self.isInApplications else {
                 throw HelperError.notInApplications
             }
-            if self.service.registration == .enabled {
+            if self.service.registration != .notRegistered {
                 if await self.currentState() == .ready {
                     return
                 }
                 try await self.service.unregister()
                 await self.reinstallDelay()
             }
-            do {
-                try self.service.register()
-            } catch where self.service.registration == .requiresApproval {
-                // Registration succeeded; the user still has to approve it.
-            }
-            self.registrationStore.registrationDigest = self.bundledDigest
+            try self.service.register()
         }
     }
 
@@ -132,7 +113,7 @@ public final class HelperClient: ObservableObject, HelperPreparing {
     /// gone; a failure there does not keep the helper registered.
     public func uninstall(cancelingWakesWith wakes: ScheduledWakeService? = nil) async {
         await perform {
-            if let wakes, self.service.registration == .enabled,
+            if let wakes, self.service.registration != .notRegistered,
                (try? await self.connection.protocolVersion()) == self.expectedVersion {
                 try? await wakes.setScheduledWake(minuteOfDay: ScheduledWake.off)
             }
@@ -177,15 +158,14 @@ public final class HelperClient: ObservableObject, HelperPreparing {
     }
 
     private func currentState() async -> HelperState {
-        switch service.registration {
-        case .notRegistered, .notFound:
+        let registration = service.registration
+        switch registration {
+        case .notRegistered:
             return .notInstalled
-        case .requiresApproval:
-            return .requiresApproval
-        case .enabled:
+        case .stale, .enabled:
             do {
                 let version = try await connection.protocolVersion()
-                guard version == expectedVersion, isRegistrationCurrent else { return .outdated(version) }
+                guard version == expectedVersion, registration == .enabled else { return .outdated(version) }
                 // An unreadable build counts as current, so a failed read never blocks a session.
                 return await buildStatus() == .stale ? .outdated(version) : .ready
             } catch {

@@ -82,6 +82,8 @@
 "Unexpected helper reply." = "Unexpected helper reply.";
 "Unexpected helper interface." = "Unexpected helper interface.";
 "The helper reported error %lld." = "The helper reported error %lld.";
+"The helper could not start (error %d). Allow Dead Awake to run in the background in System Settings > General > Login Items & Extensions." = "The helper could not start (error %d). Allow Dead Awake to run in the background in System Settings > General > Login Items & Extensions.";
+"The helper did not stop." = "The helper did not stop.";
 "Open System Settings" = "Open System Settings";
 "Try Again" = "Try Again";
 

@@ -1,8 +1,13 @@
 import Foundation
 import IOKit.pwr_mgt
 
-/// Needs root to schedule and cancel.
-public struct IOKitPowerEvents: PowerEventScheduling {
+public protocol PowerEventReading {
+    /// Every scheduled power event in the system, whoever scheduled it.
+    func events() throws -> [PowerEvent]
+}
+
+/// Reading needs no root. The root tool schedules and cancels.
+public struct IOKitPowerEvents: PowerEventReading {
     public init() {}
 
     public func events() throws -> [PowerEvent] {
@@ -15,15 +20,5 @@ public struct IOKitPowerEvents: PowerEventScheduling {
                   let type = entry[kIOPMPowerEventTypeKey] as? String else { return nil }
             return PowerEvent(time: time, owner: owner, type: type)
         }
-    }
-
-    public func scheduleWake(at time: Date) throws {
-        let result = IOPMSchedulePowerEvent(time as CFDate, WakeSchedule.owner as CFString, kIOPMAutoWake as CFString)
-        guard result == kIOReturnSuccess else { throw WakeScheduleError.scheduleFailed(time, result) }
-    }
-
-    public func cancelWake(at time: Date) throws {
-        let result = IOPMCancelScheduledPowerEvent(time as CFDate, WakeSchedule.owner as CFString, kIOPMAutoWake as CFString)
-        guard result == kIOReturnSuccess else { throw WakeScheduleError.cancelFailed(time, result) }
     }
 }

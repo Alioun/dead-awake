@@ -51,12 +51,11 @@ swift build -c release --arch "$ARCH" --scratch-path "$SCRATCH" \
 BIN_DIR="$(swift build -c release --arch "$ARCH" --scratch-path "$SCRATCH" --show-bin-path)"
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Library/LaunchDaemons"
+mkdir -p "$APP/Contents/MacOS"
 cp "$BIN_DIR/$APP_PRODUCT" "$APP/Contents/MacOS/$APP_EXECUTABLE"
 cp "$BIN_DIR/$HELPER_PRODUCT" "$HELPER"
 cp "$BIN_DIR/$POWER_PRODUCT" "$POWER"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-cp "Resources/$HELPER_ID.plist" "$APP/Contents/Library/LaunchDaemons/$HELPER_ID.plist"
 
 # actool can exit with 0 after an error, so the outputs are checked below.
 ICON_TMP="$(mktemp -d)"
@@ -100,25 +99,24 @@ if [[ -z "$IDENTITY" || "$IDENTITY" == "-" ]]; then
     codesign --force --sign - "$APP"
     echo "" >&2
     echo "WARNING: ad-hoc signature. No Developer ID Application certificate for team $TEAM_ID was used." >&2
-    echo "WARNING: The privileged helper will not work in this build." >&2
     echo "" >&2
 else
     codesign --force --sign "$IDENTITY" --options runtime --timestamp --identifier "$HELPER_ID" "$HELPER"
     codesign --force --sign "$IDENTITY" --options runtime --timestamp --identifier "$POWER_ID" "$POWER"
     codesign --force --sign "$IDENTITY" --options runtime --timestamp "$APP"
-
-    # Read the requirements back from the binaries, so the check uses exactly
-    # what the app and the helper enforce at run time.
-    APP_REQ="$(strings "$HELPER" | grep -m 1 -F "identifier \"$APP_ID\" " || true)"
-    HELPER_REQ="$(strings "$APP/Contents/MacOS/$APP_EXECUTABLE" | grep -m 1 -F "identifier \"$HELPER_ID\" " || true)"
-    if [[ -z "$APP_REQ" || -z "$HELPER_REQ" ]]; then
-        echo "ERROR: code signing requirements not found in the binaries." >&2
-        exit 1
-    fi
-    codesign --verify --strict -R="$HELPER_REQ" "$HELPER"
-    codesign --verify --strict -R="$APP_REQ" "$APP"
-    echo "Signatures satisfy the app and helper requirements"
 fi
+
+# Read the requirements back from the binaries, so the check uses exactly
+# what the app and the helper enforce at run time.
+APP_REQ="$(strings "$HELPER" | grep -m 1 -x -F "identifier \"$APP_ID\"" || true)"
+HELPER_REQ="$(strings "$APP/Contents/MacOS/$APP_EXECUTABLE" | grep -m 1 -x -F "identifier \"$HELPER_ID\"" || true)"
+if [[ -z "$APP_REQ" || -z "$HELPER_REQ" ]]; then
+    echo "ERROR: code signing requirements not found in the binaries." >&2
+    exit 1
+fi
+codesign --verify --strict -R="$HELPER_REQ" "$HELPER"
+codesign --verify --strict -R="$APP_REQ" "$APP"
+echo "Signatures satisfy the app and helper requirements"
 
 codesign --verify --strict "$HELPER"
 codesign --verify --strict "$POWER"

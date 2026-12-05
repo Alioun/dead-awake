@@ -82,6 +82,8 @@
 "Unexpected helper reply." = "辅助程序返回了异常响应。";
 "Unexpected helper interface." = "辅助程序接口异常。";
 "The helper reported error %lld." = "辅助程序报告错误 %lld。";
+"The helper could not start (error %d). Allow Dead Awake to run in the background in System Settings > General > Login Items & Extensions." = "辅助程序无法启动（错误 %d）。请在“系统设置 > 通用 > 登录项与扩展”中允许 Dead Awake 在后台运行。";
+"The helper did not stop." = "辅助程序未停止。";
 "Open System Settings" = "打开系统设置";
 "Try Again" = "重试";
 

@@ -82,6 +82,8 @@
 "Unexpected helper reply." = "Unerwartete Antwort des Hilfsprogramms.";
 "Unexpected helper interface." = "Unerwartete Schnittstelle des Hilfsprogramms.";
 "The helper reported error %lld." = "Das Hilfsprogramm meldet Fehler %lld.";
+"The helper could not start (error %d). Allow Dead Awake to run in the background in System Settings > General > Login Items & Extensions." = "Das Hilfsprogramm startet nicht (Fehler %d). Erlaube unter Systemeinstellungen > Allgemein > Anmeldeobjekte & Erweiterungen, dass Dead Awake im Hintergrund läuft.";
+"The helper did not stop." = "Das Hilfsprogramm lässt sich nicht beenden.";
 "Open System Settings" = "Systemeinstellungen öffnen";
 "Try Again" = "Erneut versuchen";
 

@@ -14,9 +14,7 @@ public struct PowerEvent: Equatable {
     }
 }
 
-public protocol PowerEventScheduling {
-    /// Every scheduled power event in the system, whoever scheduled it.
-    func events() throws -> [PowerEvent]
+public protocol PowerEventScheduling: PowerEventReading {
     /// Schedules a one-time wake under the helper's name.
     func scheduleWake(at time: Date) throws
     func cancelWake(at time: Date) throws

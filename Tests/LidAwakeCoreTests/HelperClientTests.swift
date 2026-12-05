@@ -5,7 +5,7 @@ private struct RegisterError: Error {}
 
 private final class FakeService: HelperService {
     var registration: HelperRegistration
-    var registerResult: HelperRegistration = .requiresApproval
+    var registerResult: HelperRegistration = .enabled
     var registerThrows = false
     var onRegister: () -> Void = {}
     private(set) var calls: [String] = []
@@ -73,27 +73,17 @@ private final class FakeWakes: ScheduledWakeService {
     func scheduledWakes() async throws -> [Date] { [] }
 }
 
-private final class FakeStore: HelperRegistrationStore {
-    var registrationDigest: String?
-
-    init(_ digest: String?) {
-        registrationDigest = digest
-    }
-}
-
 @MainActor
 final class HelperClientTests: XCTestCase {
     private let applications = URL(fileURLWithPath: "/Applications/Dead Awake.app")
     private let elsewhere = URL(fileURLWithPath: "/Users/someone/Downloads/Dead Awake.app")
 
-    private var bundledPlist = "plist-v2"
     private var bundledBuild: String? = "build-b"
 
     private func client(
         _ service: FakeService,
         _ connection: FakeConnection,
-        bundle: URL? = nil,
-        store: FakeStore = FakeStore("digest:plist-v2")
+        bundle: URL? = nil
     ) -> HelperClient {
         HelperClient(
             service: service,
@@ -101,9 +91,6 @@ final class HelperClientTests: XCTestCase {
             bundleURL: bundle ?? applications,
             expectedVersion: 1,
             reinstallDelay: {},
-            registrationStore: store,
-            bundledPlist: { Data(self.bundledPlist.utf8) },
-            digest: { "digest:" + String(decoding: $0, as: UTF8.self) },
             bundledBuild: { self.bundledBuild }
         )
     }
@@ -111,8 +98,7 @@ final class HelperClientTests: XCTestCase {
     func testStateMapping() async {
         let cases: [(HelperRegistration, Int?, HelperState)] = [
             (.notRegistered, nil, .notInstalled),
-            (.notFound, nil, .notInstalled),
-            (.requiresApproval, nil, .requiresApproval),
+            (.stale, 1, .outdated(1)),
             (.enabled, 1, .ready),
             (.enabled, 2, .outdated(2)),
             (.enabled, nil, .error(HelperError.timeout.localizedDescription)),
@@ -138,12 +124,11 @@ final class HelperClientTests: XCTestCase {
         XCTAssertEqual(service.calls, [])
     }
 
-    func testInstallWaitingForApproval() async {
+    func testInstallRegistersTheAgent() async {
         let service = FakeService(.notRegistered)
-        service.registerThrows = true
-        let sut = client(service, FakeConnection(nil))
+        let sut = client(service, FakeConnection(1))
         await sut.install()
-        XCTAssertEqual(sut.state, .requiresApproval)
+        XCTAssertEqual(sut.state, .ready)
         XCTAssertEqual(service.calls, ["register"])
     }
 
@@ -242,70 +227,51 @@ final class HelperClientTests: XCTestCase {
     }
 
     func testOpenSystemSettings() {
-        let service = FakeService(.requiresApproval)
+        let service = FakeService(.notRegistered)
         client(service, FakeConnection(nil)).openSystemSettings()
         XCTAssertEqual(service.calls, ["settings"])
     }
 
-    func testMatchingDigestIsReady() async {
+    func testCurrentRegistrationIsReady() async {
         let sut = client(FakeService(.enabled), FakeConnection(1))
         await sut.refresh()
         XCTAssertEqual(sut.state, .ready)
         XCTAssertTrue(sut.isRegistrationCurrent)
     }
 
-    func testMissingDigestIsOutdated() async {
-        let sut = client(FakeService(.enabled), FakeConnection(1), store: FakeStore(nil))
+    func testStaleRegistrationIsOutdated() async {
+        let sut = client(FakeService(.stale), FakeConnection(1))
         await sut.refresh()
         XCTAssertEqual(sut.state, .outdated(1))
         XCTAssertFalse(sut.isRegistrationCurrent)
     }
 
-    func testDifferentDigestIsOutdated() async {
-        let sut = client(FakeService(.enabled), FakeConnection(1), store: FakeStore("digest:plist-v1"))
-        await sut.refresh()
-        XCTAssertEqual(sut.state, .outdated(1))
-        XCTAssertFalse(sut.isRegistrationCurrent)
-    }
-
-    func testReregistrationSavesNewDigest() async {
-        let service = FakeService(.enabled)
-        service.registerResult = .enabled
-        let store = FakeStore("digest:plist-v1")
-        let sut = client(service, FakeConnection(1), store: store)
+    func testInstallReplacesStaleRegistration() async {
+        let service = FakeService(.stale)
+        let sut = client(service, FakeConnection(1))
         await sut.install()
         XCTAssertEqual(service.calls, ["unregister", "register"])
-        XCTAssertEqual(store.registrationDigest, "digest:plist-v2")
         XCTAssertEqual(sut.state, .ready)
+        XCTAssertTrue(sut.isRegistrationCurrent)
     }
 
-    func testRegistrationAwaitingApprovalSavesDigest() async {
-        let service = FakeService(.notRegistered)
-        service.registerThrows = true
-        let store = FakeStore(nil)
-        let sut = client(service, FakeConnection(nil), store: store)
-        await sut.install()
-        XCTAssertEqual(store.registrationDigest, "digest:plist-v2")
-    }
-
-    func testFailedRegistrationKeepsDigest() async {
-        let service = FakeService(.notRegistered)
+    func testFailedRegistrationLeavesTheAgentUnregistered() async {
+        let service = FakeService(.stale)
         service.registerResult = .notRegistered
         service.registerThrows = true
-        let store = FakeStore("digest:plist-v1")
-        let sut = client(service, FakeConnection(nil), store: store)
+        let sut = client(service, FakeConnection(1))
         await sut.install()
-        XCTAssertEqual(store.registrationDigest, "digest:plist-v1")
+        XCTAssertEqual(service.calls, ["unregister", "register"])
+        guard case .error = sut.state else {
+            return XCTFail("expected error, got \(sut.state)")
+        }
     }
 
     func testLaunchUpdatesStaleRegistration() async {
-        let service = FakeService(.enabled)
-        service.registerResult = .enabled
-        let store = FakeStore(nil)
-        let sut = client(service, FakeConnection(1), store: store)
+        let service = FakeService(.stale)
+        let sut = client(service, FakeConnection(1))
         await sut.updateIfOutdated()
         XCTAssertEqual(service.calls, ["unregister", "register"])
-        XCTAssertEqual(store.registrationDigest, "digest:plist-v2")
         XCTAssertEqual(sut.state, .ready)
     }
 
@@ -330,40 +296,26 @@ final class HelperClientTests: XCTestCase {
 
     func testLaunchSkipsUninstalledHelper() async {
         let service = FakeService(.notRegistered)
-        let store = FakeStore(nil)
-        let sut = client(service, FakeConnection(nil), store: store)
+        let sut = client(service, FakeConnection(nil))
         await sut.updateIfOutdated()
         XCTAssertEqual(service.calls, [])
         XCTAssertEqual(sut.state, .notInstalled)
-        XCTAssertNil(store.registrationDigest)
-    }
-
-    func testLaunchDoesNotRegisterHelperAwaitingApproval() async {
-        let service = FakeService(.requiresApproval)
-        let sut = client(service, FakeConnection(nil), store: FakeStore(nil))
-        await sut.updateIfOutdated()
-        XCTAssertEqual(service.calls, [])
-        XCTAssertEqual(sut.state, .requiresApproval)
     }
 
     func testLaunchOutsideApplicationsDoesNotReregister() async {
-        let service = FakeService(.enabled)
-        let store = FakeStore(nil)
-        let sut = client(service, FakeConnection(1), bundle: elsewhere, store: store)
+        let service = FakeService(.stale)
+        let sut = client(service, FakeConnection(1), bundle: elsewhere)
         await sut.updateIfOutdated()
         XCTAssertEqual(service.calls, [])
         XCTAssertEqual(sut.state, .error(HelperError.notInApplications.localizedDescription))
-        XCTAssertNil(store.registrationDigest)
     }
 
     func testPrepareForSessionReregistersStaleRegistration() async throws {
-        let service = FakeService(.enabled)
-        service.registerResult = .enabled
-        let store = FakeStore("digest:plist-v1")
-        let sut = client(service, FakeConnection(1), store: store)
+        let service = FakeService(.stale)
+        let sut = client(service, FakeConnection(1))
         try await sut.prepareForSession()
         XCTAssertEqual(service.calls, ["unregister", "register"])
-        XCTAssertEqual(store.registrationDigest, "digest:plist-v2")
+        XCTAssertEqual(sut.state, .ready)
     }
 
     func testMatchingBuildIsReady() async {
@@ -467,12 +419,5 @@ final class HelperClientTests: XCTestCase {
         XCTAssertEqual(HelperBuildStatus.current.statusField, "build=current")
         XCTAssertEqual(HelperBuildStatus.stale.statusField, "build=stale")
         XCTAssertEqual(HelperBuildStatus.unknown.statusField, "build=unknown")
-    }
-
-    func testDigestIsSHA256OfPlist() {
-        XCTAssertEqual(
-            HelperPlist.sha256(Data("abc".utf8)),
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-        )
     }
 }

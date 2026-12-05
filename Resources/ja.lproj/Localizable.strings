@@ -82,6 +82,8 @@
 "Unexpected helper reply." = "ヘルパーから予期しない応答がありました。";
 "Unexpected helper interface." = "ヘルパーのインターフェイスが想定と異なります。";
 "The helper reported error %lld." = "ヘルパーがエラー%lldを報告しました。";
+"The helper could not start (error %d). Allow Dead Awake to run in the background in System Settings > General > Login Items & Extensions." = "ヘルパーを起動できませんでした（エラー %d）。「システム設定」＞「一般」＞「ログイン項目と機能拡張」で、Dead Awakeのバックグラウンド実行を許可してください。";
+"The helper did not stop." = "ヘルパーが停止しませんでした。";
 "Open System Settings" = "システム設定を開く";
 "Try Again" = "再試行";
 
