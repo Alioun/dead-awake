@@ -2,8 +2,7 @@ import AppKit
 import LidAwakeCore
 import SwiftUI
 
-/// The How to use LidAwake window: the three steps, the warning about bags and the links of
-/// this edition.
+/// The How to use LidAwake window: the three steps, the warning about bags and the links.
 struct HelpScreen: View {
     @ObservedObject var accent: AccentPreference
     let close: () -> Void
@@ -13,7 +12,6 @@ struct HelpScreen: View {
             accent: Palette.accent(accent.theme),
             onAccent: Palette.onAccent(accent.theme),
             version: AppVersion.installedText,
-            language: Bundle.main.preferredLocalizations.first,
             close: close
         )
     }
@@ -23,7 +21,6 @@ struct HelpContent: View {
     let accent: Color
     let onAccent: Color
     let version: String
-    let language: String?
     let close: () -> Void
 
     var body: some View {
@@ -70,7 +67,7 @@ struct HelpContent: View {
     static let copyright = "© 2026 Vladimir Podgornyi"
 
     static func versionName(_ version: String) -> String {
-        version.isEmpty ? Edition.name : "\(Edition.name) \(version)"
+        version.isEmpty ? AppName.text : "\(AppName.text) \(version)"
     }
 
     /// On the last line, so with the copyright under the name the button ends the page, as in
@@ -81,8 +78,8 @@ struct HelpContent: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize()
-            ForEach(Edition.helpLinks, id: \.self) { link in
-                Link(destination: link.url(language: language)) {
+            ForEach(ProjectLink.allCases, id: \.self) { link in
+                Link(destination: link.url) {
                     Text(link.title)
                         .font(.system(size: 12))
                 }
@@ -104,7 +101,6 @@ struct HelpContent: View {
 private extension ProjectLink {
     var title: LocalizedStringKey {
         switch self {
-        case .website: return "Website"
         case .sourceCode: return "Source code"
         }
     }

@@ -172,41 +172,9 @@ final class WindowBlockGroupTests: XCTestCase {
         ])
     }
 
-    func testProOfferIsDrawnApartFromTheCompactRows() {
+    func testExpandedSettingsKeepTheGeneralRowsTogether() {
         for mode in Mode.allCases {
-            for expanded in [false, true] {
-                let blocks = WindowBlock.list(mode: mode, isExpanded: expanded, showsAppearance: true, showsProOffer: true)
-                let groups = WindowBlockGroup.groups(blocks)
-                XCTAssertEqual(groups.first, .block(.proOffer), "\(mode) \(expanded)")
-                XCTAssertEqual(groups.last.flatMap(Self.rows)?.suffix(4), [.closingDivider, .whatsNew, .howToUse, .quit], "\(mode) \(expanded)")
-                for group in groups {
-                    if case .compactRows(let rows) = group {
-                        XCTAssertFalse(rows.contains(.proOffer), "\(mode) \(expanded)")
-                    }
-                }
-            }
-        }
-    }
-
-    func testProOfferLeavesTheOtherGroupsAsWithoutIt() {
-        for mode in Mode.allCases {
-            for expanded in [false, true] {
-                for general in [false, true] {
-                    let with = WindowBlock.list(mode: mode, isExpanded: expanded, showsAppearance: true, showsProOffer: true, isGeneralExpanded: general)
-                    let without = WindowBlock.list(mode: mode, isExpanded: expanded, showsAppearance: true, isGeneralExpanded: general)
-                    XCTAssertEqual(
-                        WindowBlockGroup.groups(with),
-                        [.block(.proOffer)] + WindowBlockGroup.groups(without),
-                        "\(mode) \(expanded) \(general)"
-                    )
-                }
-            }
-        }
-    }
-
-    func testExpandedProOfferLeavesTheGeneralRowsTogether() {
-        for mode in Mode.allCases {
-            let blocks = WindowBlock.list(mode: mode, isExpanded: true, showsAppearance: true, showsProOffer: true)
+            let blocks = WindowBlock.list(mode: mode, isExpanded: true, showsAppearance: true)
             let compact = WindowBlockGroup.groups(blocks).compactMap(Self.rows)
             XCTAssertEqual(compact.count, 1, "\(mode)")
             XCTAssertEqual(compact.first?.prefix(2), [.settingsDivider, .generalHeader], "\(mode)")
@@ -216,7 +184,7 @@ final class WindowBlockGroupTests: XCTestCase {
 
     func testCollapsedGeneralKeepsItsHeaderBetweenTheDividers() {
         for mode in Mode.allCases {
-            let blocks = WindowBlock.list(mode: mode, isExpanded: true, showsAppearance: true, showsProOffer: true, isGeneralExpanded: false)
+            let blocks = WindowBlock.list(mode: mode, isExpanded: true, showsAppearance: true, isGeneralExpanded: false)
             XCTAssertEqual(
                 WindowBlockGroup.groups(blocks).last,
                 .compactRows([.settingsDivider, .generalHeader, .closingDivider, .whatsNew, .howToUse, .quit]),
@@ -258,16 +226,14 @@ final class WindowBlockGroupTests: XCTestCase {
         for mode in Mode.allCases {
             for expanded in [false, true] {
                 for appearance in [false, true] {
-                    for proOffer in [false, true] {
-                        let blocks = WindowBlock.list(mode: mode, isExpanded: expanded, showsAppearance: appearance, showsProOffer: proOffer)
-                        let flattened = WindowBlockGroup.groups(blocks).flatMap { group -> [WindowBlock] in
-                            switch group {
-                            case .block(let block): return [block]
-                            case .compactRows(let rows): return rows
-                            }
+                    let blocks = WindowBlock.list(mode: mode, isExpanded: expanded, showsAppearance: appearance)
+                    let flattened = WindowBlockGroup.groups(blocks).flatMap { group -> [WindowBlock] in
+                        switch group {
+                        case .block(let block): return [block]
+                        case .compactRows(let rows): return rows
                         }
-                        XCTAssertEqual(flattened, blocks)
                     }
+                    XCTAssertEqual(flattened, blocks)
                 }
             }
         }

@@ -11,7 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let accent = AccentPreference(systemColorsChanged: NSColor.systemColorsDidChangeNotification)
     let windowStyle = WindowAppearancePreference()
     let settingsDisclosure = SettingsDisclosurePreference()
-    let updates = UpdateChecker(source: UpdateBuild.source())
+    let updates = UpdateChecker()
     let autoLogout = AutoLogoutMonitor()
     let activityLog = ActivityLog()
     let powerStatus = PowerStatus()
@@ -23,12 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         preferences: modeController.preferences,
         accent: accent
     )
-    private(set) lazy var whatsNewWindow = InfoWindowController.whatsNew(
-        updates: updates,
-        accent: accent,
-        choice: whatsNewChoice,
-        showsPro: Edition.showsProOffer && !WithoutProOffer.isEnabled
-    )
+    private(set) lazy var whatsNewWindow = InfoWindowController.whatsNew(accent: accent, choice: whatsNewChoice)
     private(set) lazy var helpWindow = InfoWindowController.help(accent: accent)
 
     override init() {
@@ -77,10 +72,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// last opened; a moment after launch, so the menu bar icon is in place first.
     private func openWhatsNewOnFirstLaunch() {
         let launch = WhatsNewLaunch()
-        guard launch.opensByItself(version: Edition.whatsNewVersion) else { return }
+        guard launch.opensByItself(version: WhatsNewRelease.current) else { return }
         let lastShown = launch.lastShownVersion
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            launch.markShown(version: Edition.whatsNewVersion)
+            launch.markShown(version: WhatsNewRelease.current)
             self?.whatsNewChoice.sinceLastShown(lastShown)
             self?.whatsNewWindow.show()
         }

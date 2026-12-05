@@ -521,8 +521,6 @@ final class LocalizationTests: XCTestCase {
             "Run with Lid Closed": [
                 "蓋を閉じたまま", "Capot fermé", "Con la tapa cerrada", "Com a tampa fechada", "덮개 닫고 실행", "A\u{00A0}coperchio chiuso",
             ],
-            "Movie on a TV": ["テレビで映画", "Film sur la télé", "Película en la tele", "Filme na TV", "TV로 영화 보기", "Film sulla TV"],
-            "In a Bag": ["バッグの中", "Dans un sac", "En la mochila", "Na mochila", "가방 속", "In borsa"],
             "Safety": ["保護", "Protections", "Protecciones", "Proteções", "보호", "Protezioni"],
             "Timer": ["タイマー", "Minuteur", "Temporizador", "Timer", "타이머", "Timer"],
             "Sleep and wake": [

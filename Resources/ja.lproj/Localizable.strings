@@ -161,12 +161,6 @@
 "Add Other App…" = "ほかのアプリを追加…";
 "Done" = "完了";
 
-/* LidAwake Pro */
-"Movie on a TV, In a Bag, waits for downloads and exports" = "「テレビで映画」、「バッグの中」、ダウンロードや書⁠き⁠出⁠しの完了を待機";
-
-"−%lld%%" = "−%lld%%";
-"until %@" = "%@まで";
-
 /* What's new and How to use LidAwake */
 "What's new" = "新機能";
 "How to use LidAwake" = "LidAwakeの使いかた";
@@ -174,22 +168,7 @@
 "Version %@" = "バージョン%@";
 "and %lld earlier updates" = "ほか以前のアップデート%lld件";
 "Six new languages" = "6つの新しい言語";
-"Only in LidAwake Pro %@" = "LidAwake Pro %@のみ";
-"Movie on a TV" = "テレビで映画";
-"Close the lid and the movie keeps playing on the TV." = "蓋を閉じても、テレビで映画が再生され続けます。";
-"Waits for downloads" = "ダウンロードを待機";
-"Stays awake until a big download is done, then sleeps." = "大きなダウンロードが終わるまでスリープせず、終わったらスリープします。";
-"Waits for video exports" = "ビデオの書き出しを待機";
-"Stays awake while a video renders, then sleeps." = "ビデオの書き出し中はスリープせず、終わったらスリープします。";
-"In a Bag" = "バッグの中";
-"One switch with stricter protections for a Mac in a bag." = "バッグに入れたMacのための、より厳しい保護をひとつのスイッチで。";
 "New" = "新着";
-"Updates in one click" = "ワンクリックでアップデート";
-"The Download button opens your purchases, where the new version is ready." = "「ダウンロード」ボタンで購入履歴が開き、新しいバージョンを入手できます。";
-"−%lld%% on LidAwake Pro" = "LidAwake Proが%lld%%オフ";
-"one-time" = "買い切り";
-"one-time · until %@" = "買い切り・%@まで";
-"Get Pro" = "Proを入手";
 "Continue" = "続ける";
 "Pick a mode" = "モードを選ぶ";
 "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "席を外すときは「画面を消さない」。蓋を閉じたままMacを動かし続けたいときは「蓋を閉じたまま」。同時にオンにできるモードはひとつだけで、「オフ」で通常のスリープに戻ります。";
@@ -199,7 +178,6 @@
 "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "設定の「アイドル時にスリープ」は作業が終わるとMacをスリープさせ、「自動オフ」は決めた時間でモードを終了します。「アイドル時にスリープ」がオンのときに最初の監視するアプリを追加すると、止まったアプリがMacをいつまでも起動したままにしないよう、「自動オフ」が4時間に設定されます。Macが熱くなりすぎたときやバッテリー残量が少なくなったときもモードは停止します。";
 "Avoid packing a running Mac in a closed bag" = "動作中のMacを閉じたバッグに入れないでください";
 "A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use LidAwake at your own risk." = "バッグの中で閉じたノートブックは冷えにくくなります。保護機能はリスクを減らしますが、なくすことはできません。動作させたまま持ち運ぶ必要がある場合は、短いセッションにして温度に注意してください。LidAwakeの使用は自己責任でお願いします。";
-"Website" = "Webサイト";
 "Source code" = "ソースコード";
 "Works only with Sleep when idle in Run with Lid Closed." = "「蓋を閉じたまま」で「アイドル時にスリープ」がオンのときのみ有効です。";
 "The Mac is on battery, so the wake will not turn the mode on." = "Macはバッテリー駆動中のため、スリープ解除してもモードはオンになりません。";

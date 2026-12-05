@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import LidAwakeCore
 import SwiftUI
 
@@ -17,7 +16,6 @@ final class InfoWindowController {
     private let layout = InfoPageLayout()
     private var window: NSWindow?
     private var activation: NSObjectProtocol?
-    private var changes: AnyCancellable?
     /// The height of the header and footer with the middle scrolled to nothing, and the tallest
     /// the window may get, as of the last fit.
     private var fitted: (fixed: CGFloat, maxHeight: CGFloat?)?
@@ -26,22 +24,12 @@ final class InfoWindowController {
     private var lastFull: CGFloat?
     private var resizeLog: NSObjectProtocol?
 
-    /// `changes` tells of anything that may change the content's height while the window is open.
     init<Content: View>(
         title: String,
-        changes: AnyPublisher<Void, Never>? = nil,
         @ViewBuilder content: @escaping (_ close: @escaping () -> Void) -> Content
     ) {
         self.title = title
         self.content = { AnyView(content($0)) }
-        self.changes = changes?
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] in
-                MainActor.assumeIsolated {
-                    guard let window = self?.window, window.isVisible else { return }
-                    self?.fit(window)
-                }
-            }
     }
 
     /// `visibleHeight` stands in for the height of the screen's visible area, for

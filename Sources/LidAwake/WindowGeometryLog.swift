@@ -6,10 +6,3 @@ enum WindowGeometryLog {
     static let flag = "--log-window-geometry"
     static let isEnabled = CommandLine.arguments.contains(flag)
 }
-
-/// `--without-pro-offer`: the app runs as usual, but What's new leaves the Pro block out, as
-/// LidAwake Pro and Intel Macs show it.
-enum WithoutProOffer {
-    static let flag = "--without-pro-offer"
-    static let isEnabled = CommandLine.arguments.contains(flag)
-}

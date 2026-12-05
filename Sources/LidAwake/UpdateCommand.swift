@@ -8,16 +8,8 @@ enum UpdateCommand {
 
     static func run() async -> Int32 {
         let current = AppVersion.installedText
-        let answer = await UpdateBuild.source(appVersion: current).answer()
-        var offer: UpdateOffer?
-        if case .offer(let read) = answer.offer { offer = read }
-        let report = UpdateCheckReport.line(
-            result: answer.result,
-            current: current,
-            intel: UpdateBuild.isIntel,
-            origin: answer.origin,
-            offer: offer
-        )
+        let answer = await WebFirstReleaseSource(appVersion: current).answer()
+        let report = UpdateCheckReport.line(result: answer.result, current: current, origin: answer.origin)
         print(report.text)
         return report.exitCode
     }

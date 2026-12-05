@@ -161,12 +161,6 @@
 "Add Other App…" = "Ajouter une autre app…";
 "Done" = "Terminé";
 
-/* LidAwake Pro */
-"Movie on a TV, In a Bag, waits for downloads and exports" = "« Film sur la télé », « Dans un sac », attend les téléchargements et les exports";
-
-"−%lld%%" = "−%lld %%";
-"until %@" = "jusqu’au %@";
-
 /* What's new and How to use LidAwake */
 "What's new" = "Nouveautés";
 "How to use LidAwake" = "Comment utiliser LidAwake";
@@ -174,22 +168,7 @@
 "Version %@" = "Version %@";
 "and %lld earlier updates" = "et %lld mises à jour précédentes";
 "Six new languages" = "Six nouvelles langues";
-"Only in LidAwake Pro %@" = "Uniquement dans LidAwake Pro %@";
-"Movie on a TV" = "Film sur la télé";
-"Close the lid and the movie keeps playing on the TV." = "Fermez le capot, le film continue sur la télé.";
-"Waits for downloads" = "Attend les téléchargements";
-"Stays awake until a big download is done, then sleeps." = "Reste éveillé jusqu’à la fin d’un gros téléchargement, puis suspend l’activité.";
-"Waits for video exports" = "Attend les exports vidéo";
-"Stays awake while a video renders, then sleeps." = "Reste éveillé pendant le rendu d’une vidéo, puis suspend l’activité.";
-"In a Bag" = "Dans un sac";
-"One switch with stricter protections for a Mac in a bag." = "Un seul interrupteur avec des protections renforcées pour un Mac dans un sac.";
 "New" = "Nouveau";
-"Updates in one click" = "Mises à jour en un clic";
-"The Download button opens your purchases, where the new version is ready." = "Le bouton « Télécharger » ouvre vos achats, où la nouvelle version vous attend.";
-"−%lld%% on LidAwake Pro" = "−%lld %% sur LidAwake Pro";
-"one-time" = "achat unique";
-"one-time · until %@" = "achat unique · jusqu’au %@";
-"Get Pro" = "Obtenir Pro";
 "Continue" = "Continuer";
 "Pick a mode" = "Choisir un mode";
 "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "« Garder l’écran allumé » quand vous vous éloignez du bureau. « Capot fermé » quand le Mac doit continuer à travailler capot fermé. Un seul mode est actif à la fois ; « Désactivé » rétablit la suspension normale.";
@@ -199,7 +178,6 @@
 "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "Dans les réglages, « Suspendre si inactif » laisse le Mac suspendre son activité une fois le travail terminé, et « Désactiver après » arrête le mode après une durée fixée. Avec « Suspendre si inactif » activé, ajouter la première app surveillée règle « Désactiver après » sur 4 heures pour qu’une app bloquée ne garde pas le Mac éveillé indéfiniment. Le mode s’arrête aussi si le Mac devient trop chaud ou si la batterie est faible.";
 "Avoid packing a running Mac in a closed bag" = "Évitez de ranger un Mac allumé dans un sac fermé";
 "A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use LidAwake at your own risk." = "Un portable fermé dans un sac refroidit mal. Les protections réduisent le risque, sans le supprimer. Si vous devez le transporter allumé, préférez une session courte et surveillez la température. Vous utilisez LidAwake à vos propres risques.";
-"Website" = "Site web";
 "Source code" = "Code source";
 "Works only with Sleep when idle in Run with Lid Closed." = "Ne fonctionne qu’avec « Suspendre si inactif » en mode « Capot fermé ».";
 "The Mac is on battery, so the wake will not turn the mode on." = "Le Mac est sur batterie, la réactivation n’activera donc pas le mode.";

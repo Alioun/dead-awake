@@ -22,7 +22,7 @@
 - Stops by itself when the Mac gets hot, when the battery runs low, when the timer ends or when the work is done, and can run only while charging.
 - Can wake the Mac at a set time every day, keep it running while the work goes on and let it sleep when the work is done.
 - If the app quits unexpectedly or stops responding, normal sleep returns by itself within two minutes.
-- Open source (MIT), no account and no analytics. The only network activity is a daily check for updates and offers, and it can be turned off.
+- Open source (MIT), no account and no analytics. The only network activity is a daily check for updates, and it can be turned off.
 - The interface is in English, German, Russian, Simplified Chinese, Japanese, French, Spanish, Brazilian Portuguese, Korean and Italian.
 
 LidAwake is an open-source alternative to apps like Amphetamine and to the `caffeinate` command for keeping a Mac awake, including with the lid closed and no external display.
@@ -31,7 +31,7 @@ LidAwake is an open-source alternative to apps like Amphetamine and to the `caff
 
 LidAwake keeps a Mac from sleeping in two situations: when you step away from the desk, and when the laptop is closed and travels with you. It lives in the menu bar, has no Dock icon, and offers one switch with three positions, so only one mode can be on at a time.
 
-The window shows the three modes as cards; only the selected one carries its short description. Below them are the LidAwake Pro card, Settings, What's new and How to use LidAwake. In Settings, the Sleep and wake and General sections can be collapsed. What's new opens by itself the first time a version with news starts.
+The window shows the three modes as cards; only the selected one carries its short description. Below them are Settings, What's new and How to use LidAwake. In Settings, the Sleep and wake and General sections can be collapsed. What's new opens by itself the first time a version with news starts.
 
 | | Off | Keep Screen On | Run with Lid Closed |
 |---|---|---|---|
@@ -113,7 +113,7 @@ A closed laptop in a bag cools poorly. The protections reduce the risk; they do 
 
 ### Watching a movie on an external display
 
-To keep a movie playing on a TV or monitor with the lid closed, connect power, choose Run with Lid Closed, and turn off Lock screen when the lid closes and Sleep when idle first: a locked screen would cover the movie, and a video player does not count as work for Sleep when idle. If macOS switches the external display to another desktop when the lid closes, turn off Automatically rearrange Spaces based on most recent use in System Settings > Desktop & Dock. LidAwake Pro has a Movie on a TV mode that does this setup by itself.
+To keep a movie playing on a TV or monitor with the lid closed, connect power, choose Run with Lid Closed, and turn off Lock screen when the lid closes and Sleep when idle first: a locked screen would cover the movie, and a video player does not count as work for Sleep when idle. If macOS switches the external display to another desktop when the lid closes, turn off Automatically rearrange Spaces based on most recent use in System Settings > Desktop & Dock.
 
 ## Wake at
 
@@ -151,17 +151,6 @@ To see what LidAwake reads:
 
 It prints `auto-logout=` followed by the delay in seconds, or `auto-logout=off`.
 
-## LidAwake Pro
-
-LidAwake stays free and open source. LidAwake Pro is a paid, ready-to-install build for everyday use with four more features:
-
-- **Movie on a TV.** Close the lid and the movie keeps playing on a TV or monitor, by cable or AirPlay; LidAwake brings the player back to the external display by itself.
-- **Waits for downloads.** With Sleep when idle on, the Mac stays awake while a large file downloads and sleeps when the download is done.
-- **Waits for video exports.** With Sleep when idle on, the Mac stays awake while a video renders and sleeps when the export is done.
-- **In a Bag.** One switch for a closed Mac in a bag: it stops at the first sign of heat, at 40% battery and after the time you set (1 to 4 hours), and these protections can't be weakened.
-
-It is sold at [erstgebaut.de/lidawake](https://erstgebaut.de/lidawake/).
-
 ## Install
 
 1. Download the DMG from the [latest release](https://github.com/Vladimir-Podgornyi/LidAwake/releases/latest).
@@ -189,19 +178,9 @@ LidAwake is developed and tested on a MacBook Air (M1) with macOS 26. Version 1.
 
 ## Updates
 
-Once a day the Apple silicon build reads one small file from this repository, [`update.json`](update.json), at `https://raw.githubusercontent.com/Vladimir-Podgornyi/LidAwake/main/update.json`. It holds the number of the latest version and, sometimes, an offer for LidAwake Pro:
+Once a day the app asks `github.com` for the number of the latest release, and if that gives no answer the app can use, `api.github.com`. The requests carry no data about you or your Mac; their User-Agent contains only the app version. Nothing is downloaded. If a newer version exists, the window shows Update available with a Download button that opens the releases page. A failed check is silent.
 
-```json
-{"version": "1.2.0",
- "offer": {"percent": 20, "price": "9.99", "sale": "7.99",
-           "until": "2026-12-03", "url": "https://buy.polar.sh/..."}}
-```
-
-`offer` is optional. From the file the app reads only the version number and, when present, the discount in percent, the old and new price in euros, the last day of the offer and the payment link. The link is accepted only on `buy.polar.sh` or `erstgebaut.de`; an offer that fails any check is ignored. All words in the window come from the app itself, never from the file. While an offer runs, until the end of its last day in your time zone, the LidAwake Pro card under the mode cards and the What's new window show the discount; it is kept until then, so it stays visible offline, and is removed when a later file has no offer. The reply may be at most 4 KB and redirects are not followed.
-
-If the file cannot be read, the app asks `github.com` for the number of the latest release, and if that gives no answer the app can use, `api.github.com`; these replies carry no offer. The Intel build skips the file and the offers: it asks `github.com`, sends a second request to see whether that release has an Intel disk image, and falls back to `api.github.com`. The requests carry no data about you or your Mac; their User-Agent contains only the app version. Nothing is downloaded. If a newer version exists, the window shows Update available with a Download button that opens the releases page. A failed check is silent.
-
-The check is turned off with the Check for updates toggle in Settings; when it is off, no requests are made and no offer is shown. Updates are installed by hand: download the new DMG, choose Quit LidAwake, and drag LidAwake over the old copy in Applications. Finder does not replace the app while it is running.
+The check is turned off with the Check for updates toggle in Settings; when it is off, no requests are made. Updates are installed by hand: download the new DMG, choose Quit LidAwake, and drag LidAwake over the old copy in Applications. Finder does not replace the app while it is running.
 
 If LidAwake was installed with Homebrew, update it with:
 
@@ -210,8 +189,6 @@ brew upgrade --cask lidawake
 ```
 
 Homebrew quits LidAwake and unregisters its helper before replacing the app. LidAwake registers the helper again the next time you choose Run with Lid Closed.
-
-Under the mode cards the window shows a LidAwake Pro card. Clicking it opens erstgebaut.de/lidawake in the browser, or the payment link of a running offer; the app makes no request for it.
 
 LidAwake makes no other network requests and contains no analytics. The helper does not use the network.
 

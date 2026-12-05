@@ -48,27 +48,11 @@ public struct AppVersion: Comparable, CustomStringConvertible {
 }
 
 public enum UpdateLinks {
-    public static let latestRelease = URL(string: "https://api.github.com/repos/Vladimir-Podgornyi/LidAwake/releases/latest")!
+    public static let latestRelease = URL(string: "https://api.github.com/repos/Alioun/dead-awake/releases/latest")!
     /// Opened by the Download button. Never taken from a server reply.
-    public static let downloadPage = URL(string: "https://github.com/Vladimir-Podgornyi/LidAwake/releases/latest")!
-    /// The first page of all releases, newest first. Read by the Intel build only.
-    public static let releaseList = URL(string: "https://api.github.com/repos/Vladimir-Podgornyi/LidAwake/releases")!
-    /// Opened when the Intel build has no release page to show.
-    public static let releasesPage = URL(string: "https://github.com/Vladimir-Podgornyi/LidAwake/releases")!
+    public static let downloadPage = URL(string: "https://github.com/Alioun/dead-awake/releases/latest")!
     /// Answers with a redirect to the page of the latest release; only the redirect is read.
-    public static let latestReleaseRedirect = URL(string: "https://github.com/Vladimir-Podgornyi/LidAwake/releases/latest")!
-
-    /// The page of one release, built only from a tag that is a valid version.
-    public static func releasePage(tag: String) -> URL? {
-        guard AppVersion(tag) != nil else { return nil }
-        return URL(string: "https://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/\(tag)")
-    }
-
-    /// The Intel disk image of one release, built only from a tag that is "v" and a valid version.
-    public static func intelDiskImage(tag: String) -> URL? {
-        guard tag.hasPrefix("v"), let version = AppVersion(tag) else { return nil }
-        return URL(string: "https://github.com/Vladimir-Podgornyi/LidAwake/releases/download/v\(version.description)/\(IntelRelease.diskImageName(version: version))")
-    }
+    public static let latestReleaseRedirect = URL(string: "https://github.com/Alioun/dead-awake/releases/latest")!
 }
 
 public enum ReleaseLookup: Equatable {
@@ -76,8 +60,6 @@ public enum ReleaseLookup: Equatable {
     case tag(String)
     /// The repository has no published release yet (404).
     case noReleases
-    /// No published release carries an Intel disk image.
-    case noIntelRelease
 }
 
 public enum ReleaseLookupError: Error, Equatable {
@@ -206,96 +188,6 @@ public struct GitHubReleaseSource: ReleaseSource {
     }
 }
 
-/// One entry of the releases list, reduced to the fields the Intel check reads.
-public struct ReleaseEntry: Decodable, Equatable {
-    public let tag: String
-    public let isDraft: Bool
-    public let isPrerelease: Bool
-    public let assetNames: [String]
-
-    public init(tag: String, isDraft: Bool = false, isPrerelease: Bool = false, assetNames: [String]) {
-        self.tag = tag
-        self.isDraft = isDraft
-        self.isPrerelease = isPrerelease
-        self.assetNames = assetNames
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case tag = "tag_name"
-        case isDraft = "draft"
-        case isPrerelease = "prerelease"
-        case assets
-    }
-
-    private struct Asset: Decodable {
-        let name: String
-    }
-
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        tag = try container.decode(String.self, forKey: .tag)
-        isDraft = try container.decode(Bool.self, forKey: .isDraft)
-        isPrerelease = try container.decode(Bool.self, forKey: .isPrerelease)
-        assetNames = try container.decode([Asset].self, forKey: .assets).map(\.name)
-    }
-}
-
-/// Apple silicon and Intel ship as separate disk images, and not every release has an Intel one.
-public enum IntelRelease {
-    public static func diskImageName(version: AppVersion) -> String {
-        "LidAwake-\(version.description)-intel.dmg"
-    }
-
-    /// The tag of the newest published release that carries the Intel disk image of its own
-    /// version, or nil. Tags must start with "v", so the release page can be rebuilt from the
-    /// version alone.
-    public static func newestTag(in releases: [ReleaseEntry]) -> String? {
-        var newest: (tag: String, version: AppVersion)?
-        for release in releases where !release.isDraft && !release.isPrerelease {
-            guard release.tag.hasPrefix("v"), let version = AppVersion(release.tag),
-                  release.assetNames.contains(diskImageName(version: version)) else { continue }
-            if newest.map({ version > $0.version }) ?? true {
-                newest = (release.tag, version)
-            }
-        }
-        return newest?.tag
-    }
-
-    /// The page of the release with this version, as shown in the Update available banner.
-    public static func releasePage(version: String) -> URL {
-        UpdateLinks.releasePage(tag: "v\(version)") ?? UpdateLinks.releasesPage
-    }
-}
-
-/// Asks GitHub for the first page of releases and picks the newest one with an Intel disk image.
-/// Reads only tag_name, draft, prerelease and the file names from the reply.
-public struct GitHubIntelReleaseSource: ReleaseSource {
-    private let request: GitHubRequest
-
-    public init(appVersion: String = AppVersion.installedText) {
-        request = GitHubRequest(appVersion: appVersion)
-    }
-
-    public func latestRelease() async throws -> ReleaseLookup {
-        let reply = try await request.get(UpdateLinks.releaseList)
-        return try Self.lookup(status: reply.status, body: reply.body)
-    }
-
-    static func lookup(status: Int, body: Data) throws -> ReleaseLookup {
-        switch status {
-        case 200:
-            guard let releases = try? JSONDecoder().decode([ReleaseEntry].self, from: body) else {
-                throw ReleaseLookupError.badResponse
-            }
-            return IntelRelease.newestTag(in: releases).map(ReleaseLookup.tag) ?? .noIntelRelease
-        case 404:
-            return .noReleases
-        default:
-            throw ReleaseLookupError.status(status)
-        }
-    }
-}
-
 /// A HEAD request that does not follow redirects. Throws only `ReleaseLookupError`.
 protocol RedirectRequest: Sendable {
     func head(_ url: URL) async throws -> (status: Int, location: String?)
@@ -307,8 +199,6 @@ public enum ReleaseOrigin: String, Sendable {
     case web
     /// api.github.com.
     case api
-    /// The update file in this repository.
-    case file
 }
 
 /// Reads the latest release from the redirect of the github.com release page, which has no
@@ -318,20 +208,15 @@ public enum ReleaseOrigin: String, Sendable {
 public struct WebFirstReleaseSource: ReleaseSource {
     private let request: RedirectRequest
     private let fallback: ReleaseSource
-    private let intel: Bool
 
-    /// `intel` also asks whether the latest release carries an Intel disk image, and falls back
-    /// to the releases list when it does not.
-    public init(intel: Bool, appVersion: String = AppVersion.installedText) {
+    public init(appVersion: String = AppVersion.installedText) {
         request = GitHubRequest(appVersion: appVersion)
-        fallback = intel ? GitHubIntelReleaseSource(appVersion: appVersion) : GitHubReleaseSource(appVersion: appVersion)
-        self.intel = intel
+        fallback = GitHubReleaseSource(appVersion: appVersion)
     }
 
-    init(request: RedirectRequest, fallback: ReleaseSource, intel: Bool) {
+    init(request: RedirectRequest, fallback: ReleaseSource) {
         self.request = request
         self.fallback = fallback
-        self.intel = intel
     }
 
     public func latestRelease() async throws -> ReleaseLookup {
@@ -353,14 +238,11 @@ public struct WebFirstReleaseSource: ReleaseSource {
         }
     }
 
-    /// nil when the replies give no usable answer.
+    /// nil when the reply gives no usable answer.
     private func webLookup() async throws -> ReleaseLookup? {
         do {
             let reply = try await request.head(UpdateLinks.latestReleaseRedirect)
-            guard let lookup = Self.lookup(status: reply.status, location: reply.location) else { return nil }
-            guard intel, case .tag(let tag) = lookup else { return lookup }
-            guard let file = UpdateLinks.intelDiskImage(tag: tag) else { return nil }
-            return Self.isRedirect(try await request.head(file).status) ? lookup : nil
+            return Self.lookup(status: reply.status, location: reply.location)
         } catch ReleaseLookupError.badResponse {
             return nil
         }
@@ -371,13 +253,13 @@ public struct WebFirstReleaseSource: ReleaseSource {
         return lookup(location: location)
     }
 
-    /// Accepts only https://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/<tag>, or the
-    /// releases list, which GitHub redirects to when there is no release.
+    /// Accepts only https://github.com/Alioun/dead-awake/releases/tag/<tag>, or the releases
+    /// list, which GitHub redirects to when there is no release.
     static func lookup(location: String) -> ReleaseLookup? {
         guard let parts = URLComponents(string: location), parts.scheme == "https", parts.host == "github.com",
               parts.port == nil, parts.user == nil, parts.password == nil,
               parts.query == nil, parts.fragment == nil else { return nil }
-        let list = "/Vladimir-Podgornyi/LidAwake/releases"
+        let list = "/Alioun/dead-awake/releases"
         let path = parts.percentEncodedPath
         if path == list { return .noReleases }
         guard path.hasPrefix(list + "/tag/") else { return nil }
@@ -391,21 +273,55 @@ public struct WebFirstReleaseSource: ReleaseSource {
     }
 }
 
+/// The outcome of one check, as `UpdateChecker` and --check-update use it.
+public struct UpdateAnswer {
+    public let result: Result<ReleaseLookup, Error>
+    public let origin: ReleaseOrigin?
+
+    public init(result: Result<ReleaseLookup, Error>, origin: ReleaseOrigin?) {
+        self.result = result
+        self.origin = origin
+    }
+}
+
+public protocol UpdateSource: Sendable {
+    func answer() async -> UpdateAnswer
+}
+
+/// A source that does not say which way it got its answer.
+public struct ReleaseOnlyUpdateSource: UpdateSource {
+    private let source: ReleaseSource
+
+    public init(_ source: ReleaseSource) {
+        self.source = source
+    }
+
+    public func answer() async -> UpdateAnswer {
+        do {
+            return UpdateAnswer(result: .success(try await source.latestRelease()), origin: nil)
+        } catch {
+            return UpdateAnswer(result: .failure(error), origin: nil)
+        }
+    }
+}
+
+extension WebFirstReleaseSource: UpdateSource {
+    public func answer() async -> UpdateAnswer {
+        let check = await check()
+        return UpdateAnswer(result: check.result, origin: check.origin)
+    }
+}
+
 /// The outcome of one --check-update run.
 public enum UpdateCheckReport {
-    /// `intel` adds "files=intel", so the output shows that only Intel disk images were looked at;
-    /// `origin` adds "source=", the way that gave the answer; `offer` adds "offer=" and "until=".
+    /// `origin` adds "source=", the way that gave the answer.
     public static func line(
         result: Result<ReleaseLookup, Error>,
         current: String,
-        intel: Bool = false,
-        origin: ReleaseOrigin? = nil,
-        offer: UpdateOffer? = nil
+        origin: ReleaseOrigin? = nil
     ) -> (text: String, exitCode: Int32) {
         let report = plainLine(result: result, current: current)
-        var text = intel ? report.text + " files=intel" : report.text
-        if let offer { text += " offer=\(offer.percent)% until=\(offer.until)" }
-        if let origin { text += " source=\(origin.rawValue)" }
+        let text = origin.map { report.text + " source=\($0.rawValue)" } ?? report.text
         return (text, report.exitCode)
     }
 
@@ -417,8 +333,6 @@ public enum UpdateCheckReport {
         switch result {
         case .success(.noReleases):
             return ("update=none reason=no-releases current=\(current)", 0)
-        case .success(.noIntelRelease):
-            return ("update=none reason=no-intel-release current=\(current)", 0)
         case .success(.tag(let tag)):
             guard let latest = AppVersion(tag) else { return error(ReleaseLookupError.badTag.reason) }
             let state = latest > installed ? "available" : "none"
@@ -445,8 +359,6 @@ public final class UpdateChecker: ObservableObject {
     /// update does not wait out the day the previous version started.
     public static let lastCheckVersionKey = "updateLastCheckVersion"
     public static let latestVersionKey = "updateLatestVersion"
-    /// The last offer read from the update file, kept so the window shows it offline until it ends.
-    public static let offerKey = "updateOffer"
 
     public static let interval: TimeInterval = 24 * 60 * 60
     public static let launchDelay: TimeInterval = 10
@@ -459,7 +371,6 @@ public final class UpdateChecker: ObservableObject {
     }
 
     @Published public private(set) var latestVersion: AppVersion?
-    @Published public private(set) var savedOffer: UpdateOffer?
 
     private let defaults: UserDefaults
     private let source: UpdateSource
@@ -470,7 +381,7 @@ public final class UpdateChecker: ObservableObject {
 
     public init(
         defaults: UserDefaults = .standard,
-        source: UpdateSource = ReleaseOnlyUpdateSource(GitHubReleaseSource()),
+        source: UpdateSource = WebFirstReleaseSource(),
         currentVersion: String = AppVersion.installedText,
         now: @escaping () -> Date = Date.init,
         sleep: @escaping (TimeInterval) async throws -> Void = { try await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) }
@@ -482,13 +393,6 @@ public final class UpdateChecker: ObservableObject {
         self.sleep = sleep
         isEnabled = defaults.object(forKey: Self.enabledKey) as? Bool ?? true
         latestVersion = defaults.string(forKey: Self.latestVersionKey).flatMap(AppVersion.init)
-        savedOffer = defaults.data(forKey: Self.offerKey).flatMap { try? JSONDecoder().decode(UpdateOffer.self, from: $0) }
-    }
-
-    /// The offer to show, or nil when the check is off, there is none or it is over.
-    public var offer: UpdateOffer? {
-        guard isEnabled, let savedOffer, savedOffer.isActive(at: now()) else { return nil }
-        return savedOffer
     }
 
     /// The banner to show, or nil when the check is off or the installed version is not older.
@@ -539,15 +443,5 @@ public final class UpdateChecker: ObservableObject {
         }
         defaults.set(latest.description, forKey: Self.latestVersionKey)
         latestVersion = latest
-        switch answer.offer {
-        case .notRead:
-            break
-        case .none:
-            defaults.removeObject(forKey: Self.offerKey)
-            savedOffer = nil
-        case .offer(let offer):
-            defaults.set(try? JSONEncoder().encode(offer), forKey: Self.offerKey)
-            savedOffer = offer
-        }
     }
 }

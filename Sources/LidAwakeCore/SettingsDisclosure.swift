@@ -23,9 +23,6 @@ public enum WindowBlock: Hashable {
     case accent
     /// Opens the activity log window.
     case activityLog
-    /// Opens the page of LidAwake Pro in the browser; a card of its own above the settings,
-    /// shown collapsed too.
-    case proOffer
     /// The divider above What's new, How to use LidAwake and Quit.
     case closingDivider
     /// Opens the What's new window.
@@ -40,13 +37,10 @@ public enum WindowBlock: Hashable {
         mode: Mode,
         isExpanded: Bool,
         showsAppearance: Bool,
-        showsProOffer: Bool = false,
         isGeneralExpanded: Bool = true
     ) -> [WindowBlock] {
         let layout = SafetyLayout(mode: mode)
-        // Above the settings, so it stays in view while they are expanded.
-        var blocks: [WindowBlock] = showsProOffer ? [.proOffer] : []
-        blocks += layout == .timerOnly ? [.timer, .settingsToggle] : [.settingsToggle]
+        var blocks: [WindowBlock] = layout == .timerOnly ? [.timer, .settingsToggle] : [.settingsToggle]
         if isExpanded {
             switch layout {
             case .all: blocks += [.safety, .sleepAndWake, .settingsDivider, .generalHeader]
@@ -137,7 +131,7 @@ extension WindowBlock {
         switch self {
         case .lockScreen, .launchAtLogin, .checkForUpdates, .appearance, .accent, .activityLog: return true
         case .timer, .settingsToggle, .safety, .dimmedSafety, .sleepAndWake, .settingsDivider, .generalHeader,
-             .proOffer, .closingDivider, .whatsNew, .howToUse, .quit:
+             .closingDivider, .whatsNew, .howToUse, .quit:
             return false
         }
     }

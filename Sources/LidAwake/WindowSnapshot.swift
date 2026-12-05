@@ -11,16 +11,15 @@ import UniformTypeIdentifiers
 /// to 600 points, Keep Screen On expanded with both banners, Run with Lid Closed expanded with
 /// Only while charging on, Run with Lid Closed collapsed and paused on battery, Run with Lid
 /// Closed expanded with Sleep when idle on and a made-up idle state, Run with Lid Closed expanded with Wake at on as well, and Run with Lid Closed expanded
-/// with made-up watched apps, Off expanded with a made-up discount, Run with Lid Closed expanded with
+/// with made-up watched apps, Run with Lid Closed expanded with
 /// SLEEP AND WAKE or GENERAL collapsed, and the lines under settings that do nothing now or were changed by
 /// another one: Watched apps dimmed, Wake at on battery, Sleep when idle turned on by Wake at, the
 /// 4-hour timer for watched apps set and waiting, a Mac without a battery and the pause banner with
 /// the timer on, without touching the helper, the login item, the display, the network or the saved settings.
 /// It also draws the content of the wake time popover, the activity log window from made-up
 /// entries, with the log file left alone, the Watched Apps window with made-up apps, also with
-/// the list in focus and one row chosen, What's new with and without a made-up discount and
-/// with made-up missed versions, its pictures on their last frame, and How to use LidAwake, the
-/// last two in their own window.
+/// the list in focus and one row chosen, What's new with and without made-up missed versions,
+/// its pictures on their last frame, and How to use LidAwake, the last two in their own window.
 enum WindowSnapshot {
     static let flag = "--render-window"
 
@@ -108,8 +107,6 @@ enum WindowSnapshot {
         var maxHeight: CGFloat?
         var sleepAndWakeExpanded = true
         var generalExpanded = true
-        /// Shows the made-up discount on the LidAwake Pro card.
-        var showsOffer = false
         var name: String?
 
         static let all = [
@@ -267,7 +264,6 @@ enum WindowSnapshot {
         ] + [false, true].flatMap { isDark -> [Shot] in
             let look = isDark ? "dark" : "light"
             return [
-                Shot(mode: .off, isExpanded: true, isDark: isDark, showsOffer: true, name: "off-expanded-offer-\(look).png"),
                 Shot(mode: .lidClosed, isExpanded: true, isDark: isDark, name: "lid-expanded-\(look).png"),
                 Shot(
                     mode: .lidClosed,
@@ -324,15 +320,12 @@ enum WindowSnapshot {
         // Only read: register(defaults:) stays in memory, so nothing is saved.
         let defaults = UserDefaults(suiteName: snapshotSuite)!
         // An empty string is not a version, so the other shots have no update banner.
-        var registered: [String: Any] = [
+        defaults.register(defaults: [
             SettingsDisclosurePreference.key: shot.isExpanded,
             SettingsDisclosurePreference.sleepAndWakeKey: shot.sleepAndWakeExpanded,
             SettingsDisclosurePreference.generalKey: shot.generalExpanded,
             UpdateChecker.latestVersionKey: shot.showsUpdate ? "9.9.9" : "",
-        ]
-        // Registered values stay for the next shots, so an empty one stands for no offer.
-        registered[UpdateChecker.offerKey] = shot.showsOffer ? (try? JSONEncoder().encode(InfoShot.offer)) ?? Data() : Data()
-        defaults.register(defaults: registered)
+        ])
         // SafetyPreferences registers its own defaults over these, so the setting goes in the
         // argument domain, which is searched first and kept only in memory.
         let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
@@ -455,7 +448,6 @@ enum WindowSnapshot {
         defaults.register(defaults: [
             SettingsDisclosurePreference.key: isExpanded,
             UpdateChecker.latestVersionKey: "",
-            UpdateChecker.offerKey: Data(),
         ])
         let inert = Inert(startDelay: 150_000_000)
         let controller = ModeController(
@@ -852,12 +844,11 @@ private final class Inert: PowerAssertion, HelperPreparing, HelperInstalling, Li
     }
 }
 
-/// A made-up discount for the What's new shots.
 /// What's new and How to use LidAwake. The screen is as tall as a 14-inch MacBook Pro's, or
 /// short enough for What's new to scroll.
 private struct InfoShot {
     enum Page {
-        case whatsNew(withOffer: Bool, releases: [WhatsNewRelease], earlierCount: Int)
+        case whatsNew(releases: [WhatsNewRelease], earlierCount: Int)
         case howToUse
     }
 
@@ -868,32 +859,23 @@ private struct InfoShot {
 
     var fileName: String { "\(name)-\(isDark ? "dark" : "light").png" }
 
-    static let offer = UpdateOffer(
-        percent: 20,
-        price: "9.99",
-        sale: "7.99",
-        until: "2026-12-03",
-        url: "https://erstgebaut.de/lidawake/"
-    )
-
-    static let current = Edition.whatsNewHistory
+    static let current = WhatsNewRelease.history
     /// Made-up versions with features of their own, as after three missed updates and two more.
     static let missed = [
         WhatsNewRelease(version: "1.4.0", features: [.languages]),
         WhatsNewRelease(version: "1.3.0", features: [.languages]),
-    ] + Edition.whatsNewHistory
+    ] + WhatsNewRelease.history
 
     static let all: [InfoShot] = [false, true].flatMap { isDark in
         [
-            InfoShot(name: "whats-new", page: .whatsNew(withOffer: false, releases: current, earlierCount: 0), isDark: isDark),
-            InfoShot(name: "whats-new-offer", page: .whatsNew(withOffer: true, releases: current, earlierCount: 0), isDark: isDark),
-            InfoShot(name: "whats-new-three", page: .whatsNew(withOffer: true, releases: missed, earlierCount: 2), isDark: isDark),
+            InfoShot(name: "whats-new", page: .whatsNew(releases: current, earlierCount: 0), isDark: isDark),
+            InfoShot(name: "whats-new-three", page: .whatsNew(releases: missed, earlierCount: 2), isDark: isDark),
             InfoShot(name: "how-to-use", page: .howToUse, isDark: isDark),
         ]
     } + [
         InfoShot(
             name: "whats-new-three-short",
-            page: .whatsNew(withOffer: true, releases: missed, earlierCount: 2),
+            page: .whatsNew(releases: missed, earlierCount: 2),
             isDark: false,
             visibleHeight: 700
         ),
@@ -902,14 +884,11 @@ private struct InfoShot {
     @MainActor @ViewBuilder
     func content(close: @escaping () -> Void) -> some View {
         switch page {
-        case let .whatsNew(withOffer, releases, earlierCount):
+        case let .whatsNew(releases, earlierCount):
             WhatsNewContent(
                 releases: releases,
                 earlierCount: earlierCount,
-                sections: WhatsNewSections(showsPro: true, offer: withOffer ? Self.offer : nil),
                 accent: Palette.accent(.blue),
-                onAccent: Palette.onAccentText(.blue),
-                language: Bundle.main.preferredLocalizations.first,
                 isStill: true,
                 close: close
             )
@@ -918,7 +897,6 @@ private struct InfoShot {
                 accent: Palette.accent(.blue),
                 onAccent: Palette.onAccent(.blue),
                 version: AppVersion.installedText,
-                language: Bundle.main.preferredLocalizations.first,
                 close: close
             )
         }

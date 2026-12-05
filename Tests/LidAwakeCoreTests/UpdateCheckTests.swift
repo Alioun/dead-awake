@@ -73,156 +73,39 @@ final class GitHubReleaseSourceTests: XCTestCase {
     func testAddressesAreFixed() {
         XCTAssertEqual(
             UpdateLinks.latestRelease.absoluteString,
-            "https://api.github.com/repos/Vladimir-Podgornyi/LidAwake/releases/latest"
+            "https://api.github.com/repos/Alioun/dead-awake/releases/latest"
         )
         XCTAssertEqual(
             UpdateLinks.downloadPage.absoluteString,
-            "https://github.com/Vladimir-Podgornyi/LidAwake/releases/latest"
+            "https://github.com/Alioun/dead-awake/releases/latest"
         )
-    }
-}
-
-final class IntelReleaseTests: XCTestCase {
-    private func release(_ tag: String, draft: Bool = false, prerelease: Bool = false, _ assets: [String]) -> ReleaseEntry {
-        ReleaseEntry(tag: tag, isDraft: draft, isPrerelease: prerelease, assetNames: assets)
-    }
-
-    func testDiskImageName() {
-        XCTAssertEqual(IntelRelease.diskImageName(version: AppVersion("v1.0.2")!), "LidAwake-1.0.2-intel.dmg")
-    }
-
-    func testSkipsReleaseWithoutIntelFile() {
-        let releases = [
-            release("v1.0.3", ["LidAwake-1.0.3.dmg"]),
-            release("v1.0.2", ["LidAwake-1.0.2.dmg", "LidAwake-1.0.2-intel.dmg"]),
-        ]
-        XCTAssertEqual(IntelRelease.newestTag(in: releases), "v1.0.2")
-    }
-
-    func testSkipsDraftsAndPrereleases() {
-        let releases = [
-            release("v1.0.5", draft: true, ["LidAwake-1.0.5-intel.dmg"]),
-            release("v1.0.4", prerelease: true, ["LidAwake-1.0.4-intel.dmg"]),
-            release("v1.0.3", draft: true, prerelease: true, ["LidAwake-1.0.3-intel.dmg"]),
-            release("v1.0.2", ["LidAwake-1.0.2-intel.dmg"]),
-        ]
-        XCTAssertEqual(IntelRelease.newestTag(in: releases), "v1.0.2")
-    }
-
-    func testSimilarFileNamesDoNotCount() {
-        let names = [
-            "LidAwake-1.0.3-Intel.dmg", "LidAwake-1.0.3-intel.dmg.sha256", "LidAwake-1.0.3-intel.zip",
-            "LidAwake-v1.0.3-intel.dmg", "LidAwake-1.0.2-intel.dmg", "LidAwake-1.0.3-x86_64.dmg",
-            "lidawake-1.0.3-intel.dmg", " LidAwake-1.0.3-intel.dmg", "LidAwake-1.0.3-intel.dmg ",
-            "LidAwake-1.0.3.0-intel.dmg", "Old-LidAwake-1.0.3-intel.dmg",
-        ]
-        for name in names {
-            XCTAssertNil(IntelRelease.newestTag(in: [release("v1.0.3", [name])]), name)
-        }
-    }
-
-    func testPicksTheNewestMatchingRelease() {
-        let releases = [
-            release("v1.0.2", ["LidAwake-1.0.2-intel.dmg"]),
-            release("v1.10.0", ["LidAwake-1.10.0-intel.dmg"]),
-            release("v1.9.0", ["LidAwake-1.9.0-intel.dmg"]),
-        ]
-        XCTAssertEqual(IntelRelease.newestTag(in: releases), "v1.10.0")
-    }
-
-    func testNoMatchingReleaseMeansNoUpdate() {
-        XCTAssertNil(IntelRelease.newestTag(in: []))
-        XCTAssertNil(IntelRelease.newestTag(in: [release("v1.0.1", ["LidAwake-1.0.1.dmg"])]))
-    }
-
-    func testTagMustBeAVersionWithV() {
-        let releases = [
-            release("1.0.4", ["LidAwake-1.0.4-intel.dmg"]),
-            release("nightly", ["LidAwake-nightly-intel.dmg"]),
-            release("v1.0.3-rc.1", ["LidAwake-1.0.3-rc.1-intel.dmg"]),
-        ]
-        XCTAssertNil(IntelRelease.newestTag(in: releases))
-    }
-
-    func testReleasePageIsBuiltFromTheVersion() {
-        XCTAssertEqual(
-            IntelRelease.releasePage(version: "1.0.3").absoluteString,
-            "https://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.3"
-        )
-        XCTAssertEqual(
-            IntelRelease.releasePage(version: "1.0/../../evil").absoluteString,
-            "https://github.com/Vladimir-Podgornyi/LidAwake/releases"
-        )
-        XCTAssertNil(UpdateLinks.releasePage(tag: "v1.0.3?x=1"))
-    }
-
-    func testListAddressIsFixed() {
-        XCTAssertEqual(
-            UpdateLinks.releaseList.absoluteString,
-            "https://api.github.com/repos/Vladimir-Podgornyi/LidAwake/releases"
-        )
-    }
-}
-
-final class GitHubIntelReleaseSourceTests: XCTestCase {
-    func testReadsTagFlagsAndFileNamesOnly() throws {
-        let body = Data(#"""
-        [
-          {"tag_name":"v1.0.4","draft":false,"prerelease":false,"html_url":"https://example.com/a",
-           "assets":[{"name":"LidAwake-1.0.4.dmg","browser_download_url":"https://example.com/x"}]},
-          {"tag_name":"v1.0.3","draft":false,"prerelease":false,"html_url":"https://example.com/b",
-           "assets":[{"name":"LidAwake-1.0.3.dmg"},{"name":"LidAwake-1.0.3-intel.dmg","size":1}]}
-        ]
-        """#.utf8)
-        XCTAssertEqual(try GitHubIntelReleaseSource.lookup(status: 200, body: body), .tag("v1.0.3"))
-    }
-
-    func testNoIntelFileAnywhere() throws {
-        let body = Data(#"[{"tag_name":"v1.0.1","draft":false,"prerelease":false,"assets":[{"name":"LidAwake-1.0.1.dmg"}]}]"#.utf8)
-        XCTAssertEqual(try GitHubIntelReleaseSource.lookup(status: 200, body: body), .noIntelRelease)
-        XCTAssertEqual(try GitHubIntelReleaseSource.lookup(status: 200, body: Data("[]".utf8)), .noIntelRelease)
-    }
-
-    func testNotFoundAndOtherStatus() throws {
-        XCTAssertEqual(try GitHubIntelReleaseSource.lookup(status: 404, body: Data()), .noReleases)
-        XCTAssertThrowsError(try GitHubIntelReleaseSource.lookup(status: 403, body: Data())) {
-            XCTAssertEqual($0 as? ReleaseLookupError, .status(403))
-        }
-    }
-
-    func testUnreadableReplyIsAnError() {
-        for body in ["", "{}", #"{"tag_name":"v1"}"#, #"[{"tag_name":"v1"}]"#, #"[{"tag_name":"v1","draft":false,"prerelease":false}]"#] {
-            XCTAssertThrowsError(try GitHubIntelReleaseSource.lookup(status: 200, body: Data(body.utf8))) {
-                XCTAssertEqual($0 as? ReleaseLookupError, .badResponse, body)
-            }
-        }
     }
 }
 
 final class WebLocationTests: XCTestCase {
     func testAcceptsTheTagPageOfThisRepository() {
         XCTAssertEqual(
-            WebFirstReleaseSource.lookup(location: "https://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1"),
+            WebFirstReleaseSource.lookup(location: "https://github.com/Alioun/dead-awake/releases/tag/v1.0.1"),
             .tag("v1.0.1")
         )
     }
 
     func testReleasesListMeansNoReleases() {
         XCTAssertEqual(
-            WebFirstReleaseSource.lookup(location: "https://github.com/Vladimir-Podgornyi/LidAwake/releases"),
+            WebFirstReleaseSource.lookup(location: "https://github.com/Alioun/dead-awake/releases"),
             .noReleases
         )
     }
 
     func testOtherHostsAreRejected() {
         for location in [
-            "https://example.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1",
-            "https://api.github.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1",
-            "https://github.com.example.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1",
-            "http://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1",
-            "https://github.com:8443/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1",
-            "https://user@github.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1",
-            "/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1",
+            "https://example.com/Alioun/dead-awake/releases/tag/v1.0.1",
+            "https://api.github.com/Alioun/dead-awake/releases/tag/v1.0.1",
+            "https://github.com.example.com/Alioun/dead-awake/releases/tag/v1.0.1",
+            "http://github.com/Alioun/dead-awake/releases/tag/v1.0.1",
+            "https://github.com:8443/Alioun/dead-awake/releases/tag/v1.0.1",
+            "https://user@github.com/Alioun/dead-awake/releases/tag/v1.0.1",
+            "/Alioun/dead-awake/releases/tag/v1.0.1",
         ] {
             XCTAssertNil(WebFirstReleaseSource.lookup(location: location), location)
         }
@@ -230,9 +113,10 @@ final class WebLocationTests: XCTestCase {
 
     func testOtherRepositoriesAreRejected() {
         for location in [
-            "https://github.com/someone/LidAwake/releases/tag/v1.0.1",
-            "https://github.com/Vladimir-Podgornyi/Other/releases/tag/v1.0.1",
-            "https://github.com/vladimir-podgornyi/lidawake/releases/tag/v1.0.1",
+            "https://github.com/someone/dead-awake/releases/tag/v1.0.1",
+            "https://github.com/Alioun/Other/releases/tag/v1.0.1",
+            "https://github.com/alioun/Dead-Awake/releases/tag/v1.0.1",
+            "https://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1",
             "https://github.com/someone/Other/releases",
         ] {
             XCTAssertNil(WebFirstReleaseSource.lookup(location: location), location)
@@ -241,9 +125,9 @@ final class WebLocationTests: XCTestCase {
 
     func testAddressWithoutTagIsRejected() {
         for location in [
-            "https://github.com/Vladimir-Podgornyi/LidAwake/releases/v1.0.1",
-            "https://github.com/Vladimir-Podgornyi/LidAwake/releases/latest",
-            "https://github.com/Vladimir-Podgornyi/LidAwake",
+            "https://github.com/Alioun/dead-awake/releases/v1.0.1",
+            "https://github.com/Alioun/dead-awake/releases/latest",
+            "https://github.com/Alioun/dead-awake",
             "https://github.com/",
         ] {
             XCTAssertNil(WebFirstReleaseSource.lookup(location: location), location)
@@ -251,37 +135,27 @@ final class WebLocationTests: XCTestCase {
     }
 
     func testEmptyTagIsRejected() {
-        XCTAssertNil(WebFirstReleaseSource.lookup(location: "https://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/"))
+        XCTAssertNil(WebFirstReleaseSource.lookup(location: "https://github.com/Alioun/dead-awake/releases/tag/"))
     }
 
     func testExtraPartsAreRejected() {
         for location in [
-            "https://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1/extra",
-            "https://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1/",
-            "https://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1?x=1",
-            "https://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1#x",
-            "https://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1%2F..",
-            "https://github.com/Vladimir-Podgornyi/LidAwake/releases/",
-            "https://github.com/x/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.1",
+            "https://github.com/Alioun/dead-awake/releases/tag/v1.0.1/extra",
+            "https://github.com/Alioun/dead-awake/releases/tag/v1.0.1/",
+            "https://github.com/Alioun/dead-awake/releases/tag/v1.0.1?x=1",
+            "https://github.com/Alioun/dead-awake/releases/tag/v1.0.1#x",
+            "https://github.com/Alioun/dead-awake/releases/tag/v1.0.1%2F..",
+            "https://github.com/Alioun/dead-awake/releases/",
+            "https://github.com/x/Alioun/dead-awake/releases/tag/v1.0.1",
         ] {
             XCTAssertNil(WebFirstReleaseSource.lookup(location: location), location)
-        }
-    }
-
-    func testIntelDiskImageAddressIsBuiltFromTheVersion() {
-        XCTAssertEqual(
-            UpdateLinks.intelDiskImage(tag: "v1.0.2")?.absoluteString,
-            "https://github.com/Vladimir-Podgornyi/LidAwake/releases/download/v1.0.2/LidAwake-1.0.2-intel.dmg"
-        )
-        for tag in ["1.0.2", "nightly", "v1.0.2-rc.1", "v", ""] {
-            XCTAssertNil(UpdateLinks.intelDiskImage(tag: tag), tag)
         }
     }
 
     func testRedirectAddressIsFixed() {
         XCTAssertEqual(
             UpdateLinks.latestReleaseRedirect.absoluteString,
-            "https://github.com/Vladimir-Podgornyi/LidAwake/releases/latest"
+            "https://github.com/Alioun/dead-awake/releases/latest"
         )
     }
 }
@@ -303,16 +177,14 @@ private final class FakeRedirectRequest: RedirectRequest, @unchecked Sendable {
 
 final class WebFirstReleaseSourceTests: XCTestCase {
     private let latest = UpdateLinks.latestReleaseRedirect
-    private let tagPage = "https://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.3"
-    private let intelFile = URL(string: "https://github.com/Vladimir-Podgornyi/LidAwake/releases/download/v1.0.3/LidAwake-1.0.3-intel.dmg")!
+    private let tagPage = "https://github.com/Alioun/dead-awake/releases/tag/v1.0.3"
 
     private func check(
         _ replies: [URL: Result<(status: Int, location: String?), ReleaseLookupError>],
-        fallback: FakeReleaseSource = FakeReleaseSource(.success(.tag("v1.0.2"))),
-        intel: Bool = false
+        fallback: FakeReleaseSource = FakeReleaseSource(.success(.tag("v1.0.2")))
     ) async -> (result: Result<ReleaseLookup, Error>, origin: ReleaseOrigin, request: FakeRedirectRequest) {
         let request = FakeRedirectRequest(replies)
-        let source = WebFirstReleaseSource(request: request, fallback: fallback, intel: intel)
+        let source = WebFirstReleaseSource(request: request, fallback: fallback)
         let check = await source.check()
         return (check.result, check.origin, request)
     }
@@ -337,7 +209,7 @@ final class WebFirstReleaseSourceTests: XCTestCase {
 
     func testRedirectToTheListMeansNoReleases() async {
         let fallback = FakeReleaseSource(.success(.tag("v1.0.2")))
-        let check = await check([latest: .success((302, "https://github.com/Vladimir-Podgornyi/LidAwake/releases"))], fallback: fallback)
+        let check = await check([latest: .success((302, "https://github.com/Alioun/dead-awake/releases"))], fallback: fallback)
         XCTAssertEqual(lookup(check.result), .noReleases)
         XCTAssertEqual(check.origin, .web)
         XCTAssertEqual(fallback.calls, 0)
@@ -346,7 +218,7 @@ final class WebFirstReleaseSourceTests: XCTestCase {
     func testUnusableRepliesFallBackToTheApi() async {
         let replies: [(Int, String?)] = [
             (200, nil), (200, tagPage), (403, nil), (404, nil), (429, nil), (302, nil), (301, nil),
-            (302, "https://example.com/Vladimir-Podgornyi/LidAwake/releases/tag/v1.0.3"),
+            (302, "https://example.com/Alioun/dead-awake/releases/tag/v1.0.3"),
         ]
         for reply in replies {
             let fallback = FakeReleaseSource(.success(.tag("v1.0.2")))
@@ -389,90 +261,10 @@ final class WebFirstReleaseSourceTests: XCTestCase {
     func testLatestReleaseReturnsTheSameAnswer() async throws {
         let source = WebFirstReleaseSource(
             request: FakeRedirectRequest([latest: .success((302, tagPage))]),
-            fallback: FakeReleaseSource(.success(.tag("v1.0.2"))),
-            intel: false
+            fallback: FakeReleaseSource(.success(.tag("v1.0.2")))
         )
         let answer = try await source.latestRelease()
         XCTAssertEqual(answer, .tag("v1.0.3"))
-    }
-
-    func testIntelFilePresentAnswersFromTheWeb() async {
-        for status in [302, 301, 307] {
-            let fallback = FakeReleaseSource(.success(.tag("v1.0.2")))
-            let check = await check(
-                [latest: .success((302, tagPage)), intelFile: .success((status, "https://example.com/file"))],
-                fallback: fallback,
-                intel: true
-            )
-            XCTAssertEqual(lookup(check.result), .tag("v1.0.3"))
-            XCTAssertEqual(check.origin, .web)
-            XCTAssertEqual(check.request.asked, [latest, intelFile])
-            XCTAssertEqual(fallback.calls, 0)
-        }
-    }
-
-    func testIntelFileMissingFallsBackToTheApi() async {
-        let fallback = FakeReleaseSource(.success(.tag("v1.0.2")))
-        let check = await check(
-            [latest: .success((302, tagPage)), intelFile: .success((404, nil))],
-            fallback: fallback,
-            intel: true
-        )
-        XCTAssertEqual(lookup(check.result), .tag("v1.0.2"))
-        XCTAssertEqual(check.origin, .api)
-        XCTAssertEqual(fallback.calls, 1)
-    }
-
-    func testUnexpectedIntelFileReplyFallsBackToTheApi() async {
-        for reply: Result<(status: Int, location: String?), ReleaseLookupError> in [
-            .success((200, nil)), .success((403, nil)), .success((429, nil)), .success((500, nil)), .failure(.badResponse),
-        ] {
-            let fallback = FakeReleaseSource(.success(.noIntelRelease))
-            let check = await check(
-                [latest: .success((302, tagPage)), intelFile: reply],
-                fallback: fallback,
-                intel: true
-            )
-            XCTAssertEqual(lookup(check.result), .noIntelRelease)
-            XCTAssertEqual(check.origin, .api)
-            XCTAssertEqual(fallback.calls, 1)
-        }
-    }
-
-    func testIntelTagWithoutVFallsBackToTheApi() async {
-        for tag in ["1.0.3", "nightly"] {
-            let fallback = FakeReleaseSource(.success(.tag("v1.0.2")))
-            let check = await check(
-                [latest: .success((302, "https://github.com/Vladimir-Podgornyi/LidAwake/releases/tag/\(tag)"))],
-                fallback: fallback,
-                intel: true
-            )
-            XCTAssertEqual(check.origin, .api, tag)
-            XCTAssertEqual(check.request.asked, [latest], tag)
-            XCTAssertEqual(fallback.calls, 1, tag)
-        }
-    }
-
-    func testIntelFileConnectionFailureDoesNotFallBack() async {
-        let fallback = FakeReleaseSource(.success(.tag("v1.0.2")))
-        let check = await check(
-            [latest: .success((302, tagPage)), intelFile: .failure(.timeout)],
-            fallback: fallback,
-            intel: true
-        )
-        XCTAssertEqual(error(check.result), .timeout)
-        XCTAssertEqual(check.origin, .web)
-        XCTAssertEqual(fallback.calls, 0)
-    }
-
-    func testIntelWithoutReleasesAsksNothingMore() async {
-        let check = await check(
-            [latest: .success((302, "https://github.com/Vladimir-Podgornyi/LidAwake/releases"))],
-            intel: true
-        )
-        XCTAssertEqual(lookup(check.result), .noReleases)
-        XCTAssertEqual(check.origin, .web)
-        XCTAssertEqual(check.request.asked, [latest])
     }
 }
 
@@ -504,30 +296,14 @@ final class UpdateCheckReportTests: XCTestCase {
         )
     }
 
-    func testIntelLines() {
-        XCTAssertEqual(
-            UpdateCheckReport.line(result: .success(.tag("v1.0.3")), current: "1.0.2", intel: true).text,
-            "update=available latest=1.0.3 current=1.0.2 files=intel"
-        )
-        XCTAssertEqual(
-            UpdateCheckReport.line(result: .success(.noIntelRelease), current: "1.0.2", intel: true).text,
-            "update=none reason=no-intel-release current=1.0.2 files=intel"
-        )
-        XCTAssertEqual(
-            UpdateCheckReport.line(result: .failure(ReleaseLookupError.offline), current: "1.0.2", intel: true).text,
-            "update=error reason=offline current=1.0.2 files=intel"
-        )
-        XCTAssertEqual(UpdateCheckReport.line(result: .success(.noIntelRelease), current: "1.0.2").exitCode, 0)
-    }
-
     func testSourceLines() {
         XCTAssertEqual(
             UpdateCheckReport.line(result: .success(.tag("v1.0.1")), current: "1.0.2", origin: .web).text,
             "update=none latest=1.0.1 current=1.0.2 source=web"
         )
         XCTAssertEqual(
-            UpdateCheckReport.line(result: .success(.tag("v1.0.3")), current: "1.0.2", intel: true, origin: .api).text,
-            "update=available latest=1.0.3 current=1.0.2 files=intel source=api"
+            UpdateCheckReport.line(result: .success(.tag("v1.0.3")), current: "1.0.2", origin: .api).text,
+            "update=available latest=1.0.3 current=1.0.2 source=api"
         )
         XCTAssertEqual(
             UpdateCheckReport.line(result: .failure(ReleaseLookupError.status(403)), current: "1.0.2", origin: .api).text,

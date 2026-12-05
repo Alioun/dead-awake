@@ -83,33 +83,15 @@ public struct WhatsNewSelection: Equatable {
     }
 }
 
-/// What the What's new window shows below the news of this build.
-public struct WhatsNewSections: Equatable {
-    /// The features only LidAwake Pro has.
-    public let showsProFeatures: Bool
-    /// The discount on LidAwake Pro; nil when none runs.
-    public let discount: UpdateOffer?
-
-    /// `showsPro` is whether this build offers LidAwake Pro; `offer` is what
-    /// `UpdateChecker.offer` gives, so it is nil when the check is off or the offer is over.
-    public init(showsPro: Bool, offer: UpdateOffer?) {
-        showsProFeatures = showsPro
-        discount = showsPro ? offer : nil
-    }
-}
-
 /// The links at the bottom of How to use LidAwake. Fixed here, never taken from the settings or
 /// the network.
 public enum ProjectLink: Equatable, CaseIterable {
-    case website
     case sourceCode
 
-    public static let sourceCodePage = URL(string: "https://github.com/Vladimir-Podgornyi/LidAwake")!
+    public static let sourceCodePage = URL(string: "https://github.com/Alioun/dead-awake")!
 
-    /// `language` is the language the app's interface is shown in.
-    public func url(language: String?) -> URL {
+    public var url: URL {
         switch self {
-        case .website: return ProOfferLink.page(language: language)
         case .sourceCode: return Self.sourceCodePage
         }
     }
@@ -119,18 +101,8 @@ public enum ProjectLink: Equatable, CaseIterable {
 public enum PicturePalette {
     /// Behind every picture.
     public static let background = ThemedRGB(light: 0xE9ECF0, dark: 0x34373C)
-    /// The screens of the laptop and the TV.
+    /// The screen of the laptop.
     public static let screen = ThemedRGB(light: 0x2E3239, dark: 0x141518)
-    public static let tileBorder = ThemedRGB(light: 0xD3D7DD, dark: 0x3C4046)
-    /// The bars of downloads, exports and heat, whatever the accent.
-    public static let waitBar = ThemedRGB(light: 0xE8A33A, dark: 0xE8A33A)
     /// Secondary text; the system's secondary label falls below 4.5:1 on white.
     public static let secondaryText = ThemedRGB(light: 0x5F636B, dark: 0xA3A6AB)
-
-    /// Text on an accent-colored badge: dark or white, whichever stands out more.
-    public static func text(on accent: UInt32) -> UInt32 {
-        let dark: UInt32 = 0x17181B
-        let white: UInt32 = 0xFFFFFF
-        return Contrast.ratio(white, accent) >= Contrast.ratio(dark, accent) ? white : dark
-    }
 }

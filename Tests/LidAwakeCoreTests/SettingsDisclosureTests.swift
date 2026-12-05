@@ -151,37 +151,7 @@ final class WindowBlockTests: XCTestCase {
         }
     }
 
-    func testProOfferIsTheFirstBlockAboveTheSettingsWhenShown() {
-        for mode in Mode.allCases {
-            let timer: [WindowBlock] = SafetyLayout(mode: mode) == .timerOnly ? [.timer] : []
-            XCTAssertEqual(
-                WindowBlock.list(mode: mode, isExpanded: false, showsAppearance: true, showsProOffer: true),
-                [.proOffer] + timer + [.settingsToggle] + bottom,
-                "\(mode)"
-            )
-            for expanded in [false, true] {
-                for appearance in [false, true] {
-                    for general in [false, true] {
-                        let with = WindowBlock.list(
-                            mode: mode,
-                            isExpanded: expanded,
-                            showsAppearance: appearance,
-                            showsProOffer: true,
-                            isGeneralExpanded: general
-                        )
-                        XCTAssertEqual(with.first, .proOffer, "\(mode)")
-                        XCTAssertEqual(Array(with.prefix(timer.count + 2)), [.proOffer] + timer + [.settingsToggle], "\(mode)")
-                        XCTAssertLessThan(with.firstIndex(of: .proOffer)!, with.firstIndex(of: .settingsToggle)!, "\(mode)")
-                    }
-                }
-            }
-            let expanded = WindowBlock.list(mode: mode, isExpanded: true, showsAppearance: true, showsProOffer: true)
-            XCTAssertEqual(Array(expanded.suffix(6)), [.accent, .activityLog] + bottom, "\(mode)")
-            XCTAssertEqual(expanded.filter(\.isGeneralSettingRow).last, .activityLog, "\(mode)")
-        }
-    }
-
-    func testWithoutProOfferTheBlocksStayAsBefore() {
+    func testSettingsToggleStartsTheBlocksAndActivityLogEndsTheGeneralRows() {
         for mode in Mode.allCases {
             let timer: [WindowBlock] = SafetyLayout(mode: mode) == .timerOnly ? [.timer] : []
             XCTAssertEqual(
@@ -189,35 +159,20 @@ final class WindowBlockTests: XCTestCase {
                 timer + [.settingsToggle] + bottom,
                 "\(mode)"
             )
-            for expanded in [false, true] {
-                for appearance in [false, true] {
-                    let without = WindowBlock.list(mode: mode, isExpanded: expanded, showsAppearance: appearance)
-                    let with = WindowBlock.list(mode: mode, isExpanded: expanded, showsAppearance: appearance, showsProOffer: true)
-                    XCTAssertFalse(without.contains(.proOffer), "\(mode)")
-                    XCTAssertEqual(with.filter { $0 != .proOffer }, without, "\(mode)")
-                    XCTAssertEqual(
-                        without,
-                        WindowBlock.list(mode: mode, isExpanded: expanded, showsAppearance: appearance, showsProOffer: false),
-                        "\(mode)"
-                    )
-                }
-            }
+            let expanded = WindowBlock.list(mode: mode, isExpanded: true, showsAppearance: true)
+            XCTAssertEqual(Array(expanded.prefix(timer.count + 1)), timer + [.settingsToggle], "\(mode)")
+            XCTAssertEqual(Array(expanded.suffix(6)), [.accent, .activityLog] + bottom, "\(mode)")
+            XCTAssertEqual(expanded.filter(\.isGeneralSettingRow).last, .activityLog, "\(mode)")
         }
-    }
-
-    func testProOfferIsNotAGeneralSettingRow() {
-        XCTAssertFalse(WindowBlock.proOffer.isGeneralSettingRow)
     }
 
     func testWhatsNewHowToUseAndQuitEndTheWindowInEveryPosition() {
         for mode in Mode.allCases {
             for expanded in [false, true] {
                 for appearance in [false, true] {
-                    for proOffer in [false, true] {
-                        let blocks = WindowBlock.list(mode: mode, isExpanded: expanded, showsAppearance: appearance, showsProOffer: proOffer)
-                        XCTAssertEqual(Array(blocks.suffix(4)), bottom, "\(mode) \(expanded) \(proOffer)")
-                        XCTAssertEqual(blocks.filter(bottom.contains), bottom, "each once, \(mode) \(expanded) \(proOffer)")
-                    }
+                    let blocks = WindowBlock.list(mode: mode, isExpanded: expanded, showsAppearance: appearance)
+                    XCTAssertEqual(Array(blocks.suffix(4)), bottom, "\(mode) \(expanded)")
+                    XCTAssertEqual(blocks.filter(bottom.contains), bottom, "each once, \(mode) \(expanded)")
                 }
             }
         }
@@ -266,22 +221,14 @@ final class WindowBlockTests: XCTestCase {
 
     func testCollapsedGeneralKeepsItsHeaderAndHidesItsRows() {
         for mode in Mode.allCases {
-            for proOffer in [false, true] {
-                let expanded = WindowBlock.list(mode: mode, isExpanded: true, showsAppearance: true, showsProOffer: proOffer)
-                let collapsed = WindowBlock.list(
-                    mode: mode,
-                    isExpanded: true,
-                    showsAppearance: true,
-                    showsProOffer: proOffer,
-                    isGeneralExpanded: false
-                )
-                XCTAssertEqual(collapsed, expanded.filter { !$0.isGeneralSettingRow }, "\(mode)")
-                XCTAssertFalse(collapsed.contains(where: \.isGeneralSettingRow), "\(mode)")
-                XCTAssertTrue(collapsed.contains(.generalHeader), "\(mode)")
-                XCTAssertTrue(collapsed.contains(.sleepAndWake), "\(mode)")
-                XCTAssertTrue(collapsed.contains(SafetyLayout(mode: mode) == .all ? .safety : .dimmedSafety), "\(mode)")
-                XCTAssertEqual(Array(collapsed.suffix(4)), bottom, "\(mode)")
-            }
+            let expanded = WindowBlock.list(mode: mode, isExpanded: true, showsAppearance: true)
+            let collapsed = WindowBlock.list(mode: mode, isExpanded: true, showsAppearance: true, isGeneralExpanded: false)
+            XCTAssertEqual(collapsed, expanded.filter { !$0.isGeneralSettingRow }, "\(mode)")
+            XCTAssertFalse(collapsed.contains(where: \.isGeneralSettingRow), "\(mode)")
+            XCTAssertTrue(collapsed.contains(.generalHeader), "\(mode)")
+            XCTAssertTrue(collapsed.contains(.sleepAndWake), "\(mode)")
+            XCTAssertTrue(collapsed.contains(SafetyLayout(mode: mode) == .all ? .safety : .dimmedSafety), "\(mode)")
+            XCTAssertEqual(Array(collapsed.suffix(4)), bottom, "\(mode)")
         }
     }
 
@@ -298,31 +245,11 @@ final class WindowBlockTests: XCTestCase {
     func testBlocksAreUnique() {
         for mode in Mode.allCases {
             for expanded in [false, true] {
-                for proOffer in [false, true] {
-                    for general in [false, true] {
-                        let blocks = WindowBlock.list(
-                            mode: mode,
-                            isExpanded: expanded,
-                            showsAppearance: true,
-                            showsProOffer: proOffer,
-                            isGeneralExpanded: general
-                        )
-                        XCTAssertEqual(Set(blocks).count, blocks.count)
-                    }
+                for general in [false, true] {
+                    let blocks = WindowBlock.list(mode: mode, isExpanded: expanded, showsAppearance: true, isGeneralExpanded: general)
+                    XCTAssertEqual(Set(blocks).count, blocks.count)
                 }
             }
-        }
-    }
-}
-
-final class ProOfferLinkTests: XCTestCase {
-    func testGermanInterfaceOpensTheGermanPage() {
-        XCTAssertEqual(ProOfferLink.page(language: "de").absoluteString, "https://erstgebaut.de/lidawake/de/")
-    }
-
-    func testOtherLanguagesOpenTheMainPage() {
-        for language in ["en", "ru", "zh-Hans", "de-AT", "", nil] as [String?] {
-            XCTAssertEqual(ProOfferLink.page(language: language).absoluteString, "https://erstgebaut.de/lidawake/", "\(String(describing: language))")
         }
     }
 }

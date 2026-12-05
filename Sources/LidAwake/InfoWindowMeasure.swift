@@ -3,17 +3,9 @@ import LidAwakeCore
 import SwiftUI
 
 extension InfoWindowController {
-    static func whatsNew(
-        updates: UpdateChecker,
-        accent: AccentPreference,
-        choice: WhatsNewChoice,
-        showsPro: Bool = Edition.showsProOffer
-    ) -> InfoWindowController {
-        InfoWindowController(
-            title: String(localized: "What's new in \(Edition.name)"),
-            changes: updates.objectWillChange.map { _ in }.eraseToAnyPublisher()
-        ) { close in
-            WhatsNewScreen(updates: updates, accent: accent, choice: choice, showsPro: showsPro, close: close)
+    static func whatsNew(accent: AccentPreference, choice: WhatsNewChoice) -> InfoWindowController {
+        InfoWindowController(title: String(localized: "What's new in \(AppName.text)")) { close in
+            WhatsNewScreen(accent: accent, choice: choice, close: close)
         }
     }
 
@@ -26,8 +18,7 @@ extension InfoWindowController {
 
 /// `--measure-info-windows`: opens What's new and How to use LidAwake on screen as the menu
 /// opens them, once as tall as the screen allows and once on a short screen, so the middle
-/// scrolls, and prints where the title and the button are in each window, then quits. What's new
-/// is opened with the Pro block and without it, as LidAwake Pro and Intel Macs show it. The windows
+/// scrolls, and prints where the title and the button are in each window, then quits. The windows
 /// open in a SwiftUI app with its own run loop, as in the real app, so they become key.
 enum InfoWindowMeasure {
     static let flag = "--measure-info-windows"
@@ -41,33 +32,18 @@ enum InfoWindowMeasure {
         choice.recent()
         print("language: \(Bundle.main.preferredLocalizations.first ?? "?")")
         var failed = false
-        let pages: [(name: String, showsPro: Bool)] = [
-            ("whats-new", Edition.showsProOffer),
-            ("whats-new without Pro", false),
-            ("how-to-use", false),
-        ]
-        for (name, showsPro) in pages {
-            let isWhatsNew = name.hasPrefix("whats-new")
+        for name in ["whats-new", "how-to-use"] {
             for visibleHeight in [nil, shortScreen] {
-                // Never started, so it checks for nothing; a change is sent by hand, as when a
-                // check ends while the window is open.
-                let updates = UpdateChecker(source: UpdateBuild.source())
-                let controller: InfoWindowController = isWhatsNew
-                    ? .whatsNew(updates: updates, accent: accent, choice: choice, showsPro: showsPro)
+                let controller: InfoWindowController = name == "whats-new"
+                    ? .whatsNew(accent: accent, choice: choice)
                     : .help(accent: accent)
                 let screen = visibleHeight.map { "short screen \(Int($0))" } ?? "this screen"
-                let steps = ["opened", "after a change", "opened again"]
-                for step in steps where isWhatsNew || step != "after a change" {
-                    switch step {
-                    case "after a change":
-                        updates.objectWillChange.send()
-                    case "opened again":
+                for step in ["opened", "opened again"] {
+                    if step == "opened again" {
                         controller.close()
                         await settle(0.3)
-                        controller.show(visibleHeight: visibleHeight)
-                    default:
-                        controller.show(visibleHeight: visibleHeight)
                     }
+                    controller.show(visibleHeight: visibleHeight)
                     await settle(1.5)
                     if let line = report(controller) {
                         print("\(name), \(screen), \(step): \(line)")
