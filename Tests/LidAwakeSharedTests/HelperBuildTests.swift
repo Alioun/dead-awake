@@ -47,6 +47,65 @@ final class HelperBuildTests: XCTestCase {
         XCTAssertNil(identifier(Array(bytes.dropLast(4))))
     }
 
+    private func be(_ value: UInt32) -> [UInt8] {
+        withUnsafeBytes(of: value.bigEndian, Array.init)
+    }
+
+    private func be(_ value: UInt64) -> [UInt8] {
+        withUnsafeBytes(of: value.bigEndian, Array.init)
+    }
+
+    /// A universal file with an arm64 and an x86_64 slice, each with its own UUID.
+    private func universal(arm: UUID, intel: UUID, wide: Bool = false) -> [UInt8] {
+        let slices = [
+            (CPU_TYPE_ARM64, image(commands: [(UInt32(LC_UUID), withUnsafeBytes(of: arm.uuid, Array.init))])),
+            (CPU_TYPE_X86_64, image(commands: [(UInt32(LC_UUID), withUnsafeBytes(of: intel.uuid, Array.init))])),
+        ]
+        let entrySize = wide ? 32 : 20
+        var offset = 8 + slices.count * entrySize
+        var header = be(wide ? FAT_MAGIC_64 : FAT_MAGIC) + be(UInt32(slices.count))
+        var body: [UInt8] = []
+        for (type, slice) in slices {
+            let typeBytes = be(UInt32(bitPattern: type)) + be(UInt32(0))
+            if wide {
+                header += typeBytes + be(UInt64(offset)) + be(UInt64(slice.count)) + be(UInt32(0)) + be(UInt32(0))
+            } else {
+                header += typeBytes + be(UInt32(offset)) + be(UInt32(slice.count)) + be(UInt32(0))
+            }
+            body += slice
+            offset += slice.count
+        }
+        return header + body
+    }
+
+    private func identifierOfFile(_ bytes: [UInt8], cpuType: cpu_type_t) throws -> String? {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("HelperBuildTests-\(UUID().uuidString)")
+        try Data(bytes).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        return HelperBuild.identifier(ofFile: file, cpuType: cpuType)
+    }
+
+    func testUniversalFileGivesTheSliceOfTheAskedArchitecture() throws {
+        let arm = UUID()
+        let intel = UUID()
+        for wide in [false, true] {
+            let bytes = universal(arm: arm, intel: intel, wide: wide)
+            XCTAssertEqual(try identifierOfFile(bytes, cpuType: CPU_TYPE_ARM64), arm.uuidString, "wide: \(wide)")
+            XCTAssertEqual(try identifierOfFile(bytes, cpuType: CPU_TYPE_X86_64), intel.uuidString, "wide: \(wide)")
+            XCTAssertNil(try identifierOfFile(bytes, cpuType: CPU_TYPE_ARM), "wide: \(wide)")
+        }
+    }
+
+    func testUniversalFileWithASliceOutsideTheFileHasNoIdentifier() throws {
+        let bytes = universal(arm: UUID(), intel: UUID())
+        XCTAssertNil(try identifierOfFile(Array(bytes.dropLast(8)), cpuType: CPU_TYPE_X86_64))
+    }
+
+    func testThinFileIgnoresTheArchitecture() throws {
+        let bytes = image(commands: [(UInt32(LC_UUID), uuidPayload)])
+        XCTAssertEqual(try identifierOfFile(bytes, cpuType: CPU_TYPE_X86_64), uuid.uuidString)
+    }
+
     func testMissingFile() {
         XCTAssertNil(HelperBuild.identifier(ofFile: URL(fileURLWithPath: "/nonexistent/LidAwakeHelper")))
     }

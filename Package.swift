@@ -31,6 +31,12 @@ let package = Package(
             dependencies: ["LidAwakeHelperKit", "LidAwakeShared"],
             path: "Sources/LidAwakeHelper"
         ),
+        // The root tool, installed by the setup step and run through sudo.
+        .executableTarget(
+            name: "LidAwakePower",
+            dependencies: ["LidAwakeShared"],
+            path: "Sources/LidAwakePower"
+        ),
         .testTarget(
             name: "LidAwakeCoreTests",
             dependencies: ["LidAwakeCore"],

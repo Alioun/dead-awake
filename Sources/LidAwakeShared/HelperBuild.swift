@@ -16,12 +16,58 @@ public enum HelperBuild {
         return identifier(in: UnsafeRawBufferPointer(start: header, count: start.count + commandsSize))
     }
 
-    public static func identifier(ofFile url: URL) -> String? {
+    /// From a universal file, the identifier of the slice for `cpuType`, by default the one this
+    /// process runs as, since that is the slice launchd starts.
+    public static func identifier(ofFile url: URL, cpuType: cpu_type_t = currentCPUType) -> String? {
         guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
-        return data.withUnsafeBytes { identifier(in: $0) }
+        return data.withUnsafeBytes { bytes in
+            guard let slice = slice(of: bytes, cpuType: cpuType) else { return identifier(in: bytes) }
+            return identifier(in: UnsafeRawBufferPointer(rebasing: slice))
+        }
     }
 
-    /// A thin 64-bit Mach-O image or file; anything else has no identifier.
+    public static var currentCPUType: cpu_type_t {
+        #if arch(arm64)
+        return CPU_TYPE_ARM64
+        #else
+        return CPU_TYPE_X86_64
+        #endif
+    }
+
+    /// The bytes of the `cpuType` slice of a universal file; nil for any other file. The fat
+    /// headers are big-endian.
+    static func slice(of bytes: UnsafeRawBufferPointer, cpuType: cpu_type_t) -> Slice<UnsafeRawBufferPointer>? {
+        func word(_ offset: Int) -> UInt32? {
+            guard offset >= 0, offset + 4 <= bytes.count else { return nil }
+            return UInt32(bigEndian: bytes.loadUnaligned(fromByteOffset: offset, as: UInt32.self))
+        }
+        func doubleWord(_ offset: Int) -> UInt64? {
+            guard offset >= 0, offset + 8 <= bytes.count else { return nil }
+            return UInt64(bigEndian: bytes.loadUnaligned(fromByteOffset: offset, as: UInt64.self))
+        }
+        guard let magic = word(0), magic == FAT_MAGIC || magic == FAT_MAGIC_64, let count = word(4) else { return nil }
+        let is64 = magic == FAT_MAGIC_64
+        let entrySize = is64 ? 32 : 20
+        for index in 0..<Int(min(count, 64)) {
+            let entry = 8 + index * entrySize
+            guard let type = word(entry) else { return nil }
+            guard cpu_type_t(bitPattern: type) == cpuType else { continue }
+            let start: UInt64?
+            let size: UInt64?
+            if is64 {
+                start = doubleWord(entry + 8)
+                size = doubleWord(entry + 16)
+            } else {
+                start = word(entry + 8).map(UInt64.init)
+                size = word(entry + 12).map(UInt64.init)
+            }
+            guard let start, let size, start <= UInt64(bytes.count), size <= UInt64(bytes.count) - start else { return nil }
+            return bytes[Int(start)..<Int(start + size)]
+        }
+        return nil
+    }
+
+    /// A thin 64-bit Mach-O image; anything else has no identifier.
     static func identifier(in bytes: UnsafeRawBufferPointer) -> String? {
         guard let commandsSize = commandsSize(in: bytes) else { return nil }
         let headerSize = MemoryLayout<mach_header_64>.size

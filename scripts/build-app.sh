@@ -10,8 +10,11 @@ APP_PRODUCT="LidAwake"
 APP_EXECUTABLE="DeadAwake"
 HELPER_PRODUCT="LidAwakeHelper"
 HELPER_NAME="DeadAwakeHelper"
+POWER_PRODUCT="LidAwakePower"
+POWER_NAME="DeadAwakePower"
 APP_ID="io.github.alioun.dead-awake"
 HELPER_ID="$APP_ID.helper"
+POWER_ID="$APP_ID.power"
 
 # Apple silicon and Intel are built and shipped as separate apps, never as one
 # universal binary. Each architecture gets its own SwiftPM scratch directory,
@@ -33,6 +36,7 @@ case "$ARCH" in
         ;;
 esac
 HELPER="$APP/Contents/MacOS/$HELPER_NAME"
+POWER="$APP/Contents/MacOS/$POWER_NAME"
 
 # The Swift driver links via clang with --sysroot, from which clang does not
 # read the SDK version, so LC_BUILD_VERSION would record the deployment target
@@ -50,6 +54,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Library/LaunchDaemons"
 cp "$BIN_DIR/$APP_PRODUCT" "$APP/Contents/MacOS/$APP_EXECUTABLE"
 cp "$BIN_DIR/$HELPER_PRODUCT" "$HELPER"
+cp "$BIN_DIR/$POWER_PRODUCT" "$POWER"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp "Resources/$HELPER_ID.plist" "$APP/Contents/Library/LaunchDaemons/$HELPER_ID.plist"
 
@@ -91,6 +96,7 @@ fi
 
 if [[ -z "$IDENTITY" || "$IDENTITY" == "-" ]]; then
     codesign --force --sign - --identifier "$HELPER_ID" "$HELPER"
+    codesign --force --sign - --identifier "$POWER_ID" "$POWER"
     codesign --force --sign - "$APP"
     echo "" >&2
     echo "WARNING: ad-hoc signature. No Developer ID Application certificate for team $TEAM_ID was used." >&2
@@ -98,6 +104,7 @@ if [[ -z "$IDENTITY" || "$IDENTITY" == "-" ]]; then
     echo "" >&2
 else
     codesign --force --sign "$IDENTITY" --options runtime --timestamp --identifier "$HELPER_ID" "$HELPER"
+    codesign --force --sign "$IDENTITY" --options runtime --timestamp --identifier "$POWER_ID" "$POWER"
     codesign --force --sign "$IDENTITY" --options runtime --timestamp "$APP"
 
     # Read the requirements back from the binaries, so the check uses exactly
@@ -114,9 +121,10 @@ else
 fi
 
 codesign --verify --strict "$HELPER"
+codesign --verify --strict "$POWER"
 codesign --verify --strict "$APP"
 
-for BINARY in "$APP/Contents/MacOS/$APP_EXECUTABLE" "$HELPER"; do
+for BINARY in "$APP/Contents/MacOS/$APP_EXECUTABLE" "$HELPER" "$POWER"; do
     BINARY_ARCHS="$(lipo -archs "$BINARY")"
     if [[ "$BINARY_ARCHS" != "$ARCH" ]]; then
         echo "ERROR: $BINARY is built for '$BINARY_ARCHS', expected exactly '$ARCH'." >&2
