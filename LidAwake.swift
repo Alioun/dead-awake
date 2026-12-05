@@ -168,11 +168,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard lidClosed(), sleepDisabled(), !externalDisplayConnected() else { return }
         if !screenLocked() {
             let result = lockScreen?() ?? -1
-            log.notice("lid closed: lock returned \(result), locked=\(screenLocked())")
+            log.notice("lid closed: lock returned \(result)")
         }
         if builtInDisplayAwake() {
             run(pmset, ["displaysleepnow"])
-            log.notice("lid closed: display sleep, display awake=\(builtInDisplayAwake())")
+            log.notice("lid closed: display sleep")
         }
     }
 
