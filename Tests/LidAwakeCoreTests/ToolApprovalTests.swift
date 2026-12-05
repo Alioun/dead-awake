@@ -64,20 +64,23 @@ final class ToolApprovalScriptTests: XCTestCase {
     }
 
     func testTheRuleIsNamedByUserID() {
-        XCTAssertEqual(ToolApprovalScript.sudoersPath(forUserID: 501), "/etc/sudoers.d/dead-awake-501")
-        XCTAssertEqual(ToolApprovalScript.sudoersPath(forUserID: 502), "/etc/sudoers.d/dead-awake-502")
+        XCTAssertEqual(ToolApprovalScript.sudoersPath(forUserID: 501), "/etc/sudoers.d/dead_awake_uid_501")
+        XCTAssertEqual(ToolApprovalScript.sudoersPath(forUserID: 502), "/etc/sudoers.d/dead_awake_uid_502")
     }
 
     func testLegacyPathsReplaceDotsInTheUserName() {
         XCTAssertEqual(
-            ToolApprovalScript.legacySudoersPaths(forUser: "first.last", userID: 501),
+            ToolApprovalScript.legacySudoersPaths(forUser: "first.last"),
             ["/etc/sudoers.d/dead-awake-first_last", "/etc/sudoers.d/lid-awake-first_last"]
         )
     }
 
-    /// A 1.x user named `501` had the file that is now the rule of UID 501.
-    func testALegacyPathEqualToTheNewRuleIsLeftOut() {
-        XCTAssertEqual(ToolApprovalScript.legacySudoersPaths(forUser: "501", userID: 501), ["/etc/sudoers.d/lid-awake-501"])
+    /// 1.x named its files `dead-awake-<name>` and `lid-awake-<name>`, so no 1.x account,
+    /// even one named like a number, can own the file of a UID rule.
+    func testNoLegacyPathCanBeANewRule() {
+        for user in ["501", "uid_501", "uid-501", "_uid_501"] {
+            XCTAssertFalse(ToolApprovalScript.legacySudoersPaths(forUser: user).contains(ToolApprovalScript.sudoersPath(forUserID: 501)), user)
+        }
     }
 
     func testTheRuleAllowsOnlyTheInstalledTool() {
@@ -117,17 +120,23 @@ final class ToolApprovalScriptTests: XCTestCase {
             "/bin/chmod 0755 \"$p\"",
             "/bin/mv -f \"$p\" \(installed)",
             "/usr/sbin/visudo -cqf \"$t\"",
-            "/usr/bin/install -m 0440 -o root -g wheel \"$t\" /etc/sudoers.d/dead-awake-501",
-            "for f in /etc/sudoers.d/dead-awake-first_last /etc/sudoers.d/lid-awake-first_last; do"
-                + " if /usr/bin/sed -n 's/ .*//p' \"$f\" 2>/dev/null | /usr/bin/grep -qxF -- 'first.last';"
-                + " then /bin/rm -f \"$f\"; fi; done",
+            "/usr/bin/install -m 0440 -o root -g wheel \"$t\" /etc/sudoers.d/dead_awake_uid_501",
         ]
+        let cleanup = "for f in /etc/sudoers.d/dead-awake-first_last /etc/sudoers.d/lid-awake-first_last; do"
+            + " if /usr/bin/sed -n 's/ .*//p' \"$f\" 2>/dev/null | /usr/bin/grep -qxF -- 'first.last';"
+            + " then /bin/rm -f \"$f\" || s=1; fi; done"
+        let directory = "/Library/PrivilegedHelperTools"
         let lines: [String] = [
-            "/bin/mkdir -p /Library/PrivilegedHelperTools || exit 1",
+            "[ ! -L \(directory) ] || exit 1",
+            "/usr/bin/install -d -m 0755 -o root -g wheel \(directory) || exit 1",
+            "/bin/chmod -N \(directory) 2>/dev/null",
+            "[ ! -L \(directory) ] && [ \"$(/usr/bin/stat -f '%Su:%Sg:%Lp' \(directory))\" = root:wheel:755 ]"
+                + " && [ -z \"$(/bin/ls -lde \(directory) | /usr/bin/sed 1d)\" ] || exit 1",
             "t=$(/usr/bin/mktemp /Library/PrivilegedHelperTools/.dead-awake-rule.XXXXXX) || exit 1",
             "p=$(/usr/bin/mktemp /Library/PrivilegedHelperTools/.dead-awake-tool.XXXXXX) || { /bin/rm -f \"$t\"; exit 1; }",
             "printf '%s\\n' 'first.last ALL=(root) NOPASSWD: \(installed) *' > \"$t\"",
             chain.joined(separator: " && ") + "; s=$?",
+            "if [ $s -eq 0 ]; then \(cleanup); fi",
             "/bin/rm -f \"$t\" \"$p\"",
             "exit $s",
         ]
@@ -149,7 +158,7 @@ final class ToolApprovalScriptTests: XCTestCase {
         // Every step joins the next with &&, so a mismatch stops before the move and the rule.
         let chain = try XCTUnwrap(shell.components(separatedBy: "; ").first { $0.hasPrefix("/bin/cat ") })
         XCTAssertTrue(chain.contains("visudo -cqf") && chain.contains("install -m 0440"))
-        XCTAssertEqual(chain.components(separatedBy: " && ").count, 8)
+        XCTAssertEqual(chain.components(separatedBy: " && ").count, 7)
     }
 
     /// Runs the script in sh with its root paths moved into a temporary directory.
@@ -158,7 +167,8 @@ final class ToolApprovalScriptTests: XCTestCase {
         user: String = "alex",
         sudoers: [String: String] = [:],
         toolBytes: Data = Data("tool".utf8),
-        expectedHash: String? = nil
+        expectedHash: String? = nil,
+        prepare: (URL) throws -> Void = { _ in }
     ) throws -> (status: Int32, root: URL) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let sudoersDirectory = root.appendingPathComponent("sudoers")
@@ -167,6 +177,7 @@ final class ToolApprovalScriptTests: XCTestCase {
         for (name, text) in sudoers {
             try Data(text.utf8).write(to: sudoersDirectory.appendingPathComponent(name))
         }
+        try prepare(root)
         let bundled = root.appendingPathComponent("bundled")
         try toolBytes.write(to: bundled)
         let hash = expectedHash ?? ToolApprovalScript.sha256(of: toolBytes)
@@ -174,6 +185,9 @@ final class ToolApprovalScriptTests: XCTestCase {
             .replacingOccurrences(of: "/usr/sbin/chown root:wheel", with: "/usr/bin/true")
             .replacingOccurrences(of: "/usr/sbin/visudo -cqf", with: "/usr/bin/true")
             .replacingOccurrences(of: "-o root -g wheel ", with: "")
+            // The test runs as the user, so only the mode of the tool directory is checked.
+            .replacingOccurrences(of: "'%Su:%Sg:%Lp'", with: "'%Lp'")
+            .replacingOccurrences(of: "= root:wheel:755", with: "= 755")
             .replacingOccurrences(of: "/Library/PrivilegedHelperTools", with: root.appendingPathComponent("tools").path)
             .replacingOccurrences(of: "/etc/sudoers.d", with: root.appendingPathComponent("sudoers").path)
         let process = Process()
@@ -192,7 +206,7 @@ final class ToolApprovalScriptTests: XCTestCase {
         let (status, root) = try runOutsideRoot()
         XCTAssertEqual(status, 0)
         XCTAssertEqual(contents(of: root.appendingPathComponent("tools")), ["io.github.alioun.dead-awake.power"])
-        XCTAssertEqual(contents(of: root.appendingPathComponent("sudoers")), ["dead-awake-501"])
+        XCTAssertEqual(contents(of: root.appendingPathComponent("sudoers")), ["dead_awake_uid_501"])
     }
 
     func testASwappedToolInstallsNothing() throws {
@@ -211,7 +225,7 @@ final class ToolApprovalScriptTests: XCTestCase {
             "lid-awake-first_last": "first.last ALL=(root) NOPASSWD: /usr/bin/pmset sleepnow\n",
         ])
         XCTAssertEqual(status, 0)
-        XCTAssertEqual(contents(of: root.appendingPathComponent("sudoers")), ["dead-awake-501"])
+        XCTAssertEqual(contents(of: root.appendingPathComponent("sudoers")), ["dead_awake_uid_501"])
     }
 
     /// `first_last` and `first.last` share the legacy file names. Approving one keeps the other's rule.
@@ -224,14 +238,42 @@ final class ToolApprovalScriptTests: XCTestCase {
         XCTAssertEqual(status, 0)
         XCTAssertEqual(
             contents(of: root.appendingPathComponent("sudoers")),
-            ["dead-awake-501", "dead-awake-first_last", "lid-awake-first_last"]
+            ["dead-awake-first_last", "dead_awake_uid_501", "lid-awake-first_last"]
         )
+    }
+
+    /// A tool directory that is a symlink could lead to a directory the user can write.
+    func testASymlinkedToolDirectoryInstallsNothing() throws {
+        let (status, root) = try runOutsideRoot { root in
+            let elsewhere = root.appendingPathComponent("elsewhere")
+            try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+            try FileManager.default.createSymbolicLink(at: root.appendingPathComponent("tools"), withDestinationURL: elsewhere)
+        }
+        XCTAssertNotEqual(status, 0)
+        XCTAssertEqual(contents(of: root.appendingPathComponent("elsewhere")), [])
+        XCTAssertEqual(contents(of: root.appendingPathComponent("sudoers")), [])
+    }
+
+    /// A legacy rule that cannot be removed, here a file flagged immutable, fails the approval,
+    /// although the last file in the loop is absent.
+    func testAFailedLegacyRemovalFailsTheApproval() throws {
+        let locked = "dead-awake-first_last"
+        let (status, root) = try runOutsideRoot(
+            user: "first.last",
+            sudoers: [locked: "first.last ALL=(root) NOPASSWD: /usr/bin/pmset sleepnow\n"]
+        ) { root in
+            let file = root.appendingPathComponent("sudoers").appendingPathComponent(locked).path
+            XCTAssertEqual(chflags(file, UInt32(UF_IMMUTABLE)), 0)
+            self.addTeardownBlock { chflags(file, 0) }
+        }
+        XCTAssertNotEqual(status, 0)
+        XCTAssertTrue(contents(of: root.appendingPathComponent("sudoers")).contains(locked))
     }
 
     func testTheLegacyCleanupIsGuardedByTheUserName() throws {
         let shell = try XCTUnwrap(shell(user: "first.last"))
         XCTAssertFalse(shell.contains("/bin/rm -f /etc/sudoers.d/"))
-        XCTAssertTrue(shell.contains("| /usr/bin/grep -qxF -- 'first.last'; then /bin/rm -f \"$f\"; fi"))
+        XCTAssertTrue(shell.contains("| /usr/bin/grep -qxF -- 'first.last'; then /bin/rm -f \"$f\" || s=1; fi"))
     }
 
     func testTheStagedFilesAreRemovedOnEveryOutcome() throws {

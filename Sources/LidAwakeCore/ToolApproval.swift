@@ -46,25 +46,37 @@ public protocol ToolApproving {
 /// The shell script that the admin prompt runs as root.
 public enum ToolApprovalScript {
     /// Named by UID, which no other account shares and which never holds a dot that sudo would skip.
+    /// The `dead_awake_` prefix differs from the `dead-awake-` and `lid-awake-` of 1.x, so no 1.x
+    /// file, even one for an account named like a number, can have this name.
     public static func sudoersPath(forUserID userID: uid_t) -> String {
-        "/etc/sudoers.d/dead-awake-\(userID)"
+        "/etc/sudoers.d/dead_awake_uid_\(userID)"
     }
 
     /// The rules of Dead Awake 1.x, and of 1.0 and 1.1 under the name Lid Awake, which the new rule
     /// replaces. They wrote each dot in the user name as `_`, so `first.last` and `first_last`
-    /// share these files. A path equal to this user's new rule is left out.
-    public static func legacySudoersPaths(forUser user: String, userID: uid_t) -> [String] {
+    /// share these files.
+    public static func legacySudoersPaths(forUser user: String) -> [String] {
         let name = user.replacingOccurrences(of: ".", with: "_")
         return ["/etc/sudoers.d/dead-awake-" + name, "/etc/sudoers.d/lid-awake-" + name]
-            .filter { $0 != sudoersPath(forUserID: userID) }
     }
 
     /// Removes a legacy file only when one of its lines starts with exactly `user` and a space, so
-    /// the rule of another account that maps to the same file name stays.
-    static func legacyCleanup(user: String, userID: uid_t) -> String {
-        "for f in \(legacySudoersPaths(forUser: user, userID: userID).joined(separator: " ")); do"
+    /// the rule of another account that maps to the same file name stays. A failed removal sets `s`.
+    static func legacyCleanup(user: String) -> String {
+        "for f in \(legacySudoersPaths(forUser: user).joined(separator: " ")); do"
             + " if /usr/bin/sed -n 's/ .*//p' \"$f\" 2>/dev/null | /usr/bin/grep -qxF -- \(quote(user));"
-            + " then /bin/rm -f \"$f\"; fi; done"
+            + " then /bin/rm -f \"$f\" || s=1; fi; done"
+    }
+
+    /// Makes the tool directory root's own: no symlink, owned by root:wheel, mode 0755 and no ACL.
+    /// A directory the user could write would let them swap the staged tool or rule after the check.
+    static func secureDirectory(_ directory: String) -> String {
+        "[ ! -L \(directory) ] || exit 1; "
+            + "/usr/bin/install -d -m 0755 -o root -g wheel \(directory) || exit 1; "
+            + "/bin/chmod -N \(directory) 2>/dev/null; "
+            + "[ ! -L \(directory) ]"
+            + " && [ \"$(/usr/bin/stat -f '%Su:%Sg:%Lp' \(directory))\" = root:wheel:755 ]"
+            + " && [ -z \"$(/bin/ls -lde \(directory) | /usr/bin/sed 1d)\" ] || exit 1"
     }
 
     /// Letters, digits, `.`, `_` and `-` only, so the name is safe in the rule and in the shell.
@@ -92,7 +104,7 @@ public enum ToolApprovalScript {
         let installed = PrivilegedTool.installedPath
         let directory = (installed as NSString).deletingLastPathComponent
         return [
-            "/bin/mkdir -p \(directory) || exit 1",
+            secureDirectory(directory),
             "t=$(/usr/bin/mktemp \(directory)/.dead-awake-rule.XXXXXX) || exit 1",
             "p=$(/usr/bin/mktemp \(directory)/.dead-awake-tool.XXXXXX) || { /bin/rm -f \"$t\"; exit 1; }",
             "printf '%s\\n' \(quote(rule(forUser: user))) > \"$t\"",
@@ -102,8 +114,8 @@ public enum ToolApprovalScript {
                 + " && /bin/chmod 0755 \"$p\""
                 + " && /bin/mv -f \"$p\" \(installed)"
                 + " && /usr/sbin/visudo -cqf \"$t\""
-                + " && /usr/bin/install -m 0440 -o root -g wheel \"$t\" \(sudoersPath(forUserID: userID))"
-                + " && \(legacyCleanup(user: user, userID: userID)); s=$?",
+                + " && /usr/bin/install -m 0440 -o root -g wheel \"$t\" \(sudoersPath(forUserID: userID)); s=$?",
+            "if [ $s -eq 0 ]; then \(legacyCleanup(user: user)); fi",
             "/bin/rm -f \"$t\" \"$p\"",
             "exit $s",
         ].joined(separator: "; ")
