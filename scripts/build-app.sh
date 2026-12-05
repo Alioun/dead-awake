@@ -1,4 +1,5 @@
 #!/bin/bash
+# Builds build/Dead Awake.app as one universal app for Apple silicon and Intel, signed ad hoc.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -6,55 +7,45 @@ cd "$ROOT"
 
 # The Swift products keep LidAwake's names; the bundle carries Dead Awake's.
 APP_NAME="Dead Awake"
-APP_PRODUCT="LidAwake"
-APP_EXECUTABLE="DeadAwake"
-HELPER_PRODUCT="LidAwakeHelper"
-HELPER_NAME="DeadAwakeHelper"
-POWER_PRODUCT="LidAwakePower"
-POWER_NAME="DeadAwakePower"
 APP_ID="io.github.alioun.dead-awake"
-HELPER_ID="$APP_ID.helper"
-POWER_ID="$APP_ID.power"
-
-# Apple silicon and Intel are built and shipped as separate apps, never as one
-# universal binary. Each architecture gets its own SwiftPM scratch directory,
-# because the build system puts the products of every architecture in the
-# same folder.
-ARCH="${ARCH:-arm64}"
-case "$ARCH" in
-    arm64)
-        APP="build/$APP_NAME.app"
-        SCRATCH=".build"
-        ;;
-    x86_64)
-        APP="build/x86_64/$APP_NAME.app"
-        SCRATCH=".build/x86_64"
-        ;;
-    *)
-        echo "ERROR: unknown ARCH '$ARCH'. Use arm64 or x86_64." >&2
-        exit 1
-        ;;
-esac
-HELPER="$APP/Contents/MacOS/$HELPER_NAME"
-POWER="$APP/Contents/MacOS/$POWER_NAME"
+APP="build/$APP_NAME.app"
+MACOS="$APP/Contents/MacOS"
+# Swift product, file name in the bundle, signing identifier.
+BINARIES=(
+    "LidAwake DeadAwake $APP_ID"
+    "LidAwakeHelper DeadAwakeHelper $APP_ID.helper"
+    "LidAwakePower DeadAwakePower $APP_ID.power"
+)
+ARCHS=(arm64 x86_64)
 
 # The Swift driver links via clang with --sysroot, from which clang does not
 # read the SDK version, so LC_BUILD_VERSION would record the deployment target
 # as the SDK. Passing -isysroot to the linking clang records the real SDK.
 # The linker's -S drops the debug map, which records the absolute paths of the
 # source directories and object files.
+# Each architecture gets its own scratch directory, because SwiftPM puts the
+# products of every architecture in the same folder.
 SDK_PATH="$(xcrun --sdk macosx --show-sdk-path)"
-swift build -c release --arch "$ARCH" --scratch-path "$SCRATCH" \
-    -Xswiftc -Xclang-linker -Xswiftc -isysroot \
-    -Xswiftc -Xclang-linker -Xswiftc "$SDK_PATH" \
-    -Xlinker -S
-BIN_DIR="$(swift build -c release --arch "$ARCH" --scratch-path "$SCRATCH" --show-bin-path)"
+BIN_DIRS=()
+for ARCH in "${ARCHS[@]}"; do
+    SCRATCH=".build/$ARCH"
+    swift build -c release --arch "$ARCH" --scratch-path "$SCRATCH" \
+        -Xswiftc -Xclang-linker -Xswiftc -isysroot \
+        -Xswiftc -Xclang-linker -Xswiftc "$SDK_PATH" \
+        -Xlinker -S
+    BIN_DIRS+=("$(swift build -c release --arch "$ARCH" --scratch-path "$SCRATCH" --show-bin-path)")
+done
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
-cp "$BIN_DIR/$APP_PRODUCT" "$APP/Contents/MacOS/$APP_EXECUTABLE"
-cp "$BIN_DIR/$HELPER_PRODUCT" "$HELPER"
-cp "$BIN_DIR/$POWER_PRODUCT" "$POWER"
+mkdir -p "$MACOS"
+for ENTRY in "${BINARIES[@]}"; do
+    read -r PRODUCT FILE _ <<< "$ENTRY"
+    SLICES=()
+    for BIN_DIR in "${BIN_DIRS[@]}"; do
+        SLICES+=("$BIN_DIR/$PRODUCT")
+    done
+    lipo -create -output "$MACOS/$FILE" "${SLICES[@]}"
+done
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
 # actool can exit with 0 after an error, so the outputs are checked below.
@@ -81,35 +72,20 @@ for LPROJ in Resources/*.lproj; do
     cp -R "$LPROJ" "$APP/Contents/Resources/"
 done
 
-TEAM_ID="ZW984867UC"
-
-if [[ -n "${SIGN_IDENTITY:-}" ]]; then
-    IDENTITY="$SIGN_IDENTITY"
-else
-    IDENTITY="$(security find-identity -v -p codesigning \
-        | grep -F "Developer ID Application" \
-        | grep -F "($TEAM_ID)" \
-        | head -n 1 \
-        | awk '{print $2}' || true)"
-fi
-
-if [[ -z "$IDENTITY" || "$IDENTITY" == "-" ]]; then
-    codesign --force --sign - --identifier "$HELPER_ID" "$HELPER"
-    codesign --force --sign - --identifier "$POWER_ID" "$POWER"
-    codesign --force --sign - "$APP"
-    echo "" >&2
-    echo "WARNING: ad-hoc signature. No Developer ID Application certificate for team $TEAM_ID was used." >&2
-    echo "" >&2
-else
-    codesign --force --sign "$IDENTITY" --options runtime --timestamp --identifier "$HELPER_ID" "$HELPER"
-    codesign --force --sign "$IDENTITY" --options runtime --timestamp --identifier "$POWER_ID" "$POWER"
-    codesign --force --sign "$IDENTITY" --options runtime --timestamp "$APP"
-fi
+# Dead Awake has no Developer ID. The app and the helper check each other by
+# signing identifier only, so each executable gets its own identifier and the
+# bundle takes its identifier from Info.plist.
+for ENTRY in "${BINARIES[@]:1}"; do
+    read -r _ FILE IDENTIFIER <<< "$ENTRY"
+    codesign --force --sign - --identifier "$IDENTIFIER" "$MACOS/$FILE"
+done
+codesign --force --sign - "$APP"
 
 # Read the requirements back from the binaries, so the check uses exactly
 # what the app and the helper enforce at run time.
+HELPER="$MACOS/DeadAwakeHelper"
 APP_REQ="$(strings "$HELPER" | grep -m 1 -x -F "identifier \"$APP_ID\"" || true)"
-HELPER_REQ="$(strings "$APP/Contents/MacOS/$APP_EXECUTABLE" | grep -m 1 -x -F "identifier \"$HELPER_ID\"" || true)"
+HELPER_REQ="$(strings "$MACOS/DeadAwake" | grep -m 1 -x -F "identifier \"$APP_ID.helper\"" || true)"
 if [[ -z "$APP_REQ" || -z "$HELPER_REQ" ]]; then
     echo "ERROR: code signing requirements not found in the binaries." >&2
     exit 1
@@ -118,17 +94,18 @@ codesign --verify --strict -R="$HELPER_REQ" "$HELPER"
 codesign --verify --strict -R="$APP_REQ" "$APP"
 echo "Signatures satisfy the app and helper requirements"
 
-codesign --verify --strict "$HELPER"
-codesign --verify --strict "$POWER"
-codesign --verify --strict "$APP"
-
-for BINARY in "$APP/Contents/MacOS/$APP_EXECUTABLE" "$HELPER" "$POWER"; do
-    BINARY_ARCHS="$(lipo -archs "$BINARY")"
-    if [[ "$BINARY_ARCHS" != "$ARCH" ]]; then
-        echo "ERROR: $BINARY is built for '$BINARY_ARCHS', expected exactly '$ARCH'." >&2
-        exit 1
-    fi
+for ENTRY in "${BINARIES[@]}"; do
+    read -r _ FILE _ <<< "$ENTRY"
+    codesign --verify --strict "$MACOS/$FILE"
+    BINARY_ARCHS="$(lipo -archs "$MACOS/$FILE")"
+    for ARCH in "${ARCHS[@]}"; do
+        if [[ " $BINARY_ARCHS " != *" $ARCH "* ]]; then
+            echo "ERROR: $MACOS/$FILE has '$BINARY_ARCHS', which lacks $ARCH." >&2
+            exit 1
+        fi
+    done
+    echo "$FILE: $BINARY_ARCHS"
 done
-echo "Architecture: $ARCH"
+codesign --verify --strict --deep "$APP"
 
 echo "Built $APP"
