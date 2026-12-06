@@ -1,8 +1,7 @@
-import Combine
 import Foundation
 import LidAwakeShared
 
-/// What happened, without any text: the log window words it in the language of the interface.
+/// What happened, without any text: the run report words it in the language of the interface.
 public enum ActivityEvent: Equatable {
     case modeOn(MainSwitch)
     /// Turned on after the Mac woke on schedule.
@@ -84,102 +83,8 @@ extension ActivityLogging {
     }
 }
 
-/// Keeps the newest events in a file on this Mac, ordered by when they happened.
-@MainActor
-public final class ActivityLog: ActivityLogging, ObservableObject {
-    public static let capacity = 200
-
-    public nonisolated static var defaultFileURL: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("io.github.alioun.dead-awake", isDirectory: true)
-            .appendingPathComponent("activity-log.json")
-    }
-
-    public let fileURL: URL
-    private let now: () -> Date
-    private var loaded: [ActivityEntry]?
-
-    public init(fileURL: URL = ActivityLog.defaultFileURL, now: @escaping () -> Date = Date.init) {
-        self.fileURL = fileURL
-        self.now = now
-    }
-
-    /// Oldest first.
-    public var entries: [ActivityEntry] {
-        if let loaded {
-            return loaded
-        }
-        let read = Self.read(from: fileURL)
-        loaded = read
-        return read
-    }
-
-    public func record(_ event: ActivityEvent, at time: Date?) {
-        let entry = ActivityEntry(time: time ?? now(), event: event)
-        var list = entries
-        // A reason the helper still reports after an earlier report could not clear it.
-        guard !list.contains(entry) else { return }
-        // Events reported late, such as a stop found after the Mac woke, go where they happened.
-        let index = list.lastIndex { $0.time <= entry.time }.map { $0 + 1 } ?? 0
-        list.insert(entry, at: index)
-        if list.count > Self.capacity {
-            list.removeFirst(list.count - Self.capacity)
-        }
-        objectWillChange.send()
-        loaded = list
-        save(list)
-    }
-
-    public func clear() {
-        objectWillChange.send()
-        loaded = []
-        save([])
-    }
-
-    /// An unreadable file counts as an empty log.
-    public nonisolated static func read(from url: URL) -> [ActivityEntry] {
-        guard let data = try? Data(contentsOf: url),
-              let file = try? JSONDecoder().decode(ActivityLogFile.self, from: data),
-              file.version == ActivityLogFile.currentVersion
-        else {
-            return []
-        }
-        return file.entries.compactMap(\.entry).sorted { $0.time < $1.time }
-    }
-
-    // The log only informs, so a failed write is dropped rather than shown.
-    private func save(_ list: [ActivityEntry]) {
-        let file = ActivityLogFile(version: ActivityLogFile.currentVersion, entries: list.map(StoredEntry.init))
-        guard let data = try? JSONEncoder().encode(file) else { return }
-        try? Self.write(data, to: fileURL)
-    }
-
-    /// Writes a private temporary file next to the log and renames it over the log, so a reader
-    /// sees either the old or the new file, never a part of one.
-    private static func write(_ data: Data, to url: URL) throws {
-        let manager = FileManager.default
-        let folder = url.deletingLastPathComponent()
-        try manager.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        let temporary = folder.appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString)")
-        guard manager.createFile(atPath: temporary.path, contents: data, attributes: [.posixPermissions: 0o600]) else {
-            throw CocoaError(.fileWriteUnknown)
-        }
-        guard rename(temporary.path, url.path) == 0 else {
-            try? manager.removeItem(at: temporary)
-            throw CocoaError(.fileWriteUnknown)
-        }
-    }
-}
-
-/// The file format. `version` changes only when old readers could not make sense of the file;
-/// new kinds of events keep it, because readers skip kinds they do not know.
-struct ActivityLogFile: Codable {
-    static let currentVersion = 1
-
-    let version: Int
-    let entries: [StoredEntry]
-}
-
+/// One event as stored in a run. A run keeps a list of these, and readers skip kinds they do not
+/// know, so a newer version can add kinds without making older runs unreadable.
 struct StoredEntry: Codable {
     /// Nil for an entry of a kind this version does not know.
     let entry: ActivityEntry?
@@ -328,8 +233,8 @@ struct StoredEntry: Codable {
     }
 }
 
-/// The words used for events in the file and by `--print-log`.
-public enum ActivityToken {
+/// The words used for events in the runs file.
+enum ActivityToken {
     static let modeOn = "mode-on"
     static let modeOff = "mode-off"
     static let modeSkipped = "mode-skipped"
@@ -388,10 +293,6 @@ public enum ActivityToken {
         }
     }
 
-    /// Run with Lid Closed, written by versions before the main switch, kept the Mac awake as On does.
-    static let legacyLidClosed = "lid-closed"
-    static let legacyKeepScreenOn = "keep-screen-on"
-
     static func reason(_ reason: ModeOffReason) -> String {
         switch reason {
         case .user: return user
@@ -419,76 +320,15 @@ public enum ActivityToken {
     static func stopReason(_ token: String) -> StopReason? {
         stopReasons.first { $0.1 == token }?.0
     }
-
-    /// One line for `--print-log`: the time with its offset from UTC, then the event as words.
-    public static func line(for entry: ActivityEntry, timeZone: TimeZone = .current) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.timeZone = timeZone
-        var parts = [formatter.string(from: entry.time), kind(of: entry.event)]
-        switch entry.event {
-        case .modeOn(let mode):
-            parts.append("mode=\(self.mode(mode))")
-        case .modeOnBySchedule(let mode):
-            parts.append("mode=\(self.mode(mode))")
-            parts.append("by=\(schedule)")
-        case .modeSkipped(let mode, let reason):
-            parts.append("mode=\(self.mode(mode))")
-            parts.append("reason=\(self.reason(reason))")
-            if case .error(let message) = reason {
-                parts.append("message=\(quoted(message))")
-            }
-        case .scheduledWake:
-            parts.append("by=\(schedule)")
-        case .modeOff(let mode, let reason):
-            parts.append("mode=\(self.mode(mode))")
-            parts.append("reason=\(self.reason(reason))")
-            switch reason {
-            case .user, .previousSession, .sleepNow:
-                break
-            case .error(let message):
-                parts.append("message=\(quoted(message))")
-            case .workDone(let minutes):
-                parts.append("minutes=\(minutes)")
-            case .batteryHot(let celsius):
-                parts.append("celsius=\(celsius)")
-            case .stopped(_, let battery, let idle, let timer):
-                if let battery { parts.append("battery=\(battery)") }
-                if let idle { parts.append("idle=\(idle)") }
-                if let timer { parts.append("timer=\(timer)") }
-            }
-        case .keptAwakeByApp(let name), .keptAwakeByWatchedApp(let name):
-            parts.append("name=\(quoted(name))")
-        case .keptAwakeByLoad(let busiest):
-            if let busiest { parts.append("busiest=\(quoted(busiest))") }
-        case .idleStarted(let minutes):
-            parts.append("minutes=\(minutes)")
-        case .paused, .resumed, .sleep, .wake, .keptAwakeByInput:
-            break
-        }
-        return parts.joined(separator: " ")
-    }
-
-    private static func quoted(_ text: String) -> String {
-        let escaped = text
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
-            .replacingOccurrences(of: "\n", with: "\\n")
-        return "\"\(escaped)\""
-    }
 }
 
 private extension String {
-    /// Both modes of earlier versions held the Mac awake whatever ran, as On does, so their entries
-    /// read as On and stay in the log when it is written again.
     var modeFromToken: MainSwitch? {
-        if self == ActivityToken.legacyLidClosed || self == ActivityToken.legacyKeepScreenOn {
-            return .on
-        }
         return MainSwitch.allCases.first { $0 != .off && ActivityToken.mode($0) == self }
     }
 }
 
-/// Records nothing, so a controller made for the window snapshots leaves the log file alone.
+/// Records nothing, so a controller made for the window snapshots leaves the runs file alone.
 @MainActor
 public final class NoActivityLog: ActivityLogging {
     public nonisolated init() {}

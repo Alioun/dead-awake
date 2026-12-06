@@ -10,8 +10,8 @@ import UniformTypeIdentifiers
 /// battery, also with the timer on, without touching the helper, the login item, the display,
 /// the network or the saved settings. It also draws each pane of the Settings window, title bar
 /// and toolbar included, the Agents pane with made-up apps, the Protections and General panes on a
-/// Mac without a battery and with Wake at on battery, the activity log window from made-up
-/// entries, with the log file left alone, What's new with and without made-up missed versions,
+/// Mac without a battery and with Wake at on battery, the run report window from made-up runs,
+/// with the runs file left alone, What's new with and without made-up missed versions,
 /// and How to use Dead Awake, the last two in their own window.
 enum WindowSnapshot {
     static let flag = "--render-window"
@@ -43,7 +43,7 @@ enum WindowSnapshot {
                 try render(shot).write(to: file)
                 print(file.path)
             }
-            for shot in LogShot.all {
+            for shot in ReportShot.all {
                 let file = folder.appendingPathComponent(shot.fileName)
                 try render(shot).write(to: file)
                 print(file.path)
@@ -188,7 +188,7 @@ enum WindowSnapshot {
                 source: FixedAutoLogout(delay: shot.showsAutoLogout ? 3600 : nil),
                 defaults: defaults
             ),
-            openActivityLog: {},
+            openRunReport: {},
             openSettings: {},
             openWhatsNew: {},
             openHowToUse: {},
@@ -249,7 +249,7 @@ enum WindowSnapshot {
             helperSetup: HelperSetup(helper: inert, selectMode: { _ in }),
             updates: UpdateChecker(defaults: defaults, source: ReleaseOnlyUpdateSource(inert)),
             autoLogout: AutoLogoutMonitor(source: FixedAutoLogout(delay: nil), defaults: defaults),
-            openActivityLog: {},
+            openRunReport: {},
             openSettings: {},
             openWhatsNew: {},
             openHowToUse: {},
@@ -265,30 +265,33 @@ enum WindowSnapshot {
     }
 
     @MainActor
-    private static func render(_ shot: LogShot) throws -> Data {
-        let content = ActivityLogContent(
-            entries: shot.isEmpty ? [] : LogShot.entries,
-            now: LogShot.now,
-            accent: Palette.accent,
-            clear: {}
+    private static func render(_ shot: ReportShot) throws -> Data {
+        let content = RunReportContent(
+            current: nil,
+            runs: shot.runs,
+            now: ReportShot.now,
+            showsLog: shot.showsLog
         )
         let host = NSHostingView(rootView: content)
         host.sizingOptions = []
         let window = SnapshotWindow(
-            contentRect: NSRect(x: -10_000, y: -10_000, width: ActivityLogWindowController.width, height: shot.height),
-            styleMask: .borderless,
+            contentRect: NSRect(x: -10_000, y: -10_000, width: RunReportWindowController.width, height: shot.height),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
+        RunReportWindowController.style(window)
         window.isReleasedWhenClosed = false
         window.appearance = shot.appearance
         window.contentView = host
         window.setFrameOrigin(NSPoint(x: -10_000, y: -10_000))
         window.makeKeyAndOrderFront(nil)
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
-        host.layoutSubtreeIfNeeded()
         defer { window.close() }
-        return try png(of: host, appearance: shot.appearance)
+        // The frame view, so the window buttons on the sidebar are in the picture.
+        guard let frame = host.superview else { throw CocoaError(.fileWriteUnknown) }
+        frame.layoutSubtreeIfNeeded()
+        return try png(of: frame, appearance: shot.appearance)
     }
 
     /// A pane of the Settings window, title bar and toolbar included.
@@ -418,52 +421,119 @@ enum WindowSnapshot {
     }
 }
 
-/// The log window with entries of every kind over three days, or with none. The shots are drawn
-/// in the window's content only, without the title bar.
-private struct LogShot {
+/// The run report with three made-up runs, the first as in the mock, or with none. A shot with
+/// the raw log open is taller, so the whole log is in it.
+private struct ReportShot {
     let isDark: Bool
-    let isEmpty: Bool
+    var isEmpty = false
+    var showsLog = false
+    /// Thursday's run first, with a pause on battery the Mac slept through.
+    var showsNap = false
 
     static let all = [
-        LogShot(isDark: false, isEmpty: false),
-        LogShot(isDark: true, isEmpty: false),
-        LogShot(isDark: false, isEmpty: true),
+        ReportShot(isDark: true),
+        ReportShot(isDark: false),
+        ReportShot(isDark: true, showsLog: true),
+        ReportShot(isDark: false, isEmpty: true),
+        ReportShot(isDark: true, showsNap: true),
     ]
 
     var fileName: String {
-        "log-\(isEmpty ? "empty-" : "")\(isDark ? "dark" : "light").png"
+        "run-report-\(isEmpty ? "empty-" : "")\(showsLog ? "log-" : "")\(showsNap ? "nap-" : "")\(isDark ? "dark" : "light").png"
     }
 
-    /// Taller than the window opens, so every entry is in the picture; the empty log keeps the
-    /// opening height.
+    var runs: [RunRecord] {
+        if isEmpty { return [] }
+        return showsNap ? [Self.thursday, Self.wednesday] : Self.runs
+    }
+
     var height: CGFloat {
-        isEmpty ? ActivityLogWindowController.initialHeight : 780
+        showsLog ? 900 : RunReportWindowController.height
     }
 
     var appearance: NSAppearance {
         NSAppearance(named: isDark ? .darkAqua : .aqua)!
     }
 
-    static let now = time(day: 12, hour: 15, minute: 40)
+    static let now = time(day: 17, hour: 9, minute: 40)
 
-    static let entries: [ActivityEntry] = [
-        ActivityEntry(time: time(day: 10, hour: 9, minute: 12), event: .modeOn(.on)),
-        ActivityEntry(
-            time: time(day: 10, hour: 10, minute: 12),
-            event: .modeOff(.on, .stopped(.timer, timerSeconds: 3600))
-        ),
-        ActivityEntry(time: time(day: 10, hour: 21, minute: 30), event: .modeOn(.automatic)),
-        ActivityEntry(time: time(day: 10, hour: 22, minute: 5), event: .paused),
-        ActivityEntry(time: time(day: 10, hour: 22, minute: 20), event: .resumed),
-        ActivityEntry(
-            time: time(day: 11, hour: 10, minute: 23),
-            event: .modeOff(.automatic, .workDone(minutes: 5))
-        ),
-        ActivityEntry(time: time(day: 11, hour: 10, minute: 24), event: .sleep),
-        ActivityEntry(time: time(day: 12, hour: 7, minute: 58), event: .wake),
-        ActivityEntry(time: time(day: 12, hour: 8, minute: 5), event: .modeOn(.automatic)),
-        ActivityEntry(time: time(day: 12, hour: 9, minute: 40), event: .modeOff(.automatic, .batteryHot(celsius: 46))),
-    ]
+    static let runs: [RunRecord] = [lastNight, thursday, wednesday]
+
+    /// Three sessions, a closed lid on battery and sleep once the work was done.
+    private static let lastNight: RunRecord = {
+        let start = time(day: 16, hour: 22, minute: 2)
+        let end = time(day: 16, hour: 23, minute: 46)
+        let samples = stride(from: 0, through: 104, by: 8).map { minute -> RunRecord.Sample in
+            let at = start.addingTimeInterval(TimeInterval(minute * 60))
+            let celsius = 33 + 8 * sin(Double(minute) / 104 * .pi * 0.85)
+            return RunRecord.Sample(time: at, batteryPercent: 95 - minute * 31 / 104, celsius: celsius, onBattery: minute >= 13)
+        }
+        return RunRecord(
+            mode: .automatic,
+            startedAt: start,
+            endedAt: end,
+            stop: RunStop(mode: .automatic, reason: .workDone(minutes: 5), time: end),
+            lid: [RunRecord.LidChange(time: time(day: 16, hour: 22, minute: 15), closed: true)],
+            lanes: [
+                RunRecord.Lane(id: "codex", kind: .agent, name: "Codex", project: "infra", segments: [
+                    RunRecord.Segment(state: .working, start: time(day: 16, hour: 22, minute: 6), end: time(day: 16, hour: 23, minute: 0)),
+                    RunRecord.Segment(state: .waiting, start: time(day: 16, hour: 23, minute: 0), end: time(day: 16, hour: 23, minute: 8)),
+                    RunRecord.Segment(state: .working, start: time(day: 16, hour: 23, minute: 8), end: time(day: 16, hour: 23, minute: 29)),
+                ]),
+                RunRecord.Lane(id: "claude", kind: .agent, name: "Claude Code", project: "dead-awake", segments: [
+                    RunRecord.Segment(state: .working, start: time(day: 16, hour: 22, minute: 26), end: time(day: 16, hour: 23, minute: 39)),
+                ]),
+                RunRecord.Lane(id: "build", kind: .build, name: "Build · swift-frontend", project: nil, segments: [
+                    RunRecord.Segment(state: .working, start: time(day: 16, hour: 22, minute: 52), end: time(day: 16, hour: 23, minute: 6)),
+                ]),
+            ],
+            samples: samples,
+            peak: RunRecord.Peak(time: time(day: 16, hour: 23, minute: 20), celsius: 41.2),
+            events: [
+                ActivityEntry(time: start, event: .modeOn(.automatic)),
+                ActivityEntry(time: time(day: 16, hour: 23, minute: 41), event: .idleStarted(minutes: 5)),
+                ActivityEntry(time: end, event: .modeOff(.automatic, .workDone(minutes: 5))),
+            ]
+        )
+    }()
+
+    private static let thursday = RunRecord(
+        mode: .automatic,
+        startedAt: time(day: 15, hour: 14, minute: 10),
+        endedAt: time(day: 15, hour: 17, minute: 55),
+        stop: RunStop(mode: .automatic, reason: .workDone(minutes: 5), time: time(day: 15, hour: 17, minute: 55)),
+        lid: [RunRecord.LidChange(time: time(day: 15, hour: 14, minute: 12), closed: true)],
+        lanes: [
+            RunRecord.Lane(id: "claude", kind: .agent, name: "Claude Code", project: "atlas", segments: [
+                RunRecord.Segment(state: .working, start: time(day: 15, hour: 14, minute: 10), end: time(day: 15, hour: 15, minute: 0)),
+                RunRecord.Segment(state: .working, start: time(day: 15, hour: 15, minute: 40), end: time(day: 15, hour: 17, minute: 50)),
+            ]),
+        ],
+        samples: [
+            RunRecord.Sample(time: time(day: 15, hour: 14, minute: 10), batteryPercent: 88, celsius: 34, onBattery: false),
+            RunRecord.Sample(time: time(day: 15, hour: 15, minute: 0), batteryPercent: 86, celsius: 36, onBattery: true),
+            RunRecord.Sample(time: time(day: 15, hour: 15, minute: 40), batteryPercent: 86, celsius: 33, onBattery: false),
+            RunRecord.Sample(time: time(day: 15, hour: 17, minute: 55), batteryPercent: 100, celsius: 37, onBattery: false),
+        ],
+        peak: RunRecord.Peak(time: time(day: 15, hour: 17, minute: 55), celsius: 37),
+        // The charger came out for 40 minutes: the session paused and the Mac slept.
+        events: [
+            ActivityEntry(time: time(day: 15, hour: 14, minute: 10), event: .modeOn(.automatic)),
+            ActivityEntry(time: time(day: 15, hour: 15, minute: 0), event: .paused),
+            ActivityEntry(time: time(day: 15, hour: 15, minute: 0), event: .sleep),
+            ActivityEntry(time: time(day: 15, hour: 15, minute: 40), event: .wake),
+            ActivityEntry(time: time(day: 15, hour: 15, minute: 40), event: .resumed),
+            ActivityEntry(time: time(day: 15, hour: 17, minute: 55), event: .modeOff(.automatic, .workDone(minutes: 5))),
+        ]
+    )
+
+    private static let wednesday = RunRecord(
+        mode: .on,
+        startedAt: time(day: 14, hour: 20, minute: 30),
+        endedAt: time(day: 14, hour: 23, minute: 5),
+        stop: RunStop(mode: .on, reason: .stopped(.battery, batteryPercent: 20), time: time(day: 14, hour: 23, minute: 5)),
+        lid: [RunRecord.LidChange(time: time(day: 14, hour: 20, minute: 31), closed: true)]
+    )
 
     /// October 2026 in the time zone of this Mac, so the times read the same everywhere.
     private static func time(day: Int, hour: Int, minute: Int) -> Date {

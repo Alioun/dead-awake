@@ -76,7 +76,10 @@ final class LocalizationTests: XCTestCase {
             let strings = try table(language)
             for (key, entry) in plurals {
                 XCTAssertNotNil(strings[key], "\(language): \(key) has no fallback in the strings table")
-                let rule = try XCTUnwrap(entry["updates"] as? [String: String], "\(language): \(key)")
+                let format = try XCTUnwrap(entry["NSStringLocalizedFormatKey"] as? String, "\(language): \(key)")
+                let variable = String(format.dropFirst(3).dropLast())
+                XCTAssertTrue(format.hasPrefix("%#@") && format.hasSuffix("@"), "\(language): \(key)")
+                let rule = try XCTUnwrap(entry[variable] as? [String: String], "\(language): \(key)")
                 XCTAssertNotNil(rule["other"], "\(language): \(key)")
                 for (category, value) in rule where !category.hasPrefix("NSString") {
                     XCTAssertEqual(try placeholders(value), try placeholders(key), "\(language): \(key) \(category)")
@@ -105,6 +108,45 @@ final class LocalizationTests: XCTestCase {
                 XCTAssertEqual(try plural(key, language, count), text, "\(language): \(count)")
             }
         }
+    }
+
+    func testSessionCount() throws {
+        let key = "%lld sessions"
+        let expected: [String: [Int: String]] = [
+            "en": [1: "1 session", 3: "3 sessions"],
+            "de": [1: "1 Sitzung", 3: "3 Sitzungen"],
+            "ru": [1: "1 сеанс", 3: "3 сеанса", 5: "5 сеансов", 21: "21 сеанс"],
+            "zh-Hans": [1: "1 个会话", 3: "3 个会话"],
+            "ja": [3: "3セッション"],
+            "fr": [1: "1 session", 3: "3 sessions"],
+            "es": [1: "1 sesión", 3: "3 sesiones"],
+            "pt-BR": [1: "1 sessão", 3: "3 sessões"],
+            "ko": [3: "세션 3개"],
+            "it": [1: "1 sessione", 3: "3 sessioni"],
+        ]
+        XCTAssertEqual(Set(expected.keys), Set(Self.languages))
+        for (language, forms) in expected {
+            for (count, text) in forms {
+                XCTAssertEqual(try plural(key, language, count), text, "\(language): \(count)")
+            }
+        }
+    }
+
+    func testRunReportStrings() throws {
+        let expected: [String: [String: String]] = [
+            "Run Report": ["de": "Laufbericht", "ru": "Отчёт о запусках", "zh-Hans": "运行报告"],
+            "Work done": ["de": "Arbeit erledigt", "ru": "Работа завершена", "zh-Hans": "工作完成"],
+            "Battery used": ["de": "Akku verbraucht", "ru": "Расход батареи", "zh-Hans": "电量消耗"],
+            "Stopped: battery at %@": ["de": "Gestoppt: Akku bei %@", "ru": "Остановлено: батарея %@", "zh-Hans": "已停止：电池 %@"],
+            "after Sleep now": ["de": "nach „Jetzt schlafen“", "ru": "по команде «Спать сейчас»", "zh-Hans": "立即睡眠"],
+        ]
+        for (key, values) in expected {
+            for (language, value) in values {
+                XCTAssertEqual(try table(language)[key], value, "\(language): \(key)")
+            }
+        }
+        // French puts a no-break space before a colon.
+        XCTAssertEqual(try table("fr")["Stopped: timer cap"], "Arrêté\u{00A0}: limite du minuteur")
     }
 
     func testFormattedValuesUseANoBreakSpaceBeforePercentAndUnits() throws {
@@ -297,19 +339,10 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
-    func testActivityLogStrings() throws {
+    func testEventStrings() throws {
         let expected: [String: [String: String]] = [
-            "Activity log": ["de": "Aktivitätsprotokoll", "ru": "Журнал событий", "zh-Hans": "活动日志"],
-            "Activity Log": ["de": "Aktivitätsprotokoll", "ru": "Журнал событий", "zh-Hans": "活动日志"],
             "Today": ["de": "Heute", "ru": "Сегодня", "zh-Hans": "今天"],
             "Yesterday": ["de": "Gestern", "ru": "Вчера", "zh-Hans": "昨天"],
-            "Last 200 events · kept only on this Mac": [
-                "de": "Die letzten 200 Ereignisse · nur auf diesem Mac",
-                "ru": "Последние 200 событий · только на этом Mac",
-                "zh-Hans": "最近 200 条记录 · 仅保存在这台 Mac 上",
-            ],
-            "Clear": ["de": "Löschen", "ru": "Очистить", "zh-Hans": "清除"],
-            "No events yet": ["de": "Noch keine Ereignisse", "ru": "Событий пока нет", "zh-Hans": "暂无记录"],
             "Kept awake for running work": [
                 "de": "Für laufende Arbeit wach gehalten",
                 "ru": "Не даёт уснуть: идёт работа",
@@ -360,7 +393,7 @@ final class LocalizationTests: XCTestCase {
                 "zh-Hans": "Dead Awake 已重新启动。",
             ],
         ]
-        XCTAssertEqual(expected.count, 24)
+        XCTAssertEqual(expected.count, 19)
         let english = try table("en")
         for (key, translations) in expected {
             XCTAssertEqual(english[key], key)
@@ -510,7 +543,7 @@ final class LocalizationTests: XCTestCase {
             ],
             "Settings…": ["設定…", "Réglages…", "Ajustes…", "Ajustes…", "설정…", "Impostazioni…"],
             "Agents": ["エージェント", "Agents", "Agentes", "Agentes", "에이전트", "Agenti"],
-            "Activity log": ["アクティビティログ", "Journal d’activité", "Registro de actividad", "Registro de atividades", "활동 기록", "Registro attività"],
+            "Run report…": ["実行レポート…", "Rapport d’exécution…", "Informe de ejecuciones…", "Relatório de execuções…", "실행 보고서…", "Rapporto esecuzioni…"],
             "Quit Dead Awake": ["Dead Awakeを終了", "Quitter Dead Awake", "Salir de Dead Awake", "Encerrar Dead Awake", "Dead Awake 종료", "Esci da Dead Awake"],
         ]
         let languages = ["ja", "fr", "es", "pt-BR", "ko", "it"]

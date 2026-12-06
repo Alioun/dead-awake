@@ -9,7 +9,7 @@ struct ContentView: View {
     @ObservedObject var helperSetup: HelperSetup
     @ObservedObject var updates: UpdateChecker
     @ObservedObject var autoLogout: AutoLogoutMonitor
-    let openActivityLog: () -> Void
+    let openRunReport: () -> Void
     let openSettings: () -> Void
     let openWhatsNew: () -> Void
     let openHowToUse: () -> Void
@@ -261,7 +261,7 @@ struct ContentView: View {
     @ViewBuilder
     private func view(for block: WindowBlock) -> some View {
         switch block {
-        case .activityLog: WindowOpenRow(symbol: "list.bullet.rectangle", title: "Activity log", action: openActivityLog)
+        case .runReport: WindowOpenRow(symbol: "chart.bar.doc.horizontal", title: "Run report…", action: openRunReport)
         case .settings:
             WindowOpenRow(symbol: "gearshape", title: "Settings…", shortcut: "⌘,", action: openSettings)
                 .keyboardShortcut(",", modifiers: .command)

@@ -121,7 +121,7 @@ A minute with none of them is a quiet minute. When the chosen number of quiet mi
 
 Network and disk activity by themselves are not counted, so a download keeps the Mac awake only if the program downloading asks macOS not to sleep, as Safari does. Sleep requests from the services of macOS itself and a program that waits for your answer are not counted either.
 
-The helper runs as your user, so it sees only your own processes. Processes of root and of other users count neither as watched-app work nor as the busiest process in the activity log.
+The helper runs as your user, so it sees only your own processes. Processes of root and of other users count neither as watched-app work nor as the busiest process in the run report.
 
 While the mode is on, the row in Settings shows what is keeping the Mac awake or how many quiet minutes have been counted.
 
@@ -153,23 +153,23 @@ To keep a movie playing on a TV or monitor with the lid closed, connect power, c
 
 Closed the Mac for the night, but need it in the morning for a scheduled job? Turn on Wake at in Settings and choose the time. Every day at that time the Mac wakes up, and if it is on power, Dead Awake turns on Run with Lid Closed with Sleep when idle for that session. The Mac keeps running while the work goes on and goes back to sleep when it is done.
 
-- On battery, the mode is not turned on and the Mac goes back to sleep. With the lid closed, macOS wakes a Mac on battery only briefly and does not tell apps about it, so the activity log shows the missed wake the next time the Mac wakes up.
+- On battery, the mode is not turned on and the Mac goes back to sleep. With the lid closed, macOS wakes a Mac on battery only briefly and does not tell apps about it.
 - The mode is turned on only after a wake at the chosen time, and only when Off is selected. If the Mac is already awake at that time, nothing changes.
 - Dead Awake must be running. If it is not, the Mac wakes up and goes back to sleep.
 - The helper schedules the next two wakes with macOS through the root tool. `pmset -g sched` lists them under `io.github.alioun.dead-awake.helper`. Turning Wake at off, or unregistering the helper, removes them.
 
-## Activity log
+## Run report
 
-Activity log in Settings opens a window with what happened and when: a mode was turned on or off and why, the session was paused on battery and resumed, the Mac went to sleep and woke up, the Mac woke up on schedule or missed a scheduled wake. With Sleep when idle on, it also shows what kept the Mac awake and when the quiet minutes started to count. That is a program, a watched app whose started programs are working, processor load with the busiest process, or the keyboard and mouse.
+Run report… opens a window with one entry for each time the Mac stayed awake with its lid closed. The sidebar lists the runs, newest first. A run shows how it ended, how long the Mac was awake, the battery it used, the peak battery temperature and why it stopped: all work was done, the timer cap ran out, a protection such as low battery stopped it, or you turned it off. Below that, each agent session and build has a lane on a time axis, with the stretches it waited drawn as outlines, and a line shows the battery level with the temperature peak marked. The raw log of the run is folded away at the bottom.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/activity-log-dark.png">
-    <img src="docs/images/activity-log-light.png" width="440" alt="The Activity log window with modes turned on and off, idle events and a pause on battery">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-report-dark.png">
+    <img src="docs/images/run-report-light.png" width="720" alt="The Run report window with a night run: three session lanes, the battery falling from 95% to 64% and a temperature peak of 41 °C">
   </picture>
 </p>
 
-The log keeps the last 200 events in a file on this Mac, `~/Library/Application Support/io.github.alioun.dead-awake/activity-log.json`, readable only by your user account. It is never sent anywhere. Clear in the log window empties it.
+Dead Awake keeps the last 60 runs in a file on this Mac, `~/Library/Application Support/io.github.alioun.dead-awake/runs.json`, readable only by your user account. It is never sent anywhere. A run holds session names and project folder names, never what a session was asked or printed.
 
 ## Automatic logout
 
@@ -327,7 +327,7 @@ The helper's plist points into the app bundle, so unregister it before deleting 
    ```
 
 6. Move Dead Awake from Applications to the Trash.
-7. Optionally, remove the settings and the folder with the activity log and the helper's records:
+7. Optionally, remove the settings and the folder with the run report and the helper's records:
 
    ```sh
    defaults delete io.github.alioun.dead-awake

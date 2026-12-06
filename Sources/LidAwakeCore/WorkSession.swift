@@ -46,6 +46,9 @@ public struct WorkSession: Identifiable, Equatable {
     public var changedAt: Date
     /// The process the work runs in, when it is known.
     public var process: Process?
+    /// What a build runs, such as swift-frontend, when it is known. The run report names the
+    /// build by it, since `name` describes it as running.
+    public var subject: String?
 
     public init(
         id: String,
@@ -55,7 +58,8 @@ public struct WorkSession: Identifiable, Equatable {
         state: State = .working,
         startedAt: Date,
         changedAt: Date? = nil,
-        process: Process? = nil
+        process: Process? = nil,
+        subject: String? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -65,6 +69,7 @@ public struct WorkSession: Identifiable, Equatable {
         self.startedAt = startedAt
         self.changedAt = changedAt ?? startedAt
         self.process = process
+        self.subject = subject
     }
 
     /// Only a working session keeps a closed Mac awake in Automatic.
@@ -121,7 +126,8 @@ public final class SessionRegistry: ObservableObject {
         name: String,
         projectFolder: String? = nil,
         state: WorkSession.State = .working,
-        process: WorkSession.Process? = nil
+        process: WorkSession.Process? = nil,
+        subject: String? = nil
     ) -> String {
         let time = now()
         if let index = list.firstIndex(where: { $0.id == id }) {
@@ -133,6 +139,7 @@ public final class SessionRegistry: ObservableObject {
                 session.name = name
                 session.projectFolder = projectFolder ?? session.projectFolder
                 session.process = process ?? session.process
+                session.subject = subject ?? session.subject
                 if session.state != state {
                     session.state = state
                     session.changedAt = time
@@ -151,7 +158,8 @@ public final class SessionRegistry: ObservableObject {
             projectFolder: projectFolder,
             state: state,
             startedAt: time,
-            process: process
+            process: process,
+            subject: subject
         ))
         return id
     }
@@ -163,8 +171,11 @@ public final class SessionRegistry: ObservableObject {
             return false
         }
         guard list[index].state != state else { return true }
-        list[index].state = state
-        list[index].changedAt = now()
+        // One write, so observers never see the new state with the old time.
+        var session = list[index]
+        session.state = state
+        session.changedAt = now()
+        list[index] = session
         if state == .finished {
             dropOldFinished()
         }

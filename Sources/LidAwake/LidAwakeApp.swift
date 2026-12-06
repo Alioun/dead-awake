@@ -10,14 +10,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let launchAtLogin = LaunchAtLogin()
     let updates = UpdateChecker()
     let autoLogout = AutoLogoutMonitor()
-    let activityLog = ActivityLog()
+    let runRecorder: RunRecorder
     let powerStatus = PowerStatus()
     let whatsNewChoice = WhatsNewChoice()
     let sleepRecorder: SystemSleepRecorder
     let wakeScheduler: WakeScheduler
     let workDetector: WorkDetector
     let alerts: AlertCenter
-    private(set) lazy var activityLogWindow = ActivityLogWindowController(log: activityLog)
+    private(set) lazy var runReportWindow = RunReportWindowController(recorder: runRecorder)
     private(set) lazy var settingsWindow = SettingsWindowController(models: SettingsModels(
         controller: modeController,
         helperSetup: helperSetup,
@@ -37,12 +37,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         helperClient = HelperClient()
         let alerts = AlertCenter(preferences: AlertPreferences(), local: UserNotificationNotifier())
         self.alerts = alerts
+        let registry = SessionRegistry()
+        let recorder = RunRecorder(registry: registry)
+        runRecorder = recorder
         let controller = ModeController(
             helper: helperClient,
             sessions: XPCHelperConnection(),
             preferences: SafetyPreferences(),
+            registry: registry,
             notifier: alerts,
-            activityLog: activityLog,
+            activityLog: recorder,
             idleEvents: XPCHelperConnection()
         )
         let scheduler = WakeScheduler(
@@ -50,10 +54,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             helper: helperClient,
             service: XPCHelperConnection(),
             mode: controller,
-            log: activityLog
+            log: recorder
         )
         wakeScheduler = scheduler
-        sleepRecorder = SystemSleepRecorder(log: activityLog, wakeHandler: scheduler)
+        sleepRecorder = SystemSleepRecorder(log: recorder, wakeHandler: scheduler)
         modeController = controller
         let preferences = controller.preferences
         workDetector = WorkDetector(
@@ -71,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         launchAtLogin.enableOnFirstLaunch()
+        runRecorder.start()
         sleepRecorder.start()
         alerts.attach(modeController)
         wakeScheduler.start()
@@ -162,12 +167,12 @@ struct LidAwakeApp: App {
                 helperSetup: appDelegate.helperSetup,
                 updates: appDelegate.updates,
                 autoLogout: appDelegate.autoLogout,
-                openActivityLog: {
+                openRunReport: {
                     // The row is in the menu bar window, which is key while it is open.
                     if let window = NSApp.keyWindow {
                         MenuBarWindow.close(window)
                     }
-                    appDelegate.activityLogWindow.show()
+                    appDelegate.runReportWindow.show()
                 },
                 openSettings: {
                     if let window = NSApp.keyWindow {

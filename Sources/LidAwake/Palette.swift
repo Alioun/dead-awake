@@ -26,6 +26,19 @@ enum Palette {
     /// The track of a switch that is off, as in the mockup.
     static let switchOff = dynamic { color($0 ? 0x6E717A : 0x8E9197) }
 
+    // The run report, from the mock in docs/design/run-report-dark.tsx. The light values are
+    // deeper so they read on white.
+    static let amethyst = accent
+    /// The chosen run in the sidebar and the stretch of sleep after a run.
+    static let amethystWash = dynamic { color($0 ? 0x3A3550 : 0xE3DEFB) }
+    /// Text on `amethystWash`.
+    static let amethystText = dynamic { color($0 ? 0xB9ADFF : 0x4E3BC4) }
+    /// Bars of builds and other programs. The light value keeps 3:1 against white.
+    static let neutralBar = dynamic { color($0 ? 0x6B6B74 : 0x86868E) }
+    /// The rule each lane's bars sit on.
+    static let laneTrack = dynamic { color($0 ? 0x29292D : 0xE6E6EA) }
+    static let batteryLine = dynamic { color($0 ? 0xC8C8CE : 0x4A4A52) }
+
     private static let opaqueCardBackground = Color(nsColor: .controlBackgroundColor)
     private static let opaqueCardBorder = Color(nsColor: .tertiaryLabelColor)
     private static let glassCardFill = dynamic(GlassCard.fill)

@@ -53,6 +53,18 @@ final class SessionRegistryTests: XCTestCase {
         XCTAssertEqual(registry.session(id: "a")?.changedAt, clock - 60, "The same state is no change")
     }
 
+    func testAnUpdatePublishesTheStateAndItsTimeTogether() {
+        let registry = makeRegistry()
+        registry.begin(id: "a", kind: .agent, name: "Codex")
+        clock += 60
+        var published: [WorkSession] = []
+        let subscription = registry.$sessions.dropFirst().sink { published.append(contentsOf: $0) }
+        registry.update(id: "a", state: .waiting)
+        XCTAssertEqual(published.map(\.state), [.waiting])
+        XCTAssertEqual(published.map(\.changedAt), [clock])
+        subscription.cancel()
+    }
+
     func testUpdateOfAnUnknownOrFinishedSessionFails() {
         let registry = makeRegistry()
         XCTAssertFalse(registry.update(id: "x", state: .working))

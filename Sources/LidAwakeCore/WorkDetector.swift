@@ -72,7 +72,8 @@ public final class WorkDetector {
                     name: session.name,
                     projectFolder: session.projectFolder,
                     state: session.state,
-                    process: session.process
+                    process: session.process,
+                    subject: session.subject
                 )
             }
             for id in changes.finish {

@@ -105,6 +105,8 @@ public struct DetectedSession: Equatable {
     public let projectFolder: String?
     public let state: WorkSession.State
     public let process: WorkSession.Process?
+    /// What a build runs, such as swift-frontend, for the run report.
+    public let subject: String?
 
     public init(
         id: String,
@@ -112,7 +114,8 @@ public struct DetectedSession: Equatable {
         name: String,
         projectFolder: String? = nil,
         state: WorkSession.State = .working,
-        process: WorkSession.Process? = nil
+        process: WorkSession.Process? = nil,
+        subject: String? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -120,6 +123,7 @@ public struct DetectedSession: Equatable {
         self.projectFolder = projectFolder
         self.state = state
         self.process = process
+        self.subject = subject
     }
 }
 
@@ -198,9 +202,9 @@ public struct DetectionRules {
             ))
         }
         if let cores, cores > Self.buildCores {
-            let name = BusiestProcess.name(from: lastProcesses, to: processes)
-                .map { String(localized: "Build running: \($0)") } ?? String(localized: "Build running")
-            sessions.append(DetectedSession(id: "\(Self.idPrefix)build", kind: .build, name: name))
+            let busiest = BusiestProcess.name(from: lastProcesses, to: processes)
+            let name = busiest.map { String(localized: "Build running: \($0)") } ?? String(localized: "Build running")
+            sessions.append(DetectedSession(id: "\(Self.idPrefix)build", kind: .build, name: name, subject: busiest))
         }
         for app in reading.watchedAppPaths where Self.isRunning(app, in: processes) || heldByApp.contains(app) {
             sessions.append(DetectedSession(

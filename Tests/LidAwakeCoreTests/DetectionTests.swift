@@ -211,7 +211,7 @@ final class DetectionRulesTests: XCTestCase {
         var above = DetectionRules()
         _ = above.step(reading(at: 0, start, busy: 1_000))
         XCTAssertEqual(above.step(reading(at: 60, end, busy: 1_090.6)), [
-            DetectedSession(id: "detected:build", kind: .build, name: "Build running: cc1"),
+            DetectedSession(id: "detected:build", kind: .build, name: "Build running: cc1", subject: "cc1"),
         ])
     }
 
