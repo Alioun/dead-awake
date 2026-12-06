@@ -16,6 +16,21 @@ enum MenuBarWindow {
         }
     }
 
+    /// Opens the window by clicking the menu bar icon, for a `deadawake://` link. An open window
+    /// stays open, since a click would close it.
+    static func open() {
+        guard !isOpen, let button = statusButton() else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        button.performClick(nil)
+    }
+
+    /// SwiftUI shows the menu bar extra's window in a window of its own class.
+    private static var isOpen: Bool {
+        NSApp.windows.contains { window in
+            window.isVisible && String(describing: type(of: window)).contains("MenuBarExtraWindow")
+        }
+    }
+
     /// The app has one menu bar icon.
     static func statusButton() -> NSStatusBarButton? {
         for window in NSApp.windows {

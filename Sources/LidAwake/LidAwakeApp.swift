@@ -88,7 +88,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // A fresh install starts in Automatic; On is never restored.
             await helperSetup.select(modeController.preferences.mainSwitch.atLaunch)
         }
-        startCommandLineServer(after: restore)
+        let selectMode = modeSelector()
+        AppAutomation.register(Automation(
+            controller: modeController,
+            selectMode: selectMode,
+            waitUntilReady: { await restore.value }
+        ))
+        startCommandLineServer(selectMode: selectMode, after: restore)
         Task {
             await restore.value
             await wakeScheduler.appDidLaunch()
@@ -108,23 +114,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Answers the dead-awake tool once `restore` has set the switch. A `run --notify` that ends is
-    /// announced through the alerts.
-    private func startCommandLineServer(after restore: Task<Void, Never>) {
+    /// Moves the switch for the command line tool, the links and Shortcuts, and returns why it did
+    /// not move, nil when it did.
+    private func modeSelector() -> (MainSwitch) async -> String? {
         let controller = modeController
         let setup = helperSetup
+        return { mode in
+            await setup.select(mode)
+            guard controller.mode != mode else { return nil }
+            if let prompt = setup.prompt {
+                return "\(prompt.title) \(prompt.text)"
+            }
+            return controller.message?.text ?? String(localized: "Open Dead Awake to finish the change.")
+        }
+    }
+
+    /// Answers the dead-awake tool once `restore` has set the switch. A `run --notify` that ends is
+    /// announced through the alerts.
+    private func startCommandLineServer(selectMode: @escaping (MainSwitch) async -> String?, after restore: Task<Void, Never>) {
+        let controller = modeController
         let alerts = self.alerts
         let service = CommandLineService(
             registry: controller.registry,
             snapshot: { controller.statusSnapshot() },
-            selectMode: { mode in
-                await setup.select(mode)
-                guard controller.mode != mode else { return nil }
-                if let prompt = setup.prompt {
-                    return "\(prompt.title) \(prompt.text)"
-                }
-                return controller.message?.text ?? String(localized: "Open Dead Awake to finish the change.")
-            },
+            selectMode: selectMode,
             runFinished: { alerts.runFinished($0) },
             waitUntilReady: { await restore.value }
         )
@@ -137,6 +150,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             commandLineServer = server
         } catch {
             NSLog("Dead Awake: the socket for the command line tool did not start: %@", String(describing: error))
+        }
+    }
+
+    /// A `deadawake://` link. An unknown one is ignored, and a mode the switch cannot take opens
+    /// the window, which says what stands in the way.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            guard let link = DeadAwakeLink(url: url) else {
+                NSLog("Dead Awake: ignored the link %@", url.absoluteString)
+                continue
+            }
+            switch link {
+            case .mode(let mode):
+                Task {
+                    do {
+                        try await AppAutomation.shared().setMode(mode)
+                    } catch {
+                        MenuBarWindow.open()
+                    }
+                }
+            case .openWindow:
+                MenuBarWindow.open()
+            case .openRunReport:
+                runReportWindow.show()
+            }
         }
     }
 

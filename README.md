@@ -244,6 +244,28 @@ Exit codes: `run` exits with the command's code, or 128 plus the signal number w
 
 The command reaches the app through a socket file, `~/Library/Application Support/io.github.alioun.dead-awake/cli.sock`, which only your user account can open. The app answers only processes that run as you, and it opens no network port.
 
+## Links and Shortcuts
+
+Dead Awake opens `deadawake://` links, so a bookmark, a launcher or another app can move the switch or open a window:
+
+| Link | What it does |
+| --- | --- |
+| `deadawake://mode/off` | Moves the switch to Off |
+| `deadawake://mode/auto` | Moves the switch to Automatic |
+| `deadawake://mode/on` | Moves the switch to On |
+| `deadawake://window` | Opens the window under the menu bar icon |
+| `deadawake://report` | Opens the run report |
+
+Any web page can open a link, so no link puts the Mac to sleep. When the switch cannot move, for example because the helper needs your approval, the window opens and says why.
+
+The Shortcuts app lists three Dead Awake actions:
+
+- **Set Mode** moves the switch to Off, Automatic or On, as `dead-awake mode` does.
+- **Get Status** returns the text of `dead-awake status --json`, in the shape above. Pass it to Get Dictionary from Input to read single fields.
+- **Keep Awake for Minutes** keeps the Mac awake for 1 to 1440 minutes, even when no work runs. The timer cap and the protections still end the hold. When the switch is Off, the action moves it to Automatic first. In On it changes nothing, since On already holds the Mac.
+
+An action fails with the reason when Dead Awake refuses it, as the command line tool does.
+
 ## How the helper works
 
 Run with Lid Closed sets the system flag `SleepDisabled`, as `pmset -a disablesleep 1` does. Three parts work together:

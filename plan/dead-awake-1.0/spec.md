@@ -26,7 +26,7 @@ The decisions behind this spec live on the GitHub map [Set Dead Awake apart from
 | 07 | [Alerts through notifications and ntfy](issues/07-alerts.md), resolved | 01, 06 |
 | 08 | [Remote status and control over ntfy](issues/08-remote-status.md) | 02, 03, 07 |
 | 09 | [Run report](issues/09-run-report.md), resolved | 01, 02 |
-| 10 | [URL scheme and Shortcuts actions](issues/10-url-scheme-and-shortcuts.md) | 03, 09 |
+| 10 | [URL scheme and Shortcuts actions](issues/10-url-scheme-and-shortcuts.md), resolved | 03, 09 |
 | 11 | [README, About window and repository page](issues/11-readme-and-about.md) | 03 to 10 |
 | 12 | [Release 1.0](issues/12-release-1.0.md) | 01 to 11 |
 

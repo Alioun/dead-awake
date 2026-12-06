@@ -345,3 +345,17 @@
 "Out of date. Connect again to update the hooks." = "Устарело. Подключите снова, чтобы обновить хуки.";
 "Hooks for Claude Code and Codex" = "Хуки для Claude Code и Codex";
 "Connect them in Settings > Agents, and Dead Awake knows when an agent works, waits for you or is done." = "Подключите их в Настройки > Агенты, и Dead Awake будет знать, когда агент работает, ждёт вас или закончил.";
+
+/* Links and Shortcuts */
+"Choose between 1 and 1440 minutes." = "Выберите от 1 до 1440 минут.";
+"A protection, the timer cap or an error stopped the last hold. Dead Awake holds the Mac again once no session works." = "Последнее удержание остановила защита, лимит таймера или ошибка. Dead Awake снова не даст Mac уснуть, когда ни одна сессия не будет работать.";
+"Mode" = "Режим";
+"Set Mode" = "Задать режим";
+"Moves the main switch to Off, Automatic or On." = "Переводит главный переключатель в положение «Выкл.», «Авто» или «Вкл.».";
+"Get Status" = "Получить статус";
+"Returns the mode, the power state and the sessions as JSON, the same as dead-awake status --json." = "Возвращает режим, состояние питания и сессии в JSON, как dead-awake status --json.";
+"Keep Awake for Minutes" = "Не спать N минут";
+"Keeps the Mac awake for a number of minutes, even with no work running. The timer cap and the protections still end it. When the switch is Off, it moves to Automatic first." = "Не даёт Mac уснуть заданное число минут, даже если никакая работа не идёт. Лимит таймера и защита по-прежнему могут это прервать. Если переключатель в положении «Выкл.», он сначала переходит в «Авто».";
+"Minutes" = "Минуты";
+"Set the mode to ${mode}" = "Задать режим ${mode}";
+"Keep the Mac awake for ${minutes} minutes" = "Не давать Mac уснуть ${minutes} мин.";

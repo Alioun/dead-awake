@@ -1174,3 +1174,59 @@ extension ModeControllerTests {
         XCTAssertNil(controller.lastStop)
     }
 }
+
+extension ModeControllerTests {
+    // MARK: Links and Shortcuts
+
+    private func automation(for controller: ModeController) -> Automation {
+        Automation(
+            controller: controller,
+            selectMode: { mode in
+                try? await controller.select(mode)
+                return controller.mode == mode ? nil : "refused"
+            },
+            waitUntilReady: {}
+        )
+    }
+
+    func testShortcutKeepAwakeHoldsFromOff() async throws {
+        let controller = makeController()
+        try await automation(for: controller).keepAwake(minutes: 20)
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertTrue(controller.isHolding)
+        await controller.reconcile()
+        XCTAssertEqual(controller.sleepsIn(), 1200)
+    }
+
+    func testShortcutKeepAwakeInOnLeavesNoDeadlineForAutomatic() async throws {
+        let controller = makeController()
+        try await controller.select(.on)
+        try await automation(for: controller).keepAwake(minutes: 60)
+        try await controller.select(.automatic)
+        await controller.reconcile()
+        XCTAssertEqual(controller.sleepsIn(), 300, "Automatic keeps only its grace period")
+    }
+
+    func testShortcutKeepAwakeAfterAProtectionSaysWhy() async throws {
+        let controller = try await holdingForWork()
+        temperature.value = 50
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
+        do {
+            try await automation(for: controller).keepAwake(minutes: 30)
+            XCTFail("a protection stop should refuse Keep Awake")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, controller.message?.text)
+            XCTAssertFalse(error.localizedDescription.isEmpty)
+        }
+        XCTAssertFalse(controller.isHolding)
+    }
+
+    func testShortcutStatusReadsTheController() async throws {
+        let controller = try await holdingForWork()
+        let status = await automation(for: controller).status()
+        XCTAssertEqual(status.mode, .automatic)
+        XCTAssertTrue(status.keepingAwake)
+        XCTAssertEqual(status.sessions.map(\.name), ["Claude Code"])
+    }
+}

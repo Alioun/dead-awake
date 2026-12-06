@@ -345,3 +345,17 @@
 "Out of date. Connect again to update the hooks." = "已过时。请重新连接以更新钩子。";
 "Hooks for Claude Code and Codex" = "Claude Code 和 Codex 的钩子";
 "Connect them in Settings > Agents, and Dead Awake knows when an agent works, waits for you or is done." = "在“设置 > 代理”中连接它们，Dead Awake 就能知道代理何时在工作、在等你或已完成。";
+
+/* Links and Shortcuts */
+"Choose between 1 and 1440 minutes." = "请选择 1 到 1440 分钟。";
+"A protection, the timer cap or an error stopped the last hold. Dead Awake holds the Mac again once no session works." = "上一次保持唤醒已因保护、定时上限或错误而停止。当没有会话在工作时，Dead Awake 会再次保持 Mac 唤醒。";
+"Mode" = "模式";
+"Set Mode" = "设置模式";
+"Moves the main switch to Off, Automatic or On." = "将主开关设为关闭、自动或开启。";
+"Get Status" = "获取状态";
+"Returns the mode, the power state and the sessions as JSON, the same as dead-awake status --json." = "以 JSON 返回模式、电源状态和会话，与 dead-awake status --json 相同。";
+"Keep Awake for Minutes" = "保持唤醒若干分钟";
+"Keeps the Mac awake for a number of minutes, even with no work running. The timer cap and the protections still end it. When the switch is Off, it moves to Automatic first." = "让 Mac 保持唤醒若干分钟，即使没有工作在运行。定时上限和保护仍会将其结束。若开关为关闭，会先切换到自动。";
+"Minutes" = "分钟";
+"Set the mode to ${mode}" = "将模式设为 ${mode}";
+"Keep the Mac awake for ${minutes} minutes" = "让 Mac 保持唤醒 ${minutes} 分钟";

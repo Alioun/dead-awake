@@ -42,6 +42,18 @@ where file.pathExtension == "stringsdata" {
         sourceKeys.formUnion(entries.compactMap { $0["key"] as? String })
     }
 }
+// Shortcuts looks up a Shortcuts action's summary with ${name} in place of each parameter. The
+// compiler does not list these strings, so they are read from the Summary("…") calls.
+let summaryCall = try NSRegularExpression(pattern: #"Summary\("((?:[^"\\]|\\.)*)"\)"#)
+let parameter = try NSRegularExpression(pattern: #"\\\(\\\.\$(\w+)\)"#)
+for case let path as String in FileManager.default.enumerator(atPath: "Sources")! where path.hasSuffix(".swift") {
+    let text = try String(contentsOfFile: "Sources/" + path, encoding: .utf8)
+    for match in summaryCall.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+        let literal = String(text[Range(match.range(at: 1), in: text)!])
+        let range = NSRange(literal.startIndex..., in: literal)
+        sourceKeys.insert(parameter.stringByReplacingMatches(in: literal, range: range, withTemplate: "\\${$1}"))
+    }
+}
 guard !sourceKeys.isEmpty else {
     print("ERROR: the compiler reported no localizable strings")
     exit(1)

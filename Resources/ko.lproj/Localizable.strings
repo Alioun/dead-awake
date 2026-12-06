@@ -345,3 +345,17 @@
 "Out of date. Connect again to update the hooks." = "오래된 설정입니다. 다시 연결해 훅을 업데이트하세요.";
 "Hooks for Claude Code and Codex" = "Claude Code와 Codex용 훅";
 "Connect them in Settings > Agents, and Dead Awake knows when an agent works, waits for you or is done." = "설정 > 에이전트에서 연결하면 Dead Awake가 에이전트가 작업 중인지, 입력을 기다리는지, 끝났는지 알 수 있습니다.";
+
+/* Links and Shortcuts */
+"Choose between 1 and 1440 minutes." = "1분에서 1440분 사이로 고르세요.";
+"A protection, the timer cap or an error stopped the last hold. Dead Awake holds the Mac again once no session works." = "보호, 타이머 한도 또는 오류로 마지막 깨우기 유지가 멈췄습니다. 작업 중인 세션이 없어지면 Dead Awake가 다시 Mac을 깨어 있게 합니다.";
+"Mode" = "모드";
+"Set Mode" = "모드 설정";
+"Moves the main switch to Off, Automatic or On." = "메인 스위치를 끔, 자동 또는 켬으로 바꿉니다.";
+"Get Status" = "상태 가져오기";
+"Returns the mode, the power state and the sessions as JSON, the same as dead-awake status --json." = "모드, 전원 상태, 세션을 JSON으로 돌려줍니다. dead-awake status --json과 같습니다.";
+"Keep Awake for Minutes" = "몇 분 동안 깨어 있게 하기";
+"Keeps the Mac awake for a number of minutes, even with no work running. The timer cap and the protections still end it. When the switch is Off, it moves to Automatic first." = "작업이 없어도 지정한 시간(분) 동안 Mac을 깨어 있게 합니다. 타이머 한도와 보호는 여전히 이를 끝낼 수 있습니다. 스위치가 꺼져 있으면 먼저 자동으로 바꿉니다.";
+"Minutes" = "분";
+"Set the mode to ${mode}" = "모드를 ${mode}(으)로 설정";
+"Keep the Mac awake for ${minutes} minutes" = "Mac을 ${minutes}분 동안 깨어 있게 하기";

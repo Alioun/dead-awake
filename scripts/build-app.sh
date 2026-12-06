@@ -27,13 +27,21 @@ ARCHS=(arm64 x86_64)
 # Each architecture gets its own scratch directory, because SwiftPM puts the
 # products of every architecture in the same folder.
 SDK_PATH="$(xcrun --sdk macosx --show-sdk-path)"
+# The compiler writes the values of the Shortcuts actions' declarations to .swiftconstvalues
+# files, which the App Intents step below reads. The protocol list is the one Xcode passes.
+BUILD_TMP="$(mktemp -d)"
+trap 'rm -rf "$BUILD_TMP"' EXIT
+PROTOCOLS="$BUILD_TMP/const-protocols.json"
+printf '%s\n' '["AppIntent","EntityQuery","AppEntity","TransientEntity","AppEnum","AppShortcutProviding","AppShortcutsProvider","AnyResolverProviding","AppIntentsPackage","DynamicOptionsProvider","_IntentValueRepresentable","_AssistantIntentsProvider","_GenerativeFunctionExtractable","IntentValueQuery","Resolver"]' > "$PROTOCOLS"
 BIN_DIRS=()
 for ARCH in "${ARCHS[@]}"; do
     SCRATCH=".build/$ARCH"
     swift build -c release --arch "$ARCH" --scratch-path "$SCRATCH" \
         -Xswiftc -Xclang-linker -Xswiftc -isysroot \
         -Xswiftc -Xclang-linker -Xswiftc "$SDK_PATH" \
-        -Xlinker -S
+        -Xlinker -S \
+        -Xswiftc -emit-const-values \
+        -Xswiftc -Xfrontend -Xswiftc -const-gather-protocols-file -Xswiftc -Xfrontend -Xswiftc "$PROTOCOLS"
     BIN_DIRS+=("$(swift build -c release --arch "$ARCH" --scratch-path "$SCRATCH" --show-bin-path)")
 done
 
@@ -49,10 +57,59 @@ for ENTRY in "${BINARIES[@]}"; do
 done
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
-# actool can exit with 0 after an error, so the outputs are checked below.
-ICON_TMP="$(mktemp -d)"
-trap 'rm -rf "$ICON_TMP"' EXIT
 mkdir -p "$APP/Contents/Resources"
+
+# Shortcuts lists the app's actions from Contents/Resources/Metadata.appintents. Xcode writes it
+# with appintentsmetadataprocessor, which SwiftPM does not run and the Command Line Tools lack.
+# A release build on CI must carry it; a local build without Xcode warns and goes on.
+METADATA="$APP/Contents/Resources/Metadata.appintents/extract.actionsdata"
+if xcrun --find appintentsmetadataprocessor >/dev/null 2>&1; then
+    CONST_VALUES="$(find ".build/${ARCHS[0]}" -name '*.swiftconstvalues' | grep -E '/LidAwake(-p)?\.build/' || true)"
+    if [[ -z "$CONST_VALUES" ]]; then
+        echo "ERROR: the compiler wrote no const values for the LidAwake module." >&2
+        exit 1
+    fi
+    printf '%s\n' "$CONST_VALUES" > "$BUILD_TMP/const-values.txt"
+    find "$ROOT/Sources/LidAwake" -name '*.swift' > "$BUILD_TMP/sources.txt"
+    : > "$BUILD_TMP/metadata.txt"
+    TOOLCHAIN="$(cd "$(dirname "$(xcrun --find swift)")/../.." && pwd)"
+    XCODE_BUILD="$(xcodebuild -version | awk '/Build version/ { print $3 }')"
+    xcrun appintentsmetadataprocessor \
+        --toolchain-dir "$TOOLCHAIN" \
+        --module-name LidAwake \
+        --sdk-root "$SDK_PATH" \
+        --xcode-version "$XCODE_BUILD" \
+        --platform-family macOS \
+        --deployment-target 13.0 \
+        --bundle-identifier "$APP_ID" \
+        --output "$APP/Contents/Resources" \
+        --target-triple "${ARCHS[0]}-apple-macos13.0" \
+        --binary-file "${BIN_DIRS[0]}/LidAwake" \
+        --source-file-list "$BUILD_TMP/sources.txt" \
+        --metadata-file-list "$BUILD_TMP/metadata.txt" \
+        --static-metadata-file-list "$BUILD_TMP/metadata.txt" \
+        --swift-const-vals-list "$BUILD_TMP/const-values.txt" \
+        --compile-time-extraction \
+        --deployment-aware-processing \
+        --no-app-shortcuts-localization \
+        --force
+    for ACTION in SetModeIntent GetStatusIntent KeepAwakeIntent; do
+        if ! grep -q "\"$ACTION\"" "$METADATA" 2>/dev/null; then
+            echo "ERROR: $METADATA lacks the Shortcuts action $ACTION." >&2
+            exit 1
+        fi
+    done
+    echo "Shortcuts actions: SetModeIntent GetStatusIntent KeepAwakeIntent"
+elif [[ -n "${CI:-}" ]]; then
+    echo "ERROR: appintentsmetadataprocessor not found; select Xcode with xcode-select." >&2
+    exit 1
+else
+    echo "WARNING: appintentsmetadataprocessor needs Xcode; this build has no Shortcuts actions." >&2
+fi
+
+# actool can exit with 0 after an error, so the outputs are checked below.
+ICON_TMP="$BUILD_TMP/icon"
+mkdir -p "$ICON_TMP"
 # Accent.xcassets holds AccentColor, which Info.plist names as the app's accent, so AppKit
 # controls such as the selected Settings tab use amethyst when the system accent is Multicolor.
 xcrun actool Resources/AppIcon.icon Resources/Accent.xcassets \

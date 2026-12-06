@@ -345,3 +345,17 @@
 "Out of date. Connect again to update the hooks." = "Out of date. Connect again to update the hooks.";
 "Hooks for Claude Code and Codex" = "Hooks for Claude Code and Codex";
 "Connect them in Settings > Agents, and Dead Awake knows when an agent works, waits for you or is done." = "Connect them in Settings > Agents, and Dead Awake knows when an agent works, waits for you or is done.";
+
+/* Links and Shortcuts */
+"Choose between 1 and 1440 minutes." = "Choose between 1 and 1440 minutes.";
+"A protection, the timer cap or an error stopped the last hold. Dead Awake holds the Mac again once no session works." = "A protection, the timer cap or an error stopped the last hold. Dead Awake holds the Mac again once no session works.";
+"Mode" = "Mode";
+"Set Mode" = "Set Mode";
+"Moves the main switch to Off, Automatic or On." = "Moves the main switch to Off, Automatic or On.";
+"Get Status" = "Get Status";
+"Returns the mode, the power state and the sessions as JSON, the same as dead-awake status --json." = "Returns the mode, the power state and the sessions as JSON, the same as dead-awake status --json.";
+"Keep Awake for Minutes" = "Keep Awake for Minutes";
+"Keeps the Mac awake for a number of minutes, even with no work running. The timer cap and the protections still end it. When the switch is Off, it moves to Automatic first." = "Keeps the Mac awake for a number of minutes, even with no work running. The timer cap and the protections still end it. When the switch is Off, it moves to Automatic first.";
+"Minutes" = "Minutes";
+"Set the mode to ${mode}" = "Set the mode to ${mode}";
+"Keep the Mac awake for ${minutes} minutes" = "Keep the Mac awake for ${minutes} minutes";
