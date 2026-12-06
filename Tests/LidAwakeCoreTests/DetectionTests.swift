@@ -53,6 +53,7 @@ final class AgentKindTests: XCTestCase {
         XCTAssertEqual(AgentKind.of(process(1, "claude")), .claudeCode)
         XCTAssertEqual(AgentKind.of(process(1, "codex")), .codex)
         XCTAssertNil(AgentKind.of(process(1, "node")))
+        XCTAssertEqual(AgentKind.of(process(1, "2.1.337", path: "/Users/me/.local/share/claude/versions/2.1.337")), .claudeCode)
         XCTAssertNil(AgentKind.of(process(1, "Claude", path: "/Applications/Claude.app/Contents/MacOS/Claude")))
     }
 
@@ -125,6 +126,37 @@ final class DetectionRulesTests: XCTestCase {
             process(20, "claude"), process(21, "claude", parent: 20, cpu: 8),
         ]))
         XCTAssertEqual(sessions?.map(\.state), [.working, .waiting, .working])
+    }
+
+    func testOnlyWhatAnAgentStartedMakesItsChildrenBusy() {
+        var rules = DetectionRules()
+        _ = rules.step(reading(at: 0, [process(10, "claude"), process(11, "make", parent: 10), process(20, "claude")]))
+        let sessions = rules.step(reading(at: 10, [
+            process(10, "claude"), process(11, "make", parent: 10, cpu: 8), process(20, "claude", cpu: 8),
+        ]))
+        XCTAssertEqual(sessions?.map(\.childrenBusy), [true, false], "the agent's own processor time is not its children's")
+        let later = rules.step(reading(at: 20, [process(10, "claude", cpu: 8), process(20, "claude", cpu: 8)]))
+        XCTAssertEqual(later?.first?.childrenBusy, true, "busy children count for a minute")
+        let idle = rules.step(reading(at: 71, [process(10, "claude", cpu: 8), process(20, "claude", cpu: 8)]))
+        XCTAssertEqual(idle?.first?.childrenBusy, false, "a child that ended counts as idle after a minute")
+    }
+
+    func testASleepRequestOfWhatAnAgentStartedMakesItsChildrenBusy() {
+        var rules = DetectionRules()
+        let sessions = rules.step(reading(
+            at: 0,
+            [process(10, "claude"), process(11, "caffeinate", parent: 10)],
+            requests: [assertion(11, "caffeinate")]
+        ))
+        XCTAssertEqual(sessions?.map(\.childrenBusy), [true])
+    }
+
+    func testQuietForCountsFromTheLastActivityOrTheFirstScan() {
+        var rules = DetectionRules()
+        XCTAssertEqual(rules.step(reading(at: 0, [process(10, "claude")]))?.first?.quietFor, 0)
+        XCTAssertEqual(rules.step(reading(at: 100, [process(10, "claude")]))?.first?.quietFor, 100)
+        XCTAssertEqual(rules.step(reading(at: 110, [process(10, "claude", cpu: 5)]))?.first?.quietFor, 0)
+        XCTAssertEqual(rules.step(reading(at: 1_010, [process(10, "claude", cpu: 5)]))?.first?.quietFor, 900)
     }
 
     func testT3CodeWorksByItsAssertionNotItsProcessorUse() {
@@ -332,6 +364,82 @@ final class DetectionChangesTests: XCTestCase {
     func testNothingEndsByExitWhileTheListIsUnreadable() {
         let changes = DetectionChanges.make(detected: [], sessions: [session("hook:a", pid: 99)], processes: nil)
         XCTAssertEqual(changes.finish, [])
+    }
+
+    func testASessionAHookEndedHidesItsAgentWhileItRuns() {
+        var done = session("hook:claude-code:s1", pid: 10, started: 1)
+        done.state = .finished
+        var oldRun = session("report:deploy", kind: .namedRun, pid: 20, started: 1)
+        oldRun.state = .finished
+        let changes = DetectionChanges.make(
+            detected: [detectedAgent(10), detectedAgent(20)],
+            sessions: [done, oldRun],
+            processes: [process(10, "claude"), process(20, "claude")]
+        )
+        XCTAssertEqual(changes.begin, [detectedAgent(20)], "only a hook's ended session hides its agent")
+        XCTAssertEqual(changes.finish, [])
+    }
+
+    func testAfterAHookEndedATurnWhatItsAgentStartedStillWorks() {
+        var done = session("hook:claude-code:s1", pid: 10, started: 1)
+        done.state = .finished
+        let busy = DetectedSession(
+            id: "detected:agent:10:1",
+            kind: .agent,
+            name: "Claude Code",
+            state: .waiting,
+            process: WorkSession.Process(pid: 10, startTime: 1),
+            childrenBusy: true
+        )
+        let changes = DetectionChanges.make(detected: [busy], sessions: [done], processes: [process(10, "claude")])
+        XCTAssertEqual(changes.begin.map(\.id), ["detected:agent:10:1"])
+        XCTAssertEqual(changes.begin.map(\.state), [.working], "a background command is work")
+    }
+
+    func testAWorkingHookSessionWaitsOnceItsAgentStayedQuiet() {
+        let quiet = { (pid: Int32, seconds: TimeInterval) in
+            DetectedSession(
+                id: "detected:agent:\(pid):1",
+                kind: .agent,
+                name: "Claude Code",
+                state: .waiting,
+                process: WorkSession.Process(pid: pid, startTime: 1),
+                quietFor: seconds
+            )
+        }
+        var waiting = session("hook:claude-code:s3", pid: 30, started: 1)
+        waiting.state = .waiting
+        let changes = DetectionChanges.make(
+            detected: [quiet(10, DetectionRules.hookQuietLimit), quiet(20, DetectionRules.hookQuietLimit - 1), quiet(30, 9_999)],
+            sessions: [session("hook:claude-code:s1", pid: 10, started: 1), session("hook:claude-code:s2", pid: 20, started: 1), waiting],
+            processes: [process(10, "claude"), process(20, "claude"), process(30, "claude")]
+        )
+        XCTAssertEqual(changes.rest, ["hook:claude-code:s1"])
+        XCTAssertEqual(changes.work, [])
+    }
+
+    func testAWaitingHookSessionWorksWhileItsAgentsProgramsAreBusy() {
+        var waiting = session("hook:claude-code:s1", pid: 10, started: 1)
+        waiting.state = .waiting
+        var quiet = session("hook:codex:s2", pid: 20, started: 1)
+        quiet.state = .waiting
+        var reused = session("hook:codex:s3", pid: 30, started: 1)
+        reused.state = .waiting
+        let busy = { (pid: Int32, started: UInt64) in
+            DetectedSession(
+                id: "detected:agent:\(pid):\(started)",
+                kind: .agent,
+                name: "Agent",
+                process: WorkSession.Process(pid: pid, startTime: started),
+                childrenBusy: true
+            )
+        }
+        let changes = DetectionChanges.make(
+            detected: [busy(10, 1), detectedAgent(20), busy(30, 2)],
+            sessions: [waiting, quiet, reused],
+            processes: [process(10, "claude"), process(20, "codex"), process(30, "codex", started: 2)]
+        )
+        XCTAssertEqual(changes.work, ["hook:claude-code:s1"])
     }
 }
 

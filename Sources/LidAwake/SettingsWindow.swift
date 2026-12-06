@@ -64,11 +64,13 @@ final class SettingsWindowController {
     }
 
     /// Reads again what can change outside the app: Launch at login approved in System Settings,
-    /// the power source, the command line tool installed or removed in Terminal.
+    /// the power source, the command line tool installed or removed in Terminal, an agent's hooks
+    /// changed in its settings file.
     private func refresh() {
         models.launchAtLogin.refresh()
         models.powerStatus.refresh()
         models.commandLineTool.refresh()
+        apps.hooks.refresh()
     }
 
     /// The window offscreen on `pane`, for `--render-window`.
@@ -77,6 +79,7 @@ final class SettingsWindowController {
         self.window = window
         window.appearance = appearance
         apps.monitor.start()
+        apps.hooks.refresh()
         tabs?.select(pane)
         window.setFrameOrigin(NSPoint(x: -10_000, y: -10_000))
         window.orderFrontRegardless()
@@ -233,7 +236,7 @@ extension SettingsPane {
         switch self {
         case .general: return 330
         case .protections: return 374
-        case .agents: return 500
+        case .agents: return 600
         case .alerts: return 520
         }
     }

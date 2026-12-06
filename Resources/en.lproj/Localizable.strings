@@ -325,3 +325,23 @@
 "when the battery reached %@" = "when the battery reached %@";
 "when the timer cap ran out" = "when the timer cap ran out";
 "Work done" = "Work done";
+
+/* Agent hooks */
+"%@ is not valid JSON." = "%@ is not valid JSON.";
+"%@ sets hooks in a form Dead Awake cannot add to." = "%@ sets hooks in a form Dead Awake cannot add to.";
+"Dead Awake could not read %@." = "Dead Awake could not read %@.";
+"Dead Awake could not write %@." = "Dead Awake could not write %@.";
+"The hook named no session." = "The hook named no session.";
+"hook takes claude-code or codex" = "hook takes claude-code or codex";
+"Agent hooks" = "Agent hooks";
+"Hooks tell Dead Awake when an agent works, waits for you or is done. They pass on no prompt, question or output." = "Hooks tell Dead Awake when an agent works, waits for you or is done. They pass on no prompt, question or output.";
+"Connect" = "Connect";
+"Disconnect" = "Disconnect";
+"Connect %@" = "Connect %@";
+"Disconnect %@" = "Disconnect %@";
+"Not connected" = "Not connected";
+"Connected" = "Connected";
+"Connected. Approve the hooks once in Codex with /hooks." = "Connected. Approve the hooks once in Codex with /hooks.";
+"Out of date. Connect again to update the hooks." = "Out of date. Connect again to update the hooks.";
+"Hooks for Claude Code and Codex" = "Hooks for Claude Code and Codex";
+"Connect them in Settings > Agents, and Dead Awake knows when an agent works, waits for you or is done." = "Connect them in Settings > Agents, and Dead Awake knows when an agent works, waits for you or is done.";

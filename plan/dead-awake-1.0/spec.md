@@ -20,7 +20,7 @@ The decisions behind this spec live on the GitHub map [Set Dead Awake apart from
 | 01 | [Session model and main switch](issues/01-session-model-and-main-switch.md), resolved | None |
 | 02 | [Detect agents, builds and sleep assertions](issues/02-detection.md), resolved | 01 |
 | 03 | [The dead-awake command line tool](issues/03-cli.md), resolved | 01 |
-| 04 | [Claude Code and Codex hooks](issues/04-agent-hooks.md) | 02, 03, 06 |
+| 04 | [Claude Code and Codex hooks](issues/04-agent-hooks.md), resolved | 02, 03, 06 |
 | 05 | [Night strip popover and menu bar icon](issues/05-night-strip-popover.md) | 01, 06, 09 |
 | 06 | [Settings window](issues/06-settings-window.md), resolved | 01, 02 |
 | 07 | [Alerts through notifications and ntfy](issues/07-alerts.md), resolved | 01, 06 |

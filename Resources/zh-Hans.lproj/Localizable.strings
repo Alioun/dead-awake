@@ -325,3 +325,23 @@
 "when the battery reached %@" = "电池达到 %@";
 "when the timer cap ran out" = "定时上限已到";
 "Work done" = "工作完成";
+
+/* Agent hooks */
+"%@ is not valid JSON." = "%@ 不是有效的 JSON。";
+"%@ sets hooks in a form Dead Awake cannot add to." = "%@ 设置钩子的方式让 Dead Awake 无法添加。";
+"Dead Awake could not read %@." = "Dead Awake 无法读取 %@。";
+"Dead Awake could not write %@." = "Dead Awake 无法写入 %@。";
+"The hook named no session." = "钩子未指明会话。";
+"hook takes claude-code or codex" = "hook 接受 claude-code 或 codex";
+"Agent hooks" = "代理钩子";
+"Hooks tell Dead Awake when an agent works, waits for you or is done. They pass on no prompt, question or output." = "钩子会告诉 Dead Awake 代理何时在工作、在等你或已完成。它们不会传递任何提示词、问题或输出。";
+"Connect" = "连接";
+"Disconnect" = "断开连接";
+"Connect %@" = "连接 %@";
+"Disconnect %@" = "断开 %@";
+"Not connected" = "未连接";
+"Connected" = "已连接";
+"Connected. Approve the hooks once in Codex with /hooks." = "已连接。请在 Codex 中用 /hooks 批准一次这些钩子。";
+"Out of date. Connect again to update the hooks." = "已过时。请重新连接以更新钩子。";
+"Hooks for Claude Code and Codex" = "Claude Code 和 Codex 的钩子";
+"Connect them in Settings > Agents, and Dead Awake knows when an agent works, waits for you or is done." = "在“设置 > 代理”中连接它们，Dead Awake 就能知道代理何时在工作、在等你或已完成。";

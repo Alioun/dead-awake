@@ -37,6 +37,8 @@ public enum DeadAwakeTool {
             return ask(.report(name: name, state: state, folder: currentFolder)) { reply in
                 reply == .done ? "" : nil
             }
+        case .success(.hook(let agent)):
+            return HookCommand.run(agent, input: FileHandle.standardInput.readDataToEndOfFile())
         }
     }
 

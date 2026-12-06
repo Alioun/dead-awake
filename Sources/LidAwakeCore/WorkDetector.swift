@@ -79,6 +79,12 @@ public final class WorkDetector {
             for id in changes.finish {
                 registry.finish(id: id)
             }
+            for id in changes.work {
+                registry.update(id: id, state: .working)
+            }
+            for id in changes.rest {
+                registry.update(id: id, state: .waiting)
+            }
         }
     }
 }

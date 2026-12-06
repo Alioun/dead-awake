@@ -151,10 +151,11 @@ public struct SystemProcessTimes: ProcessTimeSource {
         var pids = [pid_t](repeating: 0, count: Int(capacity) + 64)
         let count = pids.withUnsafeMutableBytes { proc_listallpids($0.baseAddress, Int32($0.count)) }
         guard count > 0 else { return nil }
-        return pids.prefix(Int(count)).compactMap(Self.time(of:))
+        return pids.prefix(Int(count)).compactMap(Self.reading(of:))
     }
 
-    private static func time(of pid: pid_t) -> ProcessTime? {
+    /// One process; nil when it is gone or cannot be read.
+    public static func reading(of pid: pid_t) -> ProcessTime? {
         var usage = rusage_info_v2()
         let result = withUnsafeMutablePointer(to: &usage) { pointer in
             pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {

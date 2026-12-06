@@ -76,6 +76,8 @@ final class CommandLineProtocolTests: XCTestCase {
             .beginRun(name: "line\nbreak", folder: nil),
             .finishRun(exitCode: 2, notify: true),
             .report(name: "nightly", state: .waiting, folder: nil),
+            .hook(HookReport(agent: .claudeCode, session: "s1", state: .working, folder: "/tmp/x", pid: 42, startTime: 7)),
+            .hook(HookReport(agent: .codex, session: "s2", state: .done, folder: nil)),
         ]
         for request in requests {
             let data = try CommandLineJSON.encoder().encode(request)

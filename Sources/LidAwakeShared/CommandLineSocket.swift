@@ -109,6 +109,14 @@ public final class LineConnection {
         close()
     }
 
+    /// Makes a read or write that waits longer than `seconds` fail instead of blocking.
+    public func setTimeout(_ seconds: Int) {
+        var time = timeval(tv_sec: seconds, tv_usec: 0)
+        let size = socklen_t(MemoryLayout<timeval>.size)
+        _ = setsockopt(descriptor, SOL_SOCKET, SO_RCVTIMEO, &time, size)
+        _ = setsockopt(descriptor, SOL_SOCKET, SO_SNDTIMEO, &time, size)
+    }
+
     public func close() {
         guard !isClosed else { return }
         isClosed = true

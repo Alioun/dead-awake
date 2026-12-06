@@ -8,11 +8,15 @@ import UniformTypeIdentifiers
 @MainActor
 final class AgentsPaneState {
     let monitor: WatchedAppsMonitor
+    let hooks: AgentHooks
     let keyboard = WatchedAppsKeyboard()
     let turnedOff = WatchedAppsTurnedOffRows()
 
-    init(monitor: WatchedAppsMonitor? = nil) {
+    init(monitor: WatchedAppsMonitor? = nil, hooks: AgentHooks? = nil) {
         self.monitor = monitor ?? WatchedAppsMonitor()
+        self.hooks = hooks ?? AgentHooks(installer: AgentHookInstaller(
+            tool: CommandLineToolLink.bundledURL(inBundle: Bundle.main.bundleURL).path
+        ))
     }
 
     /// Takes the keys off the list, as when the pane is left.
@@ -84,7 +88,7 @@ enum AppDisplayName {
     }
 }
 
-/// The Agents pane: apps that count as work while they are open. Ticket 04 adds the agent hooks here.
+/// The Agents pane: the agents' hooks, and apps that count as work while they are open.
 struct AgentsSettingsPane: View {
     @ObservedObject var preferences: SafetyPreferences
     let state: AgentsPaneState
@@ -96,6 +100,7 @@ struct AgentsSettingsPane: View {
             preferences: preferences,
             icon: icon,
             monitor: state.monitor,
+            hooks: state.hooks,
             keyboard: state.keyboard,
             turnedOff: state.turnedOff,
             addOtherApp: addOtherApp
@@ -107,6 +112,7 @@ private struct AgentsPaneList: View {
     @ObservedObject var preferences: SafetyPreferences
     let icon: (String) -> NSImage
     @ObservedObject var monitor: WatchedAppsMonitor
+    let hooks: AgentHooks
     let keyboard: WatchedAppsKeyboard
     @ObservedObject var turnedOff: WatchedAppsTurnedOffRows
     let addOtherApp: () -> Void
@@ -121,6 +127,7 @@ private struct AgentsPaneList: View {
             name: AppDisplayName.of
         )
         WatchedAppsContent(
+            hooks: hooks,
             list: list,
             canAdd: WatchedAppSelection.canAdd(to: preferences.watchedAppPaths),
             icon: icon,
@@ -160,6 +167,7 @@ final class WatchedAppsKeyboard: ObservableObject {
 }
 
 struct WatchedAppsContent: View {
+    let hooks: AgentHooks
     let list: WatchedAppList
     let canAdd: Bool
     let icon: (String) -> NSImage
@@ -173,6 +181,7 @@ struct WatchedAppsContent: View {
         VStack(spacing: 0) {
             ScrollViewReader { proxy in
                 Form {
+                    AgentHooksSection(hooks: hooks)
                     Section {
                         ForEach(list.open) { entry in
                             row(entry, state: openState(entry))

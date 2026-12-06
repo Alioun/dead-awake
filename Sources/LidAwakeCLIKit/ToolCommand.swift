@@ -11,6 +11,8 @@ public enum ToolCommand: Equatable {
     case mode(SwitchPosition)
     /// `report <name> working|waiting|done`
     case report(name: String, state: ReportState)
+    /// `hook claude-code|codex`, run by an agent's hook with the event on stdin.
+    case hook(HookAgent)
     case help
 
     public struct UsageError: Error, Equatable {
@@ -22,6 +24,7 @@ public enum ToolCommand: Equatable {
            dead-awake status [--json]
            dead-awake mode off|auto|on
            dead-awake report <name> working|waiting|done
+           dead-awake hook claude-code|codex
     """
 
     /// `arguments` leaves out the program name.
@@ -53,6 +56,11 @@ public enum ToolCommand: Equatable {
                 return failure(String(localized: "report takes working, waiting or done, not \(rest[1])", bundle: Strings.bundle))
             }
             return .success(.report(name: rest[0], state: state))
+        case "hook":
+            guard rest.count == 1, let agent = HookAgent(rawValue: rest[0]) else {
+                return failure(String(localized: "hook takes claude-code or codex", bundle: Strings.bundle))
+            }
+            return .success(.hook(agent))
         default:
             return failure(String(localized: "unknown command \(verb)", bundle: Strings.bundle))
         }

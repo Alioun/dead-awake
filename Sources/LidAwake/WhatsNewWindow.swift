@@ -8,6 +8,7 @@ enum WhatsNewFeature: Hashable {
     case sessions
     case commandLine
     case settings
+    case agentHooks
 
     var title: Text {
         switch self {
@@ -15,6 +16,7 @@ enum WhatsNewFeature: Hashable {
         case .sessions: return Text("Sees agents and builds")
         case .commandLine: return Text("A command line tool")
         case .settings: return Text("Settings in their own window")
+        case .agentHooks: return Text("Hooks for Claude Code and Codex")
         }
     }
 
@@ -28,6 +30,8 @@ enum WhatsNewFeature: Hashable {
             return Text("Scripts and hooks can start a run, read the status and change the switch with dead-awake.")
         case .settings:
             return Text("General, Protections and Agents sit in a standard Settings window. The app follows the system appearance.")
+        case .agentHooks:
+            return Text("Connect them in Settings > Agents, and Dead Awake knows when an agent works, waits for you or is done.")
         }
     }
 
@@ -38,6 +42,7 @@ enum WhatsNewFeature: Hashable {
         case .sessions: return "terminal"
         case .commandLine: return "chevron.left.forwardslash.chevron.right"
         case .settings: return "gearshape"
+        case .agentHooks: return "point.3.connected.trianglepath.dotted"
         }
     }
 }
@@ -52,7 +57,7 @@ struct WhatsNewRelease {
     /// by itself once, on the first launch of the new build, with every version missed since.
     /// Each ticket of Dead Awake 1.0 adds its own line here.
     static let history: [WhatsNewRelease] = [
-        WhatsNewRelease(version: "1.0", features: [.automatic, .sessions, .commandLine, .settings]),
+        WhatsNewRelease(version: "1.0", features: [.automatic, .sessions, .commandLine, .settings, .agentHooks]),
     ]
 
     /// The news marked New in the list.

@@ -22,6 +22,8 @@ public enum CommandLineRequest: Codable, Equatable {
     case beginRun(name: String, folder: String?)
     case finishRun(exitCode: Int32, notify: Bool)
     case report(name: String, state: ReportState, folder: String?)
+    /// An agent's hook reports one event of a session.
+    case hook(HookReport)
 }
 
 /// One line of JSON that the app sends back for each request.

@@ -66,6 +66,14 @@ final class ToolCommandTests: XCTestCase {
         assertUsageError(parse("report", " ", "done"))
     }
 
+    func testHookNamesTheAgent() {
+        XCTAssertEqual(parse("hook", "claude-code"), .success(.hook(.claudeCode)))
+        XCTAssertEqual(parse("hook", "codex"), .success(.hook(.codex)))
+        assertUsageError(parse("hook"))
+        assertUsageError(parse("hook", "cursor"))
+        assertUsageError(parse("hook", "codex", "extra"))
+    }
+
     func testHelpAndUnknownCommands() {
         XCTAssertEqual(parse(), .success(.help))
         XCTAssertEqual(parse("--help"), .success(.help))

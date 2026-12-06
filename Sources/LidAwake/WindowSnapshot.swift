@@ -355,7 +355,10 @@ enum WindowSnapshot {
         let settings = SettingsWindowController(
             models: models,
             defaults: defaults,
-            apps: AgentsPaneState(monitor: WatchedAppsMonitor(fixed: WatchedAppsShot.running)),
+            apps: AgentsPaneState(
+                monitor: WatchedAppsMonitor(fixed: WatchedAppsShot.running),
+                hooks: AgentHooks(fixed: [.claudeCode: .connected, .codex: .notConnected])
+            ),
             // The made-up apps have no icons of their own.
             appIcon: { _ in NSWorkspace.shared.icon(for: .applicationBundle) }
         )

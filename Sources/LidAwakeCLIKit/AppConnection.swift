@@ -2,16 +2,16 @@ import Darwin
 import Foundation
 import LidAwakeShared
 
-/// Connects to the running app, starting it first when nothing answers.
+/// Connects to the running app, starting it first when nothing answers and `launch` allows it.
 enum AppConnection {
     /// How long the tool waits for a freshly started app to listen.
     static let launchTimeout: TimeInterval = 10
 
-    static func open(path: String = CommandLineSocket.defaultPath()) -> LineConnection? {
+    static func open(path: String = CommandLineSocket.defaultPath(), launch: Bool = true) -> LineConnection? {
         if let connection = try? CommandLineSocket.connect(to: path) {
             return connection
         }
-        guard AppLauncher.launch() else { return nil }
+        guard launch, AppLauncher.launch() else { return nil }
         let deadline = Date().addingTimeInterval(launchTimeout)
         while Date() < deadline {
             usleep(100_000)

@@ -325,3 +325,23 @@
 "when the battery reached %@" = "когда батарея достигла %@";
 "when the timer cap ran out" = "по истечении лимита таймера";
 "Work done" = "Работа завершена";
+
+/* Agent hooks */
+"%@ is not valid JSON." = "%@ не является корректным JSON.";
+"%@ sets hooks in a form Dead Awake cannot add to." = "В %@ хуки заданы в форме, которую Dead Awake не может дополнить.";
+"Dead Awake could not read %@." = "Dead Awake не удалось прочитать %@.";
+"Dead Awake could not write %@." = "Dead Awake не удалось записать %@.";
+"The hook named no session." = "Хук не указал сеанс.";
+"hook takes claude-code or codex" = "hook принимает claude-code или codex";
+"Agent hooks" = "Хуки агентов";
+"Hooks tell Dead Awake when an agent works, waits for you or is done. They pass on no prompt, question or output." = "Хуки сообщают Dead Awake, когда агент работает, ждёт вас или закончил. Они не передают ни промпт, ни вопрос, ни вывод.";
+"Connect" = "Подключить";
+"Disconnect" = "Отключить";
+"Connect %@" = "Подключить %@";
+"Disconnect %@" = "Отключить %@";
+"Not connected" = "Не подключено";
+"Connected" = "Подключено";
+"Connected. Approve the hooks once in Codex with /hooks." = "Подключено. Один раз одобрите хуки в Codex командой /hooks.";
+"Out of date. Connect again to update the hooks." = "Устарело. Подключите снова, чтобы обновить хуки.";
+"Hooks for Claude Code and Codex" = "Хуки для Claude Code и Codex";
+"Connect them in Settings > Agents, and Dead Awake knows when an agent works, waits for you or is done." = "Подключите их в Настройки > Агенты, и Dead Awake будет знать, когда агент работает, ждёт вас или закончил.";

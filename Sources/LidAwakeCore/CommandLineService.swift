@@ -21,6 +21,7 @@ public final class CommandLineService {
     private let selectMode: (MainSwitch) async -> String?
     private let runFinished: (FinishedRun) -> Void
     private let waitUntilReady: () async -> Void
+    private let homeDirectory: String
     /// The session each connection's `run` holds.
     private var runs: [Int: String] = [:]
 
@@ -32,13 +33,15 @@ public final class CommandLineService {
         snapshot: @escaping () -> StatusSnapshot,
         selectMode: @escaping (MainSwitch) async -> String?,
         runFinished: @escaping (FinishedRun) -> Void = { _ in },
-        waitUntilReady: @escaping () async -> Void = {}
+        waitUntilReady: @escaping () async -> Void = {},
+        homeDirectory: String = NSHomeDirectory()
     ) {
         self.registry = registry
         self.snapshot = snapshot
         self.selectMode = selectMode
         self.runFinished = runFinished
         self.waitUntilReady = waitUntilReady
+        self.homeDirectory = homeDirectory
     }
 
     public func handle(_ request: CommandLineRequest, connection: Int) async -> CommandLineReply {
@@ -85,6 +88,24 @@ public final class CommandLineService {
                 registry.finish(id: id)
             }
             return .done
+        case .hook(let report):
+            guard let session = Self.trimmed(report.session) else { return .refused(String(localized: "The hook named no session.")) }
+            let id = Self.hookID(agent: report.agent, session: session)
+            switch report.state {
+            case .working, .waiting:
+                registry.begin(
+                    id: id,
+                    kind: .agent,
+                    name: report.agent.displayName,
+                    projectFolder: DetectionRules.projectFolder(report.folder, home: homeDirectory),
+                    state: report.state == .working ? .working : .waiting,
+                    process: report.pid.map { WorkSession.Process(pid: $0, startTime: report.startTime) }
+                )
+            case .done:
+                // A session the hooks never started stays unknown: detection shows its process.
+                registry.finish(id: id)
+            }
+            return .done
         }
     }
 
@@ -96,6 +117,14 @@ public final class CommandLineService {
 
     public static func reportID(_ name: String) -> String {
         "report:" + name
+    }
+
+    /// Every id a hook gives starts with this.
+    nonisolated public static let hookIDPrefix = "hook:"
+
+    /// The session id keeps sessions apart, also two sessions of one agent in one folder.
+    nonisolated public static func hookID(agent: HookAgent, session: String) -> String {
+        "\(hookIDPrefix)\(agent.rawValue):\(session)"
     }
 
     static func trimmed(_ name: String) -> String? {

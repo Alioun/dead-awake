@@ -325,3 +325,23 @@
 "when the battery reached %@" = "バッテリーが%@に到達";
 "when the timer cap ran out" = "タイマー上限に到達";
 "Work done" = "作業完了";
+
+/* Agent hooks */
+"%@ is not valid JSON." = "%@ は有効な JSON ではありません。";
+"%@ sets hooks in a form Dead Awake cannot add to." = "%@ のフックは Dead Awake が追加できない形式で設定されています。";
+"Dead Awake could not read %@." = "Dead Awake は %@ を読み込めませんでした。";
+"Dead Awake could not write %@." = "Dead Awake は %@ に書き込めませんでした。";
+"The hook named no session." = "フックがセッションを指定していません。";
+"hook takes claude-code or codex" = "hook には claude-code か codex を指定してください";
+"Agent hooks" = "エージェントのフック";
+"Hooks tell Dead Awake when an agent works, waits for you or is done. They pass on no prompt, question or output." = "フックは、エージェントが作業中か、入力待ちか、完了したかを Dead Awake に伝えます。プロンプト、質問、出力は渡しません。";
+"Connect" = "接続";
+"Disconnect" = "接続解除";
+"Connect %@" = "%@ を接続";
+"Disconnect %@" = "%@ の接続を解除";
+"Not connected" = "未接続";
+"Connected" = "接続済み";
+"Connected. Approve the hooks once in Codex with /hooks." = "接続済み。Codex で /hooks を使って一度フックを承認してください。";
+"Out of date. Connect again to update the hooks." = "古い設定です。もう一度接続してフックを更新してください。";
+"Hooks for Claude Code and Codex" = "Claude Code と Codex のフック";
+"Connect them in Settings > Agents, and Dead Awake knows when an agent works, waits for you or is done." = "「設定」＞「エージェント」で接続すると、エージェントが作業中か、入力待ちか、完了したかを Dead Awake が把握します。";

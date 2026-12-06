@@ -92,6 +92,52 @@ final class CommandLineServiceTests: XCTestCase {
         XCTAssertEqual(registry.running.first?.name, start)
     }
 
+    private func hook(_ session: String, _ state: ReportState, agent: HookAgent = .claudeCode, folder: String? = "/tmp/app", pid: Int32? = 40) async -> CommandLineReply {
+        await service.handle(.hook(HookReport(agent: agent, session: session, state: state, folder: folder, pid: pid, startTime: 7)), connection: 9)
+    }
+
+    func testAHookHoldsOneAgentSessionPerSessionID() async {
+        let first = await hook("s1", .working)
+        XCTAssertEqual(first, .done)
+        _ = await hook("s2", .waiting, agent: .codex, folder: "/tmp/other", pid: 41)
+        _ = await hook("s3", .working, folder: "/tmp/app", pid: 42)
+        XCTAssertEqual(registry.running.map(\.id), ["hook:claude-code:s1", "hook:codex:s2", "hook:claude-code:s3"])
+        let session = registry.session(id: "hook:claude-code:s1")
+        XCTAssertEqual(session?.kind, .agent)
+        XCTAssertEqual(session?.name, "Claude Code")
+        XCTAssertEqual(session?.projectFolder, "/tmp/app")
+        XCTAssertEqual(session?.process, WorkSession.Process(pid: 40, startTime: 7))
+        XCTAssertEqual(registry.session(id: "hook:codex:s2")?.state, .waiting)
+
+        _ = await hook("s1", .waiting)
+        XCTAssertEqual(registry.session(id: "hook:claude-code:s1")?.state, .waiting)
+        _ = await hook("s1", .done)
+        XCTAssertEqual(registry.session(id: "hook:claude-code:s1")?.state, .finished)
+        _ = await hook("s1", .working)
+        XCTAssertEqual(registry.session(id: "hook:claude-code:s1")?.state, .working, "the next prompt starts it again")
+    }
+
+    func testAHookInTheHomeFolderNamesNoProject() async {
+        service = CommandLineService(
+            registry: registry,
+            snapshot: { StatusSnapshot(mode: .automatic, keepingAwake: false, paused: false, sleepsAt: nil, sessions: []) },
+            selectMode: { _ in nil },
+            homeDirectory: "/Users/me"
+        )
+        _ = await hook("s1", .working, folder: "/Users/me/")
+        XCTAssertNil(registry.session(id: "hook:claude-code:s1")?.projectFolder)
+    }
+
+    func testDoneForAnUnknownSessionAddsNothing() async {
+        let reply = await hook("never", .done)
+        XCTAssertEqual(reply, .done)
+        XCTAssertTrue(registry.sessions.isEmpty)
+    }
+
+    func testAHookWithoutASessionIsRefused() async {
+        guard case .refused = await hook(" ", .working) else { return XCTFail("expected a refusal") }
+    }
+
     func testModeReturnsTheStatusOrTheRefusal() async {
         let moved = await service.handle(.setMode(.on), connection: 1)
         guard case .status = moved else { return XCTFail("got \(moved)") }

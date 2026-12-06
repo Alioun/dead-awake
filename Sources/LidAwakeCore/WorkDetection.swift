@@ -22,13 +22,10 @@ public enum AgentKind: String, CaseIterable {
         self != .t3Code
     }
 
-    /// The agent a process runs, by its name or, for an app, by its executable.
+    /// The agent a process runs, by its name or by its executable.
     public static func of(_ process: ProcessTime) -> AgentKind? {
-        switch process.name {
-        case "claude": return .claudeCode
-        case "codex": return .codex
-        default: break
-        }
+        if HookAgent.claudeCode.runs(process) { return .claudeCode }
+        if HookAgent.codex.runs(process) { return .codex }
         guard let path = process.path, isT3CodeApp(path) else { return nil }
         return .t3Code
     }
@@ -107,6 +104,12 @@ public struct DetectedSession: Equatable {
     public let process: WorkSession.Process?
     /// What a build runs, such as swift-frontend, for the run report.
     public let subject: String?
+    /// The programs an agent started spent processor time or held a sleep request within the last
+    /// minute, as a background command does after a turn ended or while the agent waits for the user.
+    public let childrenBusy: Bool
+    /// How long the agent and everything it started stayed quiet: no processor time, no change to
+    /// its log and no sleep request.
+    public let quietFor: TimeInterval
 
     public init(
         id: String,
@@ -115,7 +118,9 @@ public struct DetectedSession: Equatable {
         projectFolder: String? = nil,
         state: WorkSession.State = .working,
         process: WorkSession.Process? = nil,
-        subject: String? = nil
+        subject: String? = nil,
+        childrenBusy: Bool = false,
+        quietFor: TimeInterval = 0
     ) {
         self.id = id
         self.kind = kind
@@ -124,6 +129,8 @@ public struct DetectedSession: Equatable {
         self.state = state
         self.process = process
         self.subject = subject
+        self.childrenBusy = childrenBusy
+        self.quietFor = quietFor
     }
 }
 
@@ -143,6 +150,10 @@ public struct DetectionRules {
     public static let agentCores = 0.05
     /// An agent stays working this long after it was last active, then it waits.
     public static let agentLinger: TimeInterval = 60
+    /// A hook's working session waits once its agent stayed quiet this long. Claude Code skips its
+    /// Stop hook when the user interrupts a turn, and in T3 Code no idle notification follows.
+    /// Claude Code's Bash tool stops a command after 10 minutes, so a quiet tool ends before this.
+    public static let hookQuietLimit: TimeInterval = 15 * 60
 
     private struct ProcessKey: Hashable {
         let pid: Int32
@@ -152,8 +163,11 @@ public struct DetectionRules {
     private var lastTime: TimeInterval?
     private var lastProcesses: [ProcessTime]?
     private var lastTreeSeconds: [ProcessKey: Double] = [:]
+    private var lastChildSeconds: [ProcessKey: Double] = [:]
     private var lastLogModified: [ProcessKey: Date] = [:]
     private var lastActive: [ProcessKey: TimeInterval] = [:]
+    private var lastChildActive: [ProcessKey: TimeInterval] = [:]
+    private var firstSeen: [ProcessKey: TimeInterval] = [:]
     private var loadSamples: [(time: TimeInterval, busySeconds: Double)] = []
 
     public init() {}
@@ -230,13 +244,27 @@ public struct DetectionRules {
             let key = ProcessKey(pid: process.pid, startTime: process.startTime)
             seen.insert(key)
             let details = reading.agentDetails[process.pid]
-            var active = heldByAgent.contains(process.pid)
+            let holdsSleep = heldByAgent.contains(process.pid)
+            var active = holdsSleep
+            if firstSeen[key] == nil {
+                firstSeen[key] = reading.time
+            }
 
             let treeSeconds = Self.treeSeconds(of: process, children: children, agents: agentPIDs)
-            if kind.countsProcessorTime, let lastTime, reading.time > lastTime, let before = lastTreeSeconds[key] {
-                active = active || (treeSeconds - before) / (reading.time - lastTime) > Self.agentCores
+            // The programs it started that still run; one that ended drops out, so a fall counts as none.
+            let childSeconds = treeSeconds - process.cpuSecondsWithReaped
+            var childrenBusy = holdsSleep
+            if kind.countsProcessorTime, let lastTime, reading.time > lastTime {
+                let span = reading.time - lastTime
+                if let before = lastTreeSeconds[key] {
+                    active = active || (treeSeconds - before) / span > Self.agentCores
+                }
+                if let before = lastChildSeconds[key] {
+                    childrenBusy = childrenBusy || (childSeconds - before) / span > Self.agentCores
+                }
             }
             lastTreeSeconds[key] = treeSeconds
+            lastChildSeconds[key] = childSeconds
 
             if let modified = details?.logModified {
                 if let before = lastLogModified[key], modified > before {
@@ -248,19 +276,29 @@ public struct DetectionRules {
             if active {
                 lastActive[key] = reading.time
             }
+            if childrenBusy {
+                lastChildActive[key] = reading.time
+            }
             let working = lastActive[key].map { reading.time - $0 <= Self.agentLinger } ?? false
+            let childrenWorking = lastChildActive[key].map { reading.time - $0 <= Self.agentLinger } ?? false
+            let quietSince = lastActive[key] ?? firstSeen[key] ?? reading.time
             sessions.append(DetectedSession(
                 id: "\(Self.idPrefix)agent:\(process.pid):\(process.startTime)",
                 kind: .agent,
                 name: kind.displayName,
                 projectFolder: Self.projectFolder(details?.workingDirectory, home: reading.homeDirectory),
                 state: working ? .working : .waiting,
-                process: WorkSession.Process(pid: process.pid, startTime: process.startTime)
+                process: WorkSession.Process(pid: process.pid, startTime: process.startTime),
+                childrenBusy: childrenWorking,
+                quietFor: reading.time - quietSince
             ))
         }
         lastTreeSeconds = lastTreeSeconds.filter { seen.contains($0.key) }
+        lastChildSeconds = lastChildSeconds.filter { seen.contains($0.key) }
         lastLogModified = lastLogModified.filter { seen.contains($0.key) }
         lastActive = lastActive.filter { seen.contains($0.key) }
+        lastChildActive = lastChildActive.filter { seen.contains($0.key) }
+        firstSeen = firstSeen.filter { seen.contains($0.key) }
         return sessions
     }
 
@@ -315,7 +353,8 @@ public struct DetectionRules {
         processes.contains { process in process.path.map { $0.hasPrefix(app + "/Contents/MacOS/") } ?? false }
     }
 
-    private static func projectFolder(_ directory: String?, home: String) -> String? {
+    /// The folder a session names: nil for none, for the root and for the home folder.
+    static func projectFolder(_ directory: String?, home: String) -> String? {
         guard let directory, !directory.isEmpty else { return nil }
         let trimmed = directory.count > 1 && directory.hasSuffix("/") ? String(directory.dropLast()) : directory
         let homeTrimmed = home.count > 1 && home.hasSuffix("/") ? String(home.dropLast()) : home
@@ -328,10 +367,26 @@ public struct DetectionChanges: Equatable {
     public let begin: [DetectedSession]
     /// Sessions to finish: detected ones that are gone, and any session whose process exited.
     public let finish: [String]
+    /// Waiting sessions of a hook whose agent's programs are busy, so they count as working. The
+    /// agent's next hook sets the state again.
+    public let work: [String]
+    /// Working sessions of a hook whose agent stayed quiet for `DetectionRules.hookQuietLimit`, so
+    /// they wait. The agent's next hook sets the state again.
+    public let rest: [String]
+
+    public init(begin: [DetectedSession], finish: [String], work: [String] = [], rest: [String] = []) {
+        self.begin = begin
+        self.finish = finish
+        self.work = work
+        self.rest = rest
+    }
 
     /// A detected session whose process already has a session from a hook or the command line tool
-    /// is left out, so each process shows once. A running session from any source whose process is no
-    /// longer in the list ends, even when no hook reported it; nothing ends while the list is unreadable.
+    /// is left out, so each process shows once. That holds for a session a hook ended too, while its
+    /// agent still runs, so the agent does not come back as a second session after each turn, unless
+    /// what the agent started still works: then the detected session shows that work. A running
+    /// session from any source whose process is no longer in the list ends, even when no hook
+    /// reported it; nothing ends while the list is unreadable.
     public static func make(
         detected: [DetectedSession],
         sessions: [WorkSession],
@@ -348,6 +403,8 @@ public struct DetectionChanges: Equatable {
             guard let startTime = alive[process.pid] else { return true }
             return process.startTime.map { $0 != startTime } ?? false
         }
+        let isHooked = { (id: String) in id.hasPrefix(CommandLineService.hookIDPrefix) }
+        let endedByHook = sessions.filter { $0.state == .finished && isHooked($0.id) }.compactMap(\.process)
         let reported = running.filter { !isDetected($0.id) }.compactMap(\.process)
         let ended = running.filter { session in
             !isDetected(session.id) && session.process.map(exited) == true
@@ -355,11 +412,39 @@ public struct DetectionChanges: Equatable {
         // Only a reported process that still runs hides a detected one, so a new process with a
         // reused number shows at once.
         let reportedPIDs = Set(reported.filter { !exited($0) }.map(\.pid))
-        let begin = detected.filter { session in
-            session.process.map { !reportedPIDs.contains($0.pid) } ?? true
+        let endedPIDs = Set(endedByHook.filter { !exited($0) }.map(\.pid))
+        let begin = detected.compactMap { session -> DetectedSession? in
+            guard let process = session.process else { return session }
+            if reportedPIDs.contains(process.pid) { return nil }
+            guard endedPIDs.contains(process.pid) else { return session }
+            // After the turn, only a background command or a sleep request it holds is work.
+            guard session.childrenBusy else { return nil }
+            return DetectedSession(
+                id: session.id,
+                kind: session.kind,
+                name: session.name,
+                projectFolder: session.projectFolder,
+                state: .working,
+                process: session.process,
+                subject: session.subject,
+                childrenBusy: true,
+                quietFor: session.quietFor
+            )
         }
         let shown = Set(begin.map(\.id))
         let finish = running.filter { isDetected($0.id) && !shown.contains($0.id) }.map(\.id) + ended.map(\.id)
-        return DetectionChanges(begin: begin, finish: finish)
+        let agent = { (session: WorkSession) -> DetectedSession? in
+            guard isHooked(session.id), let process = session.process, !exited(process) else { return nil }
+            return detected.first { found in
+                guard let seen = found.process else { return false }
+                return seen.pid == process.pid && (process.startTime == nil || seen.startTime == process.startTime)
+            }
+        }
+        let work = running.filter { $0.state == .waiting && agent($0)?.childrenBusy == true }.map(\.id)
+        let rest = running.filter { session in
+            guard session.state == .working, let found = agent(session) else { return false }
+            return found.quietFor >= DetectionRules.hookQuietLimit
+        }.map(\.id)
+        return DetectionChanges(begin: begin, finish: finish, work: work, rest: rest)
     }
 }
