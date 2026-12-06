@@ -1,6 +1,6 @@
 # 09: Record each closed-lid run and show it in a run report window
 
-Status: ready-for-agent
+Status: claimed
 Type: AFK task
 Blocked by: 01, 02
 Sources: [Keep, rework or drop each LidAwake feature](https://github.com/Alioun/dead-awake/issues/5), [Visual design built around running work](https://github.com/Alioun/dead-awake/issues/9), `docs/design/run-report-dark.png`
