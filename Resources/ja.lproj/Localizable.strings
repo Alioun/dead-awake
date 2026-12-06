@@ -204,3 +204,34 @@
 "Build running" = "ビルド実行中";
 "A chosen app counts as work while it is open." = "選んだアプリは、開いている間は作業としてカウントされます。";
 "Counts as work now" = "作業としてカウント中";
+
+/* Command line tool */
+"Install command line tool" = "コマンドラインツールをインストール";
+"Command line tool installed" = "コマンドラインツールはインストール済みです";
+"Another file is already at %@." = "%@ には別のファイルがすでにあります。";
+"The command line tool could not be installed." = "コマンドラインツールをインストールできませんでした。";
+"Open Dead Awake to finish the change." = "変更を完了するにはDead Awakeを開いてください。";
+"status takes only --json" = "status に指定できるのは --json だけです";
+"mode takes one of off, auto or on" = "mode には off、auto、on のいずれかを指定してください";
+"report takes a name and working, waiting or done" = "report には名前と working、waiting、done のいずれかを指定してください";
+"report needs a name" = "report には名前が必要です";
+"report takes working, waiting or done, not %@" = "report には working、waiting、done のいずれかを指定してください（%@ は使えません）";
+"unknown command %@" = "不明なコマンドです：%@";
+"--name needs a value" = "--name には値が必要です";
+"unknown option %@ for run. Put the command after --." = "run の不明なオプションです：%@。コマンドは -- の後に書いてください。";
+"run needs a command after --" = "run には -- の後にコマンドが必要です";
+"Dead Awake could not be reached. Is the app installed?" = "Dead Awakeに接続できません。アプリはインストールされていますか？";
+"The connection to Dead Awake failed: %@" = "Dead Awakeとの接続に失敗しました：%@";
+"Dead Awake gave an answer the tool did not expect." = "Dead Awakeから予期しない応答がありました。";
+"Dead Awake could not be reached. The command runs without a session." = "Dead Awakeに接続できません。コマンドはセッションなしで実行されます。";
+"%@: command not found" = "%@：コマンドが見つかりません";
+"Sleeps at %@" = "%@ にスリープします";
+"No sessions are running." = "実行中のセッションはありません。";
+"since %@" = "%@ から";
+"Mode: %@, paused on battery" = "モード：%@、バッテリー電源で一時停止中";
+"Mode: %@, keeping the Mac awake" = "モード：%@、Macをスリープさせません";
+"Mode: %@" = "モード：%@";
+"The run needs a name." = "実行には名前が必要です。";
+"No run is open on this connection." = "この接続で開いている実行はありません。";
+"The report needs a name." = "報告には名前が必要です。";
+"Dead Awake did not understand the request. The tool and the app may come from different builds." = "Dead Awakeはリクエストを理解できませんでした。ツールとアプリのビルドが異なる可能性があります。";

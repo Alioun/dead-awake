@@ -204,3 +204,34 @@
 "Build running" = "正在构建";
 "A chosen app counts as work while it is open." = "所选应用在打开期间计为工作。";
 "Counts as work now" = "当前计为工作";
+
+/* Command line tool */
+"Install command line tool" = "安装命令行工具";
+"Command line tool installed" = "命令行工具已安装";
+"Another file is already at %@." = "%@ 处已有另一个文件。";
+"The command line tool could not be installed." = "无法安装命令行工具。";
+"Open Dead Awake to finish the change." = "打开 Dead Awake 以完成更改。";
+"status takes only --json" = "status 只接受 --json";
+"mode takes one of off, auto or on" = "mode 只接受 off、auto 或 on";
+"report takes a name and working, waiting or done" = "report 需要一个名称以及 working、waiting 或 done";
+"report needs a name" = "report 需要一个名称";
+"report takes working, waiting or done, not %@" = "report 只接受 working、waiting 或 done，不接受 %@";
+"unknown command %@" = "未知命令：%@";
+"--name needs a value" = "--name 需要一个值";
+"unknown option %@ for run. Put the command after --." = "run 的未知选项：%@。请把命令放在 -- 之后。";
+"run needs a command after --" = "run 需要在 -- 之后提供命令";
+"Dead Awake could not be reached. Is the app installed?" = "无法连接 Dead Awake。应用已安装吗？";
+"The connection to Dead Awake failed: %@" = "与 Dead Awake 的连接失败：%@";
+"Dead Awake gave an answer the tool did not expect." = "Dead Awake 给出了意外的回应。";
+"Dead Awake could not be reached. The command runs without a session." = "无法连接 Dead Awake。命令将在没有会话的情况下运行。";
+"%@: command not found" = "%@：找不到命令";
+"Sleeps at %@" = "将于 %@ 睡眠";
+"No sessions are running." = "没有正在运行的会话。";
+"since %@" = "自 %@ 起";
+"Mode: %@, paused on battery" = "模式：%@，使用电池时已暂停";
+"Mode: %@, keeping the Mac awake" = "模式：%@，正在让 Mac 保持唤醒";
+"Mode: %@" = "模式：%@";
+"The run needs a name." = "运行需要一个名称。";
+"No run is open on this connection." = "此连接上没有打开的运行。";
+"The report needs a name." = "报告需要一个名称。";
+"Dead Awake did not understand the request. The tool and the app may come from different builds." = "Dead Awake 无法理解该请求。工具和应用可能来自不同的构建。";

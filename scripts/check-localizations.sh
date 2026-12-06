@@ -12,9 +12,12 @@ cd "$ROOT"
 STRINGS_DIR="$(mktemp -d)"
 trap 'rm -rf "$STRINGS_DIR"' EXIT
 
-swift build --scratch-path .build/localizations --product LidAwake \
-    -Xswiftc -emit-localized-strings \
-    -Xswiftc -emit-localized-strings-path -Xswiftc "$STRINGS_DIR" >/dev/null
+# The command line tool reads the app's tables too, so its strings count as well.
+for PRODUCT in LidAwake LidAwakeCLI; do
+    swift build --scratch-path .build/localizations --product "$PRODUCT" \
+        -Xswiftc -emit-localized-strings \
+        -Xswiftc -emit-localized-strings-path -Xswiftc "$STRINGS_DIR" >/dev/null
+done
 
 for TABLE in Resources/*.lproj/Localizable.strings; do
     plutil -lint -s "$TABLE"

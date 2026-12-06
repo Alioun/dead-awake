@@ -37,6 +37,17 @@ let package = Package(
             dependencies: ["LidAwakeShared"],
             path: "Sources/LidAwakePower"
         ),
+        .target(
+            name: "LidAwakeCLIKit",
+            dependencies: ["LidAwakeShared"],
+            path: "Sources/LidAwakeCLIKit"
+        ),
+        // The dead-awake command line tool, which talks to the running app.
+        .executableTarget(
+            name: "LidAwakeCLI",
+            dependencies: ["LidAwakeCLIKit"],
+            path: "Sources/LidAwakeCLI"
+        ),
         .testTarget(
             name: "LidAwakeCoreTests",
             dependencies: ["LidAwakeCore"],
@@ -46,6 +57,11 @@ let package = Package(
             name: "LidAwakeHelperKitTests",
             dependencies: ["LidAwakeHelperKit"],
             path: "Tests/LidAwakeHelperKitTests"
+        ),
+        .testTarget(
+            name: "LidAwakeCLIKitTests",
+            dependencies: ["LidAwakeCLIKit", "LidAwakeShared"],
+            path: "Tests/LidAwakeCLIKitTests"
         ),
         .testTarget(
             name: "LidAwakeSharedTests",

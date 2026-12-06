@@ -132,10 +132,33 @@ public enum ToolApprovalScript {
     }
 }
 
-public struct SudoToolApproval: ToolApproving {
+public enum AdminShellResult: Equatable {
+    case succeeded
+    case cancelled
+    /// `status` is the script's exit status, or the AppleScript error number.
+    case failed(status: Int?, message: String?)
+}
+
+/// Runs a shell script as root behind the one macOS admin password prompt.
+public enum AdminShell {
     /// The AppleScript error for a prompt the user cancelled.
     static let userCancelled = -128
 
+    /// NSAppleScript runs on the main thread; macOS shows its own password dialog meanwhile.
+    @MainActor
+    public static func run(_ shell: String) -> AdminShellResult {
+        var error: NSDictionary?
+        NSAppleScript(source: ToolApprovalScript.appleScript(running: shell))?.executeAndReturnError(&error)
+        guard let error else { return .succeeded }
+        let number = error[NSAppleScript.errorNumber] as? Int
+        if number == userCancelled {
+            return .cancelled
+        }
+        return .failed(status: number, message: error[NSAppleScript.errorMessage] as? String)
+    }
+}
+
+public struct SudoToolApproval: ToolApproving {
     private let runner: CommandRunning
     private let bundleURL: URL
     private let user: String
@@ -163,7 +186,6 @@ public struct SudoToolApproval: ToolApproving {
         )
     }
 
-    /// NSAppleScript runs on the main thread; macOS shows its own password dialog meanwhile.
     @MainActor
     public func approve() async -> ToolApprovalResult {
         let bundledTool = PrivilegedTool.bundledURL(inBundle: bundleURL)
@@ -178,13 +200,12 @@ public struct SudoToolApproval: ToolApproving {
         ) else {
             return .failed(String(localized: "Your user name has characters that Dead Awake cannot put in a sudoers rule."))
         }
-        var error: NSDictionary?
-        NSAppleScript(source: ToolApprovalScript.appleScript(running: shell))?.executeAndReturnError(&error)
-        if let error {
-            if error[NSAppleScript.errorNumber] as? Int == Self.userCancelled {
-                return .cancelled
-            }
-            let message = error[NSAppleScript.errorMessage] as? String
+        switch AdminShell.run(shell) {
+        case .succeeded:
+            break
+        case .cancelled:
+            return .cancelled
+        case .failed(_, let message):
             return .failed(message ?? String(localized: "The tool that changes sleep settings could not be installed."))
         }
         guard status() == .current else {

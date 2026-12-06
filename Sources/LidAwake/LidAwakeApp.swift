@@ -26,6 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     )
     private(set) lazy var whatsNewWindow = InfoWindowController.whatsNew(accent: accent, choice: whatsNewChoice)
     private(set) lazy var helpWindow = InfoWindowController.help(accent: accent)
+    let commandLineTool = CommandLineToolInstaller()
+    private var commandLineServer: CommandLineServer?
 
     override init() {
         helperClient = HelperClient()
@@ -68,11 +70,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         workDetector.start()
         updates.start()
         openWhatsNewOnFirstLaunch()
-        Task {
+        let restore = Task {
             await helperClient.updateIfOutdated()
             await modeController.clearLeftover()
             // A fresh install starts in Automatic; On is never restored.
             await helperSetup.select(modeController.preferences.mainSwitch.atLaunch)
+        }
+        startCommandLineServer(after: restore)
+        Task {
+            await restore.value
             await wakeScheduler.appDidLaunch()
         }
     }
@@ -90,6 +96,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Answers the dead-awake tool once `restore` has set the switch. Alerts for `run --notify`
+    /// arrive with ticket 07 through `runFinished`.
+    private func startCommandLineServer(after restore: Task<Void, Never>) {
+        let controller = modeController
+        let setup = helperSetup
+        let service = CommandLineService(
+            registry: controller.registry,
+            snapshot: { controller.statusSnapshot() },
+            selectMode: { mode in
+                await setup.select(mode)
+                guard controller.mode != mode else { return nil }
+                if let prompt = setup.prompt {
+                    return "\(prompt.title) \(prompt.text)"
+                }
+                return controller.message?.text ?? String(localized: "Open Dead Awake to finish the change.")
+            },
+            waitUntilReady: { await restore.value }
+        )
+        let server = CommandLineServer(
+            handle: { request, connection in await service.handle(request, connection: connection) },
+            closed: { connection in service.connectionClosed(connection) }
+        )
+        do {
+            try server.start()
+            commandLineServer = server
+        } catch {
+            NSLog("Dead Awake: the socket for the command line tool did not start: %@", String(describing: error))
+        }
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard modeController.isHolding else { return .terminateNow }
         Task {
@@ -100,6 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        commandLineServer?.stop()
         wakeScheduler.appWillTerminate()
     }
 }
@@ -122,6 +159,7 @@ struct LidAwakeApp: App {
                 wake: appDelegate.wakeScheduler,
                 wakePreferences: appDelegate.wakeScheduler.preferences,
                 powerStatus: appDelegate.powerStatus,
+                commandLineTool: appDelegate.commandLineTool,
                 openActivityLog: {
                     // The row is in the menu bar window, which is key while it is open.
                     if let window = NSApp.keyWindow {

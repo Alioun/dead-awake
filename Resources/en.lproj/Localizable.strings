@@ -204,3 +204,34 @@
 "Build running" = "Build running";
 "A chosen app counts as work while it is open." = "A chosen app counts as work while it is open.";
 "Counts as work now" = "Counts as work now";
+
+/* Command line tool */
+"Install command line tool" = "Install command line tool";
+"Command line tool installed" = "Command line tool installed";
+"Another file is already at %@." = "Another file is already at %@.";
+"The command line tool could not be installed." = "The command line tool could not be installed.";
+"Open Dead Awake to finish the change." = "Open Dead Awake to finish the change.";
+"status takes only --json" = "status takes only --json";
+"mode takes one of off, auto or on" = "mode takes one of off, auto or on";
+"report takes a name and working, waiting or done" = "report takes a name and working, waiting or done";
+"report needs a name" = "report needs a name";
+"report takes working, waiting or done, not %@" = "report takes working, waiting or done, not %@";
+"unknown command %@" = "unknown command %@";
+"--name needs a value" = "--name needs a value";
+"unknown option %@ for run. Put the command after --." = "unknown option %@ for run. Put the command after --.";
+"run needs a command after --" = "run needs a command after --";
+"Dead Awake could not be reached. Is the app installed?" = "Dead Awake could not be reached. Is the app installed?";
+"The connection to Dead Awake failed: %@" = "The connection to Dead Awake failed: %@";
+"Dead Awake gave an answer the tool did not expect." = "Dead Awake gave an answer the tool did not expect.";
+"Dead Awake could not be reached. The command runs without a session." = "Dead Awake could not be reached. The command runs without a session.";
+"%@: command not found" = "%@: command not found";
+"Sleeps at %@" = "Sleeps at %@";
+"No sessions are running." = "No sessions are running.";
+"since %@" = "since %@";
+"Mode: %@, paused on battery" = "Mode: %@, paused on battery";
+"Mode: %@, keeping the Mac awake" = "Mode: %@, keeping the Mac awake";
+"Mode: %@" = "Mode: %@";
+"The run needs a name." = "The run needs a name.";
+"No run is open on this connection." = "No run is open on this connection.";
+"The report needs a name." = "The report needs a name.";
+"Dead Awake did not understand the request. The tool and the app may come from different builds." = "Dead Awake did not understand the request. The tool and the app may come from different builds.";

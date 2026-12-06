@@ -16,6 +16,7 @@ struct ContentView: View {
     @ObservedObject var wake: WakeScheduler
     @ObservedObject var wakePreferences: WakePreferences
     @ObservedObject var powerStatus: PowerStatus
+    @ObservedObject var commandLineTool: CommandLineToolInstaller
     let openActivityLog: () -> Void
     let openWatchedApps: () -> Void
     let openWhatsNew: () -> Void
@@ -303,6 +304,7 @@ struct ContentView: View {
         case .checkForUpdates: updatesRow
         case .appearance: appearanceRow
         case .accent: accentRow
+        case .commandLineTool: commandLineToolRow
         case .activityLog: ActivityLogOpenRow(action: openActivityLog)
         case .whatsNew: WindowOpenRow(symbol: "star", title: "What's new", action: openWhatsNew)
         case .howToUse: WindowOpenRow(symbol: "info.circle", title: "How to use Dead Awake", action: openHowToUse)
@@ -494,6 +496,47 @@ struct ContentView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private var commandLineToolRow: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if commandLineTool.isInstalled {
+                HStack {
+                    Text("Command line tool installed")
+                        .font(.system(size: 13))
+                    Spacer()
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 14)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 36)
+                .help(Text(verbatim: CommandLineToolLink.installedPath))
+                .accessibilityElement(children: .combine)
+            } else {
+                Button {
+                    commandLineTool.install()
+                } label: {
+                    HStack {
+                        Text("Install command line tool")
+                            .font(.system(size: 13))
+                        Spacer()
+                    }
+                    .frame(minHeight: 36)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(Text(verbatim: CommandLineToolLink.installedPath))
+            }
+            if let failure = commandLineTool.failure {
+                Text(failure)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .onAppear { commandLineTool.refresh() }
     }
 
     private var updatesRow: some View {

@@ -204,3 +204,34 @@
 "Build running" = "Идёт сборка";
 "A chosen app counts as work while it is open." = "Выбранная программа считается работой, пока она открыта.";
 "Counts as work now" = "Сейчас считается работой";
+
+/* Command line tool */
+"Install command line tool" = "Установить инструмент командной строки";
+"Command line tool installed" = "Инструмент командной строки установлен";
+"Another file is already at %@." = "По пути %@ уже лежит другой файл.";
+"The command line tool could not be installed." = "Не удалось установить инструмент командной строки.";
+"Open Dead Awake to finish the change." = "Откройте Dead Awake, чтобы завершить изменение.";
+"status takes only --json" = "status принимает только --json";
+"mode takes one of off, auto or on" = "mode принимает off, auto или on";
+"report takes a name and working, waiting or done" = "report ждёт имя и working, waiting или done";
+"report needs a name" = "report ждёт имя";
+"report takes working, waiting or done, not %@" = "report принимает working, waiting или done, а не %@";
+"unknown command %@" = "Неизвестная команда: %@";
+"--name needs a value" = "--name ждёт значение";
+"unknown option %@ for run. Put the command after --." = "Неизвестный параметр %@ для run. Укажите команду после --.";
+"run needs a command after --" = "run ждёт команду после --";
+"Dead Awake could not be reached. Is the app installed?" = "Не удаётся связаться с Dead Awake. Приложение установлено?";
+"The connection to Dead Awake failed: %@" = "Соединение с Dead Awake прервалось: %@";
+"Dead Awake gave an answer the tool did not expect." = "Dead Awake ответил неожиданно.";
+"Dead Awake could not be reached. The command runs without a session." = "Не удаётся связаться с Dead Awake. Команда выполняется без сеанса.";
+"%@: command not found" = "%@: команда не найдена";
+"Sleeps at %@" = "Уснёт в %@";
+"No sessions are running." = "Сеансов нет.";
+"since %@" = "с %@";
+"Mode: %@, paused on battery" = "Режим: %@, пауза на аккумуляторе";
+"Mode: %@, keeping the Mac awake" = "Режим: %@, Mac не спит";
+"Mode: %@" = "Режим: %@";
+"The run needs a name." = "Запуску нужно имя.";
+"No run is open on this connection." = "На этом соединении нет открытого запуска.";
+"The report needs a name." = "Отчёту нужно имя.";
+"Dead Awake did not understand the request. The tool and the app may come from different builds." = "Dead Awake не понял запрос. Возможно, инструмент и приложение из разных сборок.";

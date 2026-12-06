@@ -15,6 +15,7 @@ BINARIES=(
     "LidAwake DeadAwake $APP_ID"
     "LidAwakeHelper DeadAwakeHelper $APP_ID.helper"
     "LidAwakePower DeadAwakePower $APP_ID.power"
+    "LidAwakeCLI dead-awake $APP_ID.cli"
 )
 ARCHS=(arm64 x86_64)
 

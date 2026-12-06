@@ -204,3 +204,34 @@
 "Build running" = "빌드 실행 중";
 "A chosen app counts as work while it is open." = "선택한 앱은 열려 있는 동안 작업으로 계산됩니다.";
 "Counts as work now" = "지금 작업으로 계산됨";
+
+/* Command line tool */
+"Install command line tool" = "명령줄 도구 설치";
+"Command line tool installed" = "명령줄 도구 설치됨";
+"Another file is already at %@." = "%@에 이미 다른 파일이 있습니다.";
+"The command line tool could not be installed." = "명령줄 도구를 설치하지 못했습니다.";
+"Open Dead Awake to finish the change." = "변경을 마치려면 Dead Awake를 여세요.";
+"status takes only --json" = "status에는 --json만 쓸 수 있습니다";
+"mode takes one of off, auto or on" = "mode에는 off, auto, on 중 하나를 쓰세요";
+"report takes a name and working, waiting or done" = "report에는 이름과 working, waiting, done 중 하나가 필요합니다";
+"report needs a name" = "report에는 이름이 필요합니다";
+"report takes working, waiting or done, not %@" = "report에는 working, waiting, done 중 하나를 쓰세요. %@은(는) 쓸 수 없습니다";
+"unknown command %@" = "알 수 없는 명령: %@";
+"--name needs a value" = "--name에는 값이 필요합니다";
+"unknown option %@ for run. Put the command after --." = "run의 알 수 없는 옵션: %@. 명령은 -- 뒤에 쓰세요.";
+"run needs a command after --" = "run에는 -- 뒤에 명령이 필요합니다";
+"Dead Awake could not be reached. Is the app installed?" = "Dead Awake에 연결할 수 없습니다. 앱이 설치되어 있나요?";
+"The connection to Dead Awake failed: %@" = "Dead Awake 연결 실패: %@";
+"Dead Awake gave an answer the tool did not expect." = "Dead Awake가 예상하지 못한 응답을 보냈습니다.";
+"Dead Awake could not be reached. The command runs without a session." = "Dead Awake에 연결할 수 없습니다. 명령은 세션 없이 실행됩니다.";
+"%@: command not found" = "%@: 명령을 찾을 수 없음";
+"Sleeps at %@" = "%@에 잠자기";
+"No sessions are running." = "실행 중인 세션이 없습니다.";
+"since %@" = "%@부터";
+"Mode: %@, paused on battery" = "모드: %@, 배터리에서 일시 정지됨";
+"Mode: %@, keeping the Mac awake" = "모드: %@, Mac을 깨어 있게 유지 중";
+"Mode: %@" = "모드: %@";
+"The run needs a name." = "실행에는 이름이 필요합니다.";
+"No run is open on this connection." = "이 연결에 열린 실행이 없습니다.";
+"The report needs a name." = "보고에는 이름이 필요합니다.";
+"Dead Awake did not understand the request. The tool and the app may come from different builds." = "Dead Awake가 요청을 이해하지 못했습니다. 도구와 앱의 빌드가 다를 수 있습니다.";

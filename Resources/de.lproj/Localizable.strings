@@ -204,3 +204,34 @@
 "Build running" = "Build läuft";
 "A chosen app counts as work while it is open." = "Eine ausgewählte App zählt als Arbeit, solange sie geöffnet ist.";
 "Counts as work now" = "Zählt gerade als Arbeit";
+
+/* Command line tool */
+"Install command line tool" = "Befehlszeilenwerkzeug installieren";
+"Command line tool installed" = "Befehlszeilenwerkzeug installiert";
+"Another file is already at %@." = "Unter %@ liegt schon eine andere Datei.";
+"The command line tool could not be installed." = "Das Befehlszeilenwerkzeug ließ sich nicht installieren.";
+"Open Dead Awake to finish the change." = "Öffne Dead Awake, um die Änderung abzuschließen.";
+"status takes only --json" = "status nimmt nur --json an";
+"mode takes one of off, auto or on" = "mode nimmt off, auto oder on an";
+"report takes a name and working, waiting or done" = "report braucht einen Namen und working, waiting oder done";
+"report needs a name" = "report braucht einen Namen";
+"report takes working, waiting or done, not %@" = "report nimmt working, waiting oder done an, nicht %@";
+"unknown command %@" = "Unbekannter Befehl %@";
+"--name needs a value" = "--name braucht einen Wert";
+"unknown option %@ for run. Put the command after --." = "Unbekannte Option %@ für run. Schreib den Befehl hinter --.";
+"run needs a command after --" = "run braucht einen Befehl hinter --";
+"Dead Awake could not be reached. Is the app installed?" = "Dead Awake ist nicht erreichbar. Ist die App installiert?";
+"The connection to Dead Awake failed: %@" = "Die Verbindung zu Dead Awake ist abgebrochen: %@";
+"Dead Awake gave an answer the tool did not expect." = "Dead Awake hat unerwartet geantwortet.";
+"Dead Awake could not be reached. The command runs without a session." = "Dead Awake ist nicht erreichbar. Der Befehl läuft ohne Sitzung.";
+"%@: command not found" = "%@: Befehl nicht gefunden";
+"Sleeps at %@" = "Schläft um %@";
+"No sessions are running." = "Keine Sitzung läuft.";
+"since %@" = "seit %@";
+"Mode: %@, paused on battery" = "Modus: %@, pausiert im Akkubetrieb";
+"Mode: %@, keeping the Mac awake" = "Modus: %@, hält den Mac wach";
+"Mode: %@" = "Modus: %@";
+"The run needs a name." = "Der Lauf braucht einen Namen.";
+"No run is open on this connection." = "Auf dieser Verbindung ist kein Lauf offen.";
+"The report needs a name." = "Die Meldung braucht einen Namen.";
+"Dead Awake did not understand the request. The tool and the app may come from different builds." = "Dead Awake hat die Anfrage nicht verstanden. Werkzeug und App stammen vielleicht aus verschiedenen Builds.";

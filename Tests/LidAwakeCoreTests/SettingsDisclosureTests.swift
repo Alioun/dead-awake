@@ -106,18 +106,18 @@ final class WindowBlockTests: XCTestCase {
     func testExpanded() {
         XCTAssertEqual(
             WindowBlock.list(isExpanded: true, showsAppearance: true),
-            [.settingsToggle, .safety, .sleepAndWake, .settingsDivider, .generalHeader, .lockScreen, .keepScreenOn, .launchAtLogin, .checkForUpdates, .appearance, .accent, .activityLog] + bottom
+            [.settingsToggle, .safety, .sleepAndWake, .settingsDivider, .generalHeader, .lockScreen, .keepScreenOn, .launchAtLogin, .checkForUpdates, .appearance, .accent, .commandLineTool, .activityLog] + bottom
         )
         XCTAssertEqual(
             WindowBlock.list(isExpanded: true, showsAppearance: false),
-            [.settingsToggle, .safety, .sleepAndWake, .settingsDivider, .generalHeader, .lockScreen, .keepScreenOn, .launchAtLogin, .checkForUpdates, .accent, .activityLog] + bottom
+            [.settingsToggle, .safety, .sleepAndWake, .settingsDivider, .generalHeader, .lockScreen, .keepScreenOn, .launchAtLogin, .checkForUpdates, .accent, .commandLineTool, .activityLog] + bottom
         )
     }
 
     func testActivityLogIsTheLastGeneralRow() {
         for appearance in [false, true] {
             let blocks = WindowBlock.list(isExpanded: true, showsAppearance: appearance)
-            XCTAssertEqual(Array(blocks.suffix(6)), [.accent, .activityLog] + bottom)
+            XCTAssertEqual(Array(blocks.suffix(7)), [.accent, .commandLineTool, .activityLog] + bottom)
             XCTAssertEqual(blocks.filter(\.isGeneralSettingRow).last, .activityLog)
         }
     }

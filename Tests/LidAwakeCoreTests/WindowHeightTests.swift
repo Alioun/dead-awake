@@ -154,7 +154,7 @@ final class WindowBlockGroupTests: XCTestCase {
             .block(.settingsToggle),
             .block(.safety),
             .block(.sleepAndWake),
-            .compactRows([.settingsDivider, .generalHeader, .lockScreen, .keepScreenOn, .launchAtLogin, .checkForUpdates, .appearance, .accent, .activityLog, .closingDivider, .whatsNew, .howToUse, .quit]),
+            .compactRows([.settingsDivider, .generalHeader, .lockScreen, .keepScreenOn, .launchAtLogin, .checkForUpdates, .appearance, .accent, .commandLineTool, .activityLog, .closingDivider, .whatsNew, .howToUse, .quit]),
         ])
     }
 

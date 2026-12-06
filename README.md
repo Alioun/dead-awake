@@ -193,6 +193,57 @@ The check is turned off with the Check for updates toggle in Settings, and then 
 
 Dead Awake makes no other network requests and contains no analytics. The helper does not use the network.
 
+## Command line tool
+
+Scripts, hooks and agents talk to Dead Awake through the `dead-awake` command, which lives inside the app. In the Dead Awake window, open Settings and choose Install command line tool under General. macOS asks for your administrator password once, and Dead Awake links `/usr/local/bin/dead-awake` to the copy in the app. Without the link, run it as `"/Applications/Dead Awake.app/Contents/MacOS/dead-awake"`.
+
+```sh
+dead-awake run -- make release             # keeps the Mac awake while make runs, exits with its code
+dead-awake run --notify -- ./deploy.sh     # the same, and asks for an alert when it ends
+dead-awake run --name nightly -- ./job.sh  # names the session instead of using the program's name
+dead-awake status                          # the mode and the running sessions
+dead-awake status --json                   # the same as JSON, shape below
+dead-awake mode off                        # off, auto or on, as the switch in the window
+dead-awake report "data import" working    # announces a named run: working, waiting or done
+```
+
+- **`run`** adds a session named after the program, such as `make`, in the current folder, and holds it until the command exits. The arguments stay out of the name, because they can hold an agent's prompt. Pass `--name` for a more telling name. The command shares the terminal, so Control-C reaches it as usual. When `dead-awake` is killed, the session ends with it. When the app cannot be reached, the command still runs, and `dead-awake` warns that no session holds the Mac.
+- **`report`** keeps one session per name. The window and the status show the first 120 characters of a name. `working` counts as work, `waiting` counts as idle, and `done` ends the session. The session stays after the reporting script exits, until a `done` arrives.
+- **`mode`** moves the switch. If the helper needs your approval first, `dead-awake` prints what the window asks for and exits with 1.
+- When Dead Awake is not running, `dead-awake` starts it first and waits up to 10 seconds for it.
+
+Exit codes: `run` exits with the command's code, or 128 plus the signal number when a signal ended it. It exits with 127 when the command is not found and 126 when it cannot run. Every command exits with 64 for wrong arguments, 69 when Dead Awake cannot be reached and 1 when Dead Awake refuses the request.
+
+`status --json` prints this shape. Shortcuts actions and remote status use the same fields, so fields are only ever added, and `schema` goes up if one changes its meaning.
+
+```json
+{
+  "keepingAwake" : true,
+  "mode" : "automatic",
+  "paused" : false,
+  "schema" : 1,
+  "sessions" : [
+    {
+      "changedAt" : "2026-11-30T00:01:30Z",
+      "folder" : "/Users/me/projects/app",
+      "id" : "report:data import",
+      "kind" : "namedRun",
+      "name" : "data import",
+      "startedAt" : "2026-11-30T00:00:00Z",
+      "state" : "working"
+    }
+  ],
+  "sleepsAt" : null
+}
+```
+
+- `mode` is `off`, `automatic` or `on`.
+- `keepingAwake` is true while Dead Awake keeps the Mac from sleeping with the lid closed. `paused` is true while that hold waits on battery for the charger.
+- `sleepsAt` is when the Mac may sleep after the work ended, or null outside that wait. Times are ISO 8601 in UTC.
+- `sessions` lists the running sessions and the recently finished ones, in the order they started. `kind` is `agent`, `build`, `sleepAssertion` or `namedRun`. `state` is `working`, `waiting` or `finished`. `folder` is null when the folder is unknown.
+
+The command reaches the app through a socket file, `~/Library/Application Support/io.github.alioun.dead-awake/cli.sock`, which only your user account can open. The app answers only processes that run as you, and it opens no network port.
+
 ## How the helper works
 
 Run with Lid Closed sets the system flag `SleepDisabled`, as `pmset -a disablesleep 1` does. Three parts work together:
@@ -269,8 +320,14 @@ The helper's plist points into the app bundle, so unregister it before deleting 
 
    The last two names come from Dead Awake 1.x. Accounts named `first.last` and `first_last` share them, so leave them out when another account on this Mac shares yours.
 
-5. Move Dead Awake from Applications to the Trash.
-6. Optionally, remove the settings and the folder with the activity log and the helper's records:
+5. Remove the command line tool's link, if you installed it:
+
+   ```sh
+   sudo rm -f /usr/local/bin/dead-awake
+   ```
+
+6. Move Dead Awake from Applications to the Trash.
+7. Optionally, remove the settings and the folder with the activity log and the helper's records:
 
    ```sh
    defaults delete io.github.alioun.dead-awake

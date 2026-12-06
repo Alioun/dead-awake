@@ -19,6 +19,8 @@ public enum WindowBlock: Hashable {
     case checkForUpdates
     case appearance
     case accent
+    /// Installs the dead-awake command line tool in /usr/local/bin.
+    case commandLineTool
     /// Opens the activity log window.
     case activityLog
     /// The divider above What's new, How to use Dead Awake and Quit.
@@ -44,7 +46,7 @@ public enum WindowBlock: Hashable {
                 if showsAppearance {
                     blocks.append(.appearance)
                 }
-                blocks += [.accent, .activityLog]
+                blocks += [.accent, .commandLineTool, .activityLog]
             }
         }
         // Shown in every position and every build, collapsed too.
@@ -119,7 +121,8 @@ public enum WindowBlockGroup: Hashable {
 extension WindowBlock {
     var isGeneralSettingRow: Bool {
         switch self {
-        case .lockScreen, .keepScreenOn, .launchAtLogin, .checkForUpdates, .appearance, .accent, .activityLog: return true
+        case .lockScreen, .keepScreenOn, .launchAtLogin, .checkForUpdates, .appearance, .accent, .commandLineTool, .activityLog:
+            return true
         case .settingsToggle, .safety, .sleepAndWake, .settingsDivider, .generalHeader,
              .closingDivider, .whatsNew, .howToUse, .quit:
             return false
