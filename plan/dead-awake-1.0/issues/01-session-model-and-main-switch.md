@@ -1,6 +1,6 @@
 # 01: Replace LidAwake's modes with a session model and an Off, Automatic and On switch
 
-Status: ready-for-agent
+Status: claimed
 Type: AFK task
 Blocked by: None (can start immediately)
 Sources: [Keep, rework or drop each LidAwake feature](https://github.com/Alioun/dead-awake/issues/5), [Agent awareness: what counts as an agent at work](https://github.com/Alioun/dead-awake/issues/6)
