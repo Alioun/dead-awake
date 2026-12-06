@@ -1,6 +1,6 @@
 # 07: Alert through macOS notifications and ntfy pushes with two action buttons
 
-Status: ready-for-agent
+Status: claimed
 Type: AFK task
 Blocked by: 01, 06
 Sources: [Alerts when a job finishes or an agent waits](https://github.com/Alioun/dead-awake/issues/7)
