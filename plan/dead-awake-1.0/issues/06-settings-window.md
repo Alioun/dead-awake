@@ -1,6 +1,6 @@
 # 06: Move secondary options into a standard macOS Settings window
 
-Status: ready-for-agent
+Status: claimed
 Type: AFK task
 Blocked by: 01, 02
 Sources: [Keep, rework or drop each LidAwake feature](https://github.com/Alioun/dead-awake/issues/5)
