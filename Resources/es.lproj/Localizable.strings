@@ -1,14 +1,9 @@
 /* Modes */
 "Off" = "Desactivado";
-"Keep Screen On" = "Mantener la pantalla encendida";
-"Run with Lid Closed" = "Con la tapa cerrada";
 "The Mac sleeps as usual." = "El Mac entra en reposo como siempre.";
-"For stepping away from the desk. Closing the lid still puts the Mac to sleep." = "Para cuando te alejas del escritorio. Al cerrar la tapa, el Mac sigue entrando en reposo.";
-"For the road. Keeps working with the lid shut or the screen locked." = "Para llevarlo contigo. Sigue funcionando con la tapa cerrada o la pantalla bloqueada.";
 
 /* Status line */
 "%@ left" = "Quedan %@";
-"Screen stays on" = "La pantalla sigue encendida";
 "Paused · on battery" = "En pausa · con batería";
 "Battery %lld%%" = "Batería %lld %%";
 "Battery unknown" = "Batería desconocida";
@@ -26,8 +21,6 @@
 
 /* Settings */
 "Safety" = "Protecciones";
-"Timer" = "Temporizador";
-"Safety · lid closed only" = "Protecciones · solo con la tapa cerrada";
 "Sleep and wake" = "Reposo y activación";
 "General" = "General";
 "Stop when the Mac gets hot" = "Detener si el Mac se calienta";
@@ -39,13 +32,9 @@
 "Only while charging" = "Solo con corriente";
 "Pauses on battery, resumes on power" = "Pausa con batería, sigue con corriente";
 "Turn off after" = "Desactivar tras";
-"Counts from the moment you switch on" = "Desde el momento en que lo activas";
-"Sleep when idle" = "Reposo por inactividad";
-"After the work is done · for one session" = "Cuando termina el trabajo · para una sesión";
 "Kept awake by %@" = "Mantenido activo por %@";
 "Kept awake by CPU load" = "Mantenido activo por la carga de CPU";
 "Kept awake by keyboard or mouse" = "Mantenido activo por el teclado o el ratón";
-"Idle for %lld of %lld min" = "Inactivo: %lld de %lld min";
 "Wake at" = "Activar a las";
 "If the Mac is asleep, every day, on power only" = "Si el Mac está en reposo, cada día, solo con corriente";
 "Could not set the wake" = "No se pudo programar la activación";
@@ -73,7 +62,7 @@
 "Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake necesita tu contraseña de administrador una vez para instalar la herramienta que cambia los ajustes de reposo. El modo se activa en cuanto lo apruebes.";
 "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings." = "Dead Awake se actualizó y necesita tu contraseña de administrador para actualizar la herramienta que cambia los ajustes de reposo.";
 "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake se actualizó y necesita tu contraseña de administrador para actualizar la herramienta que cambia los ajustes de reposo. El modo se activa en cuanto lo apruebes.";
-"%@ needs the app in the Applications folder." = "«%@» necesita la app en la carpeta Aplicaciones.";
+"Dead Awake needs to be in the Applications folder to keep the Mac awake." = "Para mantener el Mac activo, Dead Awake debe estar en la carpeta Aplicaciones.";
 "Dead Awake must be in /Applications to install the helper." = "Dead Awake debe estar en la carpeta Aplicaciones para instalar la herramienta auxiliar.";
 "The helper did not start" = "La herramienta auxiliar no se inició";
 "Install the helper to run with the lid closed." = "Instala la herramienta auxiliar para usar el Mac con la tapa cerrada.";
@@ -110,7 +99,6 @@
 "Nothing was working for a while." = "No hubo actividad durante un rato.";
 "Dead Awake paused" = "Dead Awake en pausa";
 "Running on battery. It resumes when you plug in." = "Funcionando con batería. Seguirá cuando lo conectes a la corriente.";
-"Only while charging is on, so %@ waits until power is connected." = "«Solo con corriente» está activado, así que «%@» espera hasta que se conecte la corriente.";
 
 /* Updates */
 "Check for updates" = "Buscar actualizaciones";
@@ -132,10 +120,6 @@
 "Last 200 events · kept only on this Mac" = "Últimos 200 eventos · guardados solo en este Mac";
 "Clear" = "Borrar";
 "No events yet" = "Aún no hay eventos";
-"Run with Lid Closed turned on" = "«Con la tapa cerrada» activado";
-"Run with Lid Closed turned off" = "«Con la tapa cerrada» desactivado";
-"Keep Screen On turned on" = "«Mantener la pantalla encendida» activado";
-"Keep Screen On turned off" = "«Mantener la pantalla encendida» desactivado";
 "Paused" = "En pausa";
 "Resumed" = "Reanudado";
 "Idle" = "Inactivo";
@@ -143,7 +127,6 @@
 "Mac woke up" = "El Mac se activó";
 "By you" = "Por ti";
 "On schedule" = "Según el horario";
-"Run with Lid Closed not turned on" = "«Con la tapa cerrada» no activado";
 "Not on power" = "Sin corriente";
 "Mac was on battery or turned off" = "El Mac estaba con batería o apagado";
 "The timer ended after %@." = "El temporizador terminó tras %@.";
@@ -157,9 +140,6 @@
 "Watched apps" = "Apps vigiladas";
 "Watched Apps" = "Apps vigiladas";
 "None" = "Ninguna";
-"While a watched app runs programs it started, such as a coding agent, a build or a script, Sleep when idle keeps counting it as work. Typing in the app and its own windows do not count." = "Mientras una app vigilada ejecuta programas que ella inició, como un agente de programación, una compilación o un script, «Reposo por inactividad» lo cuenta como trabajo. Escribir en la app y sus propias ventanas no cuentan.";
-"Turn off after is set to 4 hours, so a stuck app can't keep the Mac awake forever. You can change it in Settings." = "«Desactivar tras» está en 4 horas para que una app bloqueada no mantenga el Mac activo para siempre. Puedes cambiarlo en Ajustes.";
-"Turn off after will be set to 4 hours when Dead Awake stops keeping the Mac awake. You can change it in Settings." = "«Desactivar tras» se pondrá en 4 horas cuando Dead Awake deje de mantener el Mac activo. Puedes cambiarlo en Ajustes.";
 "Open now" = "Abiertas ahora";
 "Watched, not open" = "Vigiladas, no abiertas";
 "Started programs are working now" = "Los programas iniciados están trabajando ahora";
@@ -177,20 +157,48 @@
 "Six new languages" = "Seis idiomas nuevos";
 "New" = "Nuevo";
 "Continue" = "Continuar";
-"Pick a mode" = "Elige un modo";
-"Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "«Mantener la pantalla encendida» cuando te alejas del escritorio. «Con la tapa cerrada» cuando el Mac debe seguir trabajando con la tapa cerrada. Solo hay un modo activo a la vez; «Desactivado» devuelve el reposo normal.";
 "Approve the helper once" = "Aprueba la herramienta auxiliar una vez";
-"The first time you choose Run with Lid Closed, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "La primera vez que elijas «Con la tapa cerrada», Dead Awake te pide una vez la contraseña de administrador para instalar la herramienta que cambia los ajustes de reposo. Tras una actualización puede volver a pedirla.";
 "Let it end by itself" = "Deja que termine solo";
-"In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "En Ajustes, «Reposo por inactividad» deja que el Mac entre en reposo cuando termina el trabajo, y «Desactivar tras» termina el modo tras un tiempo fijado. Con «Reposo por inactividad» activado, añadir la primera app vigilada pone «Desactivar tras» en 4 horas, para que una app bloqueada no mantenga el Mac activo para siempre. El modo también se detiene si el Mac se calienta demasiado o la batería está baja.";
 "Avoid packing a running Mac in a closed bag" = "No guardes un Mac en marcha en una mochila cerrada";
 "A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use Dead Awake at your own risk." = "Un portátil cerrado dentro de una mochila se refrigera mal. Las protecciones reducen el riesgo, pero no lo eliminan. Si tienes que llevarlo en marcha, mejor una sesión corta y vigila la temperatura. Usas Dead Awake bajo tu propia responsabilidad.";
 "Dead Awake is a fork of %@ by Vladimir Podgornyi." = "Dead Awake es una bifurcación de %@, de Vladimir Podgornyi.";
 "Source code" = "Código fuente";
-"Works only with Sleep when idle in Run with Lid Closed." = "Solo funciona con «Reposo por inactividad» en «Con la tapa cerrada».";
 "The Mac is on battery, so the wake will not turn the mode on." = "El Mac está con batería, así que la activación no encenderá el modo.";
-"On for this session, turned on by Wake at." = "Activado en esta sesión por «Activar a las».";
 "This Mac has no battery." = "Este Mac no tiene batería.";
-"Set to 4 hours for watched apps." = "Puesto en 4 horas para las apps vigiladas.";
-"Will be set to 4 hours for watched apps when the mode ends." = "Se pondrá en 4 horas para las apps vigiladas cuando termine el modo.";
 "%@ The timer keeps counting." = "%@ El temporizador sigue contando.";
+
+/* Main switch and sessions */
+"%@ · %@: %@" = "%@ · %@: %@";
+"%@: %@" = "%@: %@";
+"%lld °C" = "%lld °C";
+"A session started working" = "Una sesión empezó a trabajar";
+"At or above the limit" = "Cuando la temperatura alcanza el límite";
+"Automatic" = "Automático";
+"On" = "Activado";
+"Battery temperature limit" = "Límite de temperatura de la batería";
+"Counts from the start of each run" = "Desde el inicio de cada ejecución";
+"In Automatic, with the lid closed" = "En Automático, con la tapa cerrada";
+"Keep the screen on while the lid is open" = "Mantener la pantalla encendida con la tapa abierta";
+"Kept awake by the switch" = "Mantenido activo por el interruptor";
+"Kept awake for running work" = "Mantenido activo por trabajo en curso";
+"No session worked for %lld min, so the Mac may sleep." = "Ninguna sesión trabajó durante %lld min, así que el Mac puede entrar en reposo.";
+"Normal sleep restored" = "Reposo normal restablecido";
+"Not counted as work yet." = "Aún no cuenta como trabajo.";
+"Only while charging is on, so the Mac sleeps as usual until power is connected." = "«Solo con corriente» está activado, así que el Mac entra en reposo como siempre hasta que se conecte la corriente.";
+"Running" = "En curso";
+"Sleep after the work ends" = "Reposo al terminar el trabajo";
+"Sleeps in %@" = "Reposo en %@";
+"Stays awake with the lid closed until you turn it off." = "Sigue activo con la tapa cerrada hasta que lo desactives.";
+"Stays awake with the lid closed while work runs, then sleeps." = "Sigue activo con la tapa cerrada mientras hay trabajo y luego entra en reposo.";
+"Stop when the battery gets hot" = "Detener si la batería se calienta";
+"The battery reached %lld °C." = "La batería alcanzó %lld °C.";
+"Waiting for work" = "Esperando trabajo";
+"Wake at did not keep the Mac awake" = "«Activar a las» no mantuvo activo el Mac";
+"working" = "trabajando";
+"waiting" = "esperando";
+"finished" = "terminado";
+"Set the switch" = "Elige la posición";
+"Automatic keeps the Mac awake with the lid closed while work runs, then lets it sleep. On keeps it awake until you turn it off. Off brings normal sleep back." = "Automático mantiene el Mac activo con la tapa cerrada mientras hay trabajo y luego lo deja entrar en reposo. Activado lo mantiene activo hasta que lo desactives. Desactivado restablece el reposo normal.";
+"The first time you choose Automatic or On, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "La primera vez que elijas Automático o Activado, Dead Awake te pide una vez la contraseña de administrador para instalar la herramienta que cambia los ajustes de reposo. Tras una actualización puede volver a pedirla.";
+"In Automatic, the Mac sleeps 5 minutes after the work ends, and Settings can change the wait. Turn off after caps every run. A run also stops when the Mac or its battery gets hot or the battery runs low." = "En Automático, el Mac entra en reposo 5 minutos después de que termine el trabajo, y en los ajustes puedes cambiar la espera. «Desactivar tras» limita cada ejecución. Una ejecución también se detiene si el Mac o su batería se calientan o si la batería está baja.";
+"These apps do not count as work yet. Dead Awake keeps the list for detecting builds." = "Estas apps aún no cuentan como trabajo. Dead Awake guarda la lista para detectar compilaciones.";

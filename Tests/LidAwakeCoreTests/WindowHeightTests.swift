@@ -141,56 +141,37 @@ final class WindowFitTests: XCTestCase {
 
 final class WindowBlockGroupTests: XCTestCase {
     func testCollapsedHasOnlyTheBottomRowsCompact() {
-        for mode in Mode.allCases {
-            let blocks = WindowBlock.list(mode: mode, isExpanded: false, showsAppearance: true)
-            let timer: [WindowBlockGroup] = SafetyLayout(mode: mode) == .timerOnly ? [.block(.timer)] : []
-            XCTAssertEqual(WindowBlockGroup.groups(blocks), timer + [
-                .block(.settingsToggle),
-                .compactRows([.closingDivider, .whatsNew, .howToUse, .quit]),
-            ], "\(mode)")
-        }
+        let blocks = WindowBlock.list(isExpanded: false, showsAppearance: true)
+        XCTAssertEqual(WindowBlockGroup.groups(blocks), [
+            .block(.settingsToggle),
+            .compactRows([.closingDivider, .whatsNew, .howToUse, .quit]),
+        ])
     }
 
-    func testOffExpandedGroupsTheGeneralRowsWithTheirDividers() {
-        let blocks = WindowBlock.list(mode: .off, isExpanded: true, showsAppearance: true)
+    func testExpandedGroupsTheGeneralRowsWithTheirDividers() {
+        let blocks = WindowBlock.list(isExpanded: true, showsAppearance: true)
         XCTAssertEqual(WindowBlockGroup.groups(blocks), [
             .block(.settingsToggle),
             .block(.safety),
             .block(.sleepAndWake),
-            .compactRows([.settingsDivider, .generalHeader, .lockScreen, .launchAtLogin, .checkForUpdates, .appearance, .accent, .activityLog, .closingDivider, .whatsNew, .howToUse, .quit]),
-        ])
-    }
-
-    func testKeepScreenOnExpandedLeavesTheDimmedSectionApart() {
-        let blocks = WindowBlock.list(mode: .keepScreenOn, isExpanded: true, showsAppearance: false)
-        XCTAssertEqual(WindowBlockGroup.groups(blocks), [
-            .block(.timer),
-            .block(.settingsToggle),
-            .block(.dimmedSafety),
-            .block(.sleepAndWake),
-            .compactRows([.settingsDivider, .generalHeader, .launchAtLogin, .checkForUpdates, .accent, .activityLog, .closingDivider, .whatsNew, .howToUse, .quit]),
+            .compactRows([.settingsDivider, .generalHeader, .lockScreen, .keepScreenOn, .launchAtLogin, .checkForUpdates, .appearance, .accent, .activityLog, .closingDivider, .whatsNew, .howToUse, .quit]),
         ])
     }
 
     func testExpandedSettingsKeepTheGeneralRowsTogether() {
-        for mode in Mode.allCases {
-            let blocks = WindowBlock.list(mode: mode, isExpanded: true, showsAppearance: true)
-            let compact = WindowBlockGroup.groups(blocks).compactMap(Self.rows)
-            XCTAssertEqual(compact.count, 1, "\(mode)")
-            XCTAssertEqual(compact.first?.prefix(2), [.settingsDivider, .generalHeader], "\(mode)")
-            XCTAssertEqual(compact.first?.suffix(5), [.activityLog, .closingDivider, .whatsNew, .howToUse, .quit], "\(mode)")
-        }
+        let blocks = WindowBlock.list(isExpanded: true, showsAppearance: true)
+        let compact = WindowBlockGroup.groups(blocks).compactMap(Self.rows)
+        XCTAssertEqual(compact.count, 1)
+        XCTAssertEqual(compact.first?.prefix(2), [.settingsDivider, .generalHeader])
+        XCTAssertEqual(compact.first?.suffix(5), [.activityLog, .closingDivider, .whatsNew, .howToUse, .quit])
     }
 
     func testCollapsedGeneralKeepsItsHeaderBetweenTheDividers() {
-        for mode in Mode.allCases {
-            let blocks = WindowBlock.list(mode: mode, isExpanded: true, showsAppearance: true, isGeneralExpanded: false)
-            XCTAssertEqual(
-                WindowBlockGroup.groups(blocks).last,
-                .compactRows([.settingsDivider, .generalHeader, .closingDivider, .whatsNew, .howToUse, .quit]),
-                "\(mode)"
-            )
-        }
+        let blocks = WindowBlock.list(isExpanded: true, showsAppearance: true, isGeneralExpanded: false)
+        XCTAssertEqual(
+            WindowBlockGroup.groups(blocks).last,
+            .compactRows([.settingsDivider, .generalHeader, .closingDivider, .whatsNew, .howToUse, .quit])
+        )
     }
 
     private static func rows(_ group: WindowBlockGroup) -> [WindowBlock]? {
@@ -199,19 +180,14 @@ final class WindowBlockGroupTests: XCTestCase {
     }
 
     func testEveryHeaderIsDrawnInTheMeasuredContent() {
-        for mode in Mode.allCases {
-            for appearance in [false, true] {
-                let blocks = WindowBlock.list(mode: mode, isExpanded: true, showsAppearance: appearance)
-                let groups = WindowBlockGroup.groups(blocks)
-                XCTAssertTrue(groups.contains(.block(.sleepAndWake)), "\(mode)")
-                let compact = groups.compactMap { group -> [WindowBlock]? in
-                    if case .compactRows(let rows) = group { return rows }
-                    return nil
-                }
-                XCTAssertEqual(compact.count, 1, "\(mode)")
-                XCTAssertEqual(compact.first?.prefix(2), [.settingsDivider, .generalHeader], "\(mode)")
-                XCTAssertEqual(compact.first?.last, .quit, "\(mode)")
-            }
+        for appearance in [false, true] {
+            let blocks = WindowBlock.list(isExpanded: true, showsAppearance: appearance)
+            let groups = WindowBlockGroup.groups(blocks)
+            XCTAssertTrue(groups.contains(.block(.sleepAndWake)))
+            let compact = groups.compactMap(Self.rows)
+            XCTAssertEqual(compact.count, 1)
+            XCTAssertEqual(compact.first?.prefix(2), [.settingsDivider, .generalHeader])
+            XCTAssertEqual(compact.first?.last, .quit)
         }
     }
 
@@ -223,18 +199,16 @@ final class WindowBlockGroupTests: XCTestCase {
     }
 
     func testGroupsKeepEveryBlockInOrder() {
-        for mode in Mode.allCases {
-            for expanded in [false, true] {
-                for appearance in [false, true] {
-                    let blocks = WindowBlock.list(mode: mode, isExpanded: expanded, showsAppearance: appearance)
-                    let flattened = WindowBlockGroup.groups(blocks).flatMap { group -> [WindowBlock] in
-                        switch group {
-                        case .block(let block): return [block]
-                        case .compactRows(let rows): return rows
-                        }
+        for expanded in [false, true] {
+            for appearance in [false, true] {
+                let blocks = WindowBlock.list(isExpanded: expanded, showsAppearance: appearance)
+                let flattened = WindowBlockGroup.groups(blocks).flatMap { group -> [WindowBlock] in
+                    switch group {
+                    case .block(let block): return [block]
+                    case .compactRows(let rows): return rows
                     }
-                    XCTAssertEqual(flattened, blocks)
                 }
+                XCTAssertEqual(flattened, blocks)
             }
         }
     }

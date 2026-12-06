@@ -17,7 +17,7 @@ The decisions behind this spec live on the GitHub map [Set Dead Awake apart from
 
 | # | Ticket | Blocked by |
 | --- | --- | --- |
-| 01 | [Session model and main switch](issues/01-session-model-and-main-switch.md) | None |
+| 01 | [Session model and main switch](issues/01-session-model-and-main-switch.md), resolved | None |
 | 02 | [Detect agents, builds and sleep assertions](issues/02-detection.md) | 01 |
 | 03 | [The dead-awake command line tool](issues/03-cli.md) | 01 |
 | 04 | [Claude Code and Codex hooks](issues/04-agent-hooks.md) | 02, 03, 06 |

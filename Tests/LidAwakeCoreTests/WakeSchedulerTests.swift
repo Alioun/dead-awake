@@ -335,7 +335,7 @@ final class WakeSchedulerTests: XCTestCase {
 
     // MARK: Remembered times
 
-    private let missed = ActivityEvent.modeSkipped(.lidClosed, .missed)
+    private let missed = ActivityEvent.modeSkipped(.automatic, .missed)
 
     private func at(minutes: Double) -> Date {
         wakeTime.addingTimeInterval(minutes * 60)

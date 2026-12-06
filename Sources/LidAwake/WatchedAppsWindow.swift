@@ -267,8 +267,6 @@ struct WatchedAppsScreen: View {
             list: list,
             busy: monitor.busy,
             canAdd: WatchedAppSelection.canAdd(to: preferences.watchedAppPaths),
-            showsTimerNote: preferences.showsWatchedAppsTimerNote,
-            showsPendingTimerNote: preferences.showsWatchedAppsTimerPendingNote,
             accent: Palette.accent(accent.theme),
             icon: AppDisplayName.icon,
             keyboard: keyboard,
@@ -311,8 +309,6 @@ struct WatchedAppsContent: View {
     let list: WatchedAppList
     let busy: Set<String>?
     let canAdd: Bool
-    let showsTimerNote: Bool
-    let showsPendingTimerNote: Bool
     let accent: Color
     let icon: (String) -> NSImage
     @ObservedObject var keyboard: WatchedAppsKeyboard
@@ -369,7 +365,7 @@ struct WatchedAppsContent: View {
 
     private var rows: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("While a watched app runs programs it started, such as a coding agent, a build or a script, Sleep when idle keeps counting it as work. Typing in the app and its own windows do not count.")
+            Text("These apps do not count as work yet. Dead Awake keeps the list for detecting builds.")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -383,19 +379,6 @@ struct WatchedAppsContent: View {
                 ForEach(list.notOpen) { entry in
                     row(entry, state: .notOpen)
                 }
-            }
-            if showsPendingTimerNote {
-                Text("Turn off after will be set to 4 hours when Dead Awake stops keeping the Mac awake. You can change it in Settings.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 14)
-            } else if showsTimerNote {
-                Text("Turn off after is set to 4 hours, so a stuck app can't keep the Mac awake forever. You can change it in Settings.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 14)
             }
         }
         .padding(.horizontal, 16)

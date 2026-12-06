@@ -2,7 +2,7 @@ import AppKit
 import LidAwakeCore
 import SwiftUI
 
-/// The mode shapes, drawn on a 24 × 24 grid with y pointing down.
+/// The switch position shapes, drawn on a 24 × 24 grid with y pointing down.
 enum ModeIcon {
     struct Glyph {
         let filled: CGPath
@@ -12,22 +12,22 @@ enum ModeIcon {
     static let gridSize: CGFloat = 24
     static let strokeStyle = StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)
 
-    static func glyph(for mode: Mode) -> Glyph {
+    static func glyph(for mode: MainSwitch) -> Glyph {
         switch mode {
-        case .off: return Glyph(filled: CGMutablePath(), stroked: combined(screen, stand))
-        case .keepScreenOn: return Glyph(filled: screen, stroked: combined(screen, stand))
-        case .lidClosed: return Glyph(filled: closedLid, stroked: combined(closedLid, rays))
+        case .off: return Glyph(filled: CGMutablePath(), stroked: closedLid)
+        case .automatic: return Glyph(filled: CGMutablePath(), stroked: combined(closedLid, rays))
+        case .on: return Glyph(filled: closedLid, stroked: combined(closedLid, rays))
         }
     }
 
     /// A template image for the menu bar; the system picks its color.
-    static func menuBarImage(for mode: Mode) -> NSImage {
+    static func menuBarImage(for mode: MainSwitch) -> NSImage {
         menuBarImages[mode] ?? NSImage()
     }
 
-    private static let menuBarImages = Dictionary(uniqueKeysWithValues: Mode.allCases.map { ($0, image(for: $0, size: 18)) })
+    private static let menuBarImages = Dictionary(uniqueKeysWithValues: MainSwitch.allCases.map { ($0, image(for: $0, size: 18)) })
 
-    private static func image(for mode: Mode, size: CGFloat) -> NSImage {
+    private static func image(for mode: MainSwitch, size: CGFloat) -> NSImage {
         let glyph = glyph(for: mode)
         let image = NSImage(size: NSSize(width: size, height: size), flipped: true) { rect in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
@@ -47,15 +47,6 @@ enum ModeIcon {
         image.accessibilityDescription = "Dead Awake"
         return image
     }
-
-    private static let screen = CGPath(
-        roundedRect: CGRect(x: 5, y: 5.5, width: 14, height: 9.5),
-        cornerWidth: 1.6,
-        cornerHeight: 1.6,
-        transform: nil
-    )
-
-    private static let stand = lines([(CGPoint(x: 2.5, y: 18.5), CGPoint(x: 21.5, y: 18.5))])
 
     private static let closedLid = CGPath(
         roundedRect: CGRect(x: 2.5, y: 13.5, width: 19, height: 5),
@@ -88,7 +79,7 @@ enum ModeIcon {
 
 /// The mode shape in the current foreground style.
 struct ModeIconView: View {
-    let mode: Mode
+    let mode: MainSwitch
 
     var body: some View {
         Canvas { context, size in

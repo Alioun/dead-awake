@@ -36,7 +36,7 @@ private final class FakeInstaller: HelperInstalling {
 
 @MainActor
 final class HelperSetupTests: XCTestCase {
-    private var selected: [Mode] = []
+    private var selected: [MainSwitch] = []
     private var dismissals = 0
     private var wakeSyncs = 0
 
@@ -52,8 +52,20 @@ final class HelperSetupTests: XCTestCase {
     private func waitingForApproval() async -> (FakeInstaller, HelperSetup) {
         let helper = FakeInstaller(.notApproved)
         let setup = makeSetup(helper)
-        await setup.select(.lidClosed)
+        await setup.select(.automatic)
         return (helper, setup)
+    }
+
+    func testOnWaitsForTheHelperLikeAutomatic() async {
+        let helper = FakeInstaller(.notApproved)
+        let setup = makeSetup(helper)
+        await setup.select(.on)
+        XCTAssertEqual(setup.prompt, .approval)
+        XCTAssertEqual(selected, [])
+
+        await setup.performPromptAction()
+        XCTAssertEqual(selected, [.on])
+        XCTAssertNil(setup.prompt)
     }
 
     func testNoPromptBeforeModeIsChosen() {
@@ -72,16 +84,16 @@ final class HelperSetupTests: XCTestCase {
 
         await setup.select(.off)
         XCTAssertEqual(dismissals, 2)
-        await setup.select(.keepScreenOn)
+        await setup.select(.on)
         XCTAssertEqual(dismissals, 3)
     }
 
     func testReadyHelperStartsModeAtOnce() async {
         let helper = FakeInstaller(.ready)
         let setup = makeSetup(helper)
-        await setup.select(.lidClosed)
+        await setup.select(.automatic)
         XCTAssertEqual(helper.calls, ["refresh"])
-        XCTAssertEqual(selected, [.lidClosed])
+        XCTAssertEqual(selected, [.automatic])
         XCTAssertNil(setup.prompt)
         XCTAssertFalse(setup.isWaiting)
     }
@@ -89,18 +101,18 @@ final class HelperSetupTests: XCTestCase {
     func testMissingHelperIsRegisteredAndModeStarts() async {
         let helper = FakeInstaller(.notInstalled)
         let setup = makeSetup(helper)
-        await setup.select(.lidClosed)
+        await setup.select(.automatic)
         XCTAssertEqual(helper.calls, ["refresh", "install"])
-        XCTAssertEqual(selected, [.lidClosed])
+        XCTAssertEqual(selected, [.automatic])
         XCTAssertNil(setup.prompt)
     }
 
     func testOutdatedHelperIsReinstalledAndModeStarts() async {
         let helper = FakeInstaller(.outdated)
         let setup = makeSetup(helper)
-        await setup.select(.lidClosed)
+        await setup.select(.automatic)
         XCTAssertEqual(helper.calls, ["refresh", "install"])
-        XCTAssertEqual(selected, [.lidClosed])
+        XCTAssertEqual(selected, [.automatic])
         XCTAssertNil(setup.prompt)
     }
 
@@ -114,7 +126,7 @@ final class HelperSetupTests: XCTestCase {
 
         await setup.performPromptAction()
         XCTAssertEqual(helper.calls, ["refresh", "approve", "refresh", "install"])
-        XCTAssertEqual(selected, [.lidClosed])
+        XCTAssertEqual(selected, [.automatic])
         XCTAssertNil(setup.prompt)
         XCTAssertFalse(setup.isWaiting)
     }
@@ -133,14 +145,14 @@ final class HelperSetupTests: XCTestCase {
         let helper = FakeInstaller(.toolOutdated)
         helper.stateAfterApproval = .ready
         let setup = makeSetup(helper)
-        await setup.select(.lidClosed)
+        await setup.select(.automatic)
         XCTAssertEqual(setup.prompt, .toolUpdate)
         XCTAssertEqual(setup.prompt?.action, .approve)
         XCTAssertEqual(helper.calls, ["refresh"])
 
         await setup.performPromptAction()
         XCTAssertEqual(helper.calls, ["refresh", "approve", "refresh"])
-        XCTAssertEqual(selected, [.lidClosed])
+        XCTAssertEqual(selected, [.automatic])
         XCTAssertNil(setup.prompt)
     }
 
@@ -173,7 +185,7 @@ final class HelperSetupTests: XCTestCase {
         let helper = FakeInstaller(.notApproved)
         helper.isInApplications = false
         let setup = makeSetup(helper)
-        await setup.select(.lidClosed)
+        await setup.select(.automatic)
         XCTAssertEqual(setup.prompt, .moveToApplications)
         XCTAssertEqual(helper.calls, ["refresh"])
         XCTAssertFalse(setup.isWaiting)
@@ -183,12 +195,12 @@ final class HelperSetupTests: XCTestCase {
         let helper = FakeInstaller(.notInstalled)
         helper.isInApplications = false
         let setup = makeSetup(helper)
-        await setup.select(.lidClosed)
+        await setup.select(.automatic)
         XCTAssertEqual(helper.calls, ["refresh"])
         XCTAssertEqual(setup.prompt, .moveToApplications)
         XCTAssertEqual(
             setup.prompt?.text,
-            "Run with Lid Closed needs the app in the Applications folder."
+            "Dead Awake needs to be in the Applications folder to keep the Mac awake."
         )
         XCTAssertFalse(setup.isWaiting)
         XCTAssertEqual(selected, [])
@@ -198,7 +210,7 @@ final class HelperSetupTests: XCTestCase {
         let helper = FakeInstaller(.notInstalled)
         helper.stateAfterInstall = .error("Registration failed.")
         let setup = makeSetup(helper)
-        await setup.select(.lidClosed)
+        await setup.select(.automatic)
         XCTAssertEqual(setup.prompt, .failed("Registration failed."))
         XCTAssertEqual(setup.prompt?.actionTitle, "Try Again")
         XCTAssertFalse(setup.isWaiting)
@@ -207,7 +219,7 @@ final class HelperSetupTests: XCTestCase {
         helper.stateAfterInstall = .ready
         await setup.performPromptAction()
         XCTAssertEqual(helper.calls, ["refresh", "install", "refresh", "install"])
-        XCTAssertEqual(selected, [.lidClosed])
+        XCTAssertEqual(selected, [.automatic])
         XCTAssertNil(setup.prompt)
     }
 
@@ -215,7 +227,7 @@ final class HelperSetupTests: XCTestCase {
         let helper = FakeInstaller(.error("The helper did not respond."))
         helper.stateAfterInstall = .error("The helper did not respond.")
         let setup = makeSetup(helper)
-        await setup.select(.lidClosed)
+        await setup.select(.automatic)
         XCTAssertEqual(setup.prompt, .failed("The helper did not respond."))
         XCTAssertEqual(selected, [])
     }
@@ -224,13 +236,13 @@ final class HelperSetupTests: XCTestCase {
         let helper = FakeInstaller(.notInstalled)
         helper.stateAfterInstall = .notInstalled
         let setup = makeSetup(helper)
-        await setup.select(.lidClosed)
+        await setup.select(.automatic)
         XCTAssertEqual(setup.prompt, .failed("The helper could not be installed."))
         XCTAssertEqual(selected, [])
     }
 
     func testOtherModeCancelsWaiting() async {
-        for mode in [Mode.off, .keepScreenOn] {
+        for mode in [MainSwitch.off] {
             selected = []
             let (helper, setup) = await waitingForApproval()
             await setup.select(mode)
@@ -247,8 +259,8 @@ final class HelperSetupTests: XCTestCase {
     func testChoosingModeAgainStartsAHelperApprovedElsewhere() async {
         let (helper, setup) = await waitingForApproval()
         helper.state = .ready
-        await setup.select(.lidClosed)
-        XCTAssertEqual(selected, [.lidClosed])
+        await setup.select(.automatic)
+        XCTAssertEqual(selected, [.automatic])
         XCTAssertNil(setup.prompt)
     }
 
@@ -308,13 +320,13 @@ final class HelperSetupTests: XCTestCase {
         let helper = FakeInstaller(.notApproved)
         let setup = makeSetup(helper)
         await setup.requestWake()
-        await setup.select(.keepScreenOn)
-        XCTAssertEqual(selected, [.keepScreenOn])
+        await setup.select(.off)
+        XCTAssertEqual(selected, [.off])
         XCTAssertEqual(setup.prompt, .approval)
 
         await setup.performPromptAction()
         XCTAssertEqual(wakeSyncs, 1)
-        XCTAssertEqual(selected, [.keepScreenOn])
+        XCTAssertEqual(selected, [.off])
     }
 
     func testTurningWakeOffDropsTheWait() async {
@@ -336,15 +348,15 @@ final class HelperSetupTests: XCTestCase {
         XCTAssertEqual(helper.calls, ["refresh"])
 
         await setup.performPromptAction()
-        XCTAssertEqual(selected, [.lidClosed])
+        XCTAssertEqual(selected, [.automatic])
         XCTAssertEqual(wakeSyncs, 1)
     }
 
     func testModeAloneDoesNotAgreeTheWake() async {
         let helper = FakeInstaller(.ready)
         let setup = makeSetup(helper)
-        await setup.select(.lidClosed)
-        XCTAssertEqual(selected, [.lidClosed])
+        await setup.select(.automatic)
+        XCTAssertEqual(selected, [.automatic])
         XCTAssertEqual(wakeSyncs, 0)
     }
 
@@ -379,7 +391,7 @@ final class HelperSetupTests: XCTestCase {
     func testModeApprovalKeepsItsTexts() async {
         for (state, text) in [(HelperState.notApproved, modeApprovalText), (.toolOutdated, modeUpdateText)] {
             let setup = makeSetup(FakeInstaller(state))
-            await setup.select(.lidClosed)
+            await setup.select(.automatic)
             XCTAssertFalse(setup.isPromptForWake)
             XCTAssertEqual(helperMessage(setup)?.text, text)
         }
@@ -389,7 +401,7 @@ final class HelperSetupTests: XCTestCase {
         let helper = FakeInstaller(.notApproved)
         let setup = makeSetup(helper)
         await setup.requestWake()
-        await setup.select(.lidClosed)
+        await setup.select(.automatic)
         XCTAssertEqual(setup.prompt, .approval)
         XCTAssertEqual(helperMessage(setup)?.text, modeApprovalText)
     }
@@ -400,3 +412,4 @@ final class HelperSetupTests: XCTestCase {
         }
     }
 }
+

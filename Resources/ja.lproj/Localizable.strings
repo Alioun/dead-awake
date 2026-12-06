@@ -1,14 +1,9 @@
 /* Modes */
 "Off" = "オフ";
-"Keep Screen On" = "画面を消さない";
-"Run with Lid Closed" = "蓋を閉じたまま";
 "The Mac sleeps as usual." = "Macは通常どおりスリープします。";
-"For stepping away from the desk. Closing the lid still puts the Mac to sleep." = "席を外すときに。蓋を閉じるとMacはスリープします。";
-"For the road. Keeps working with the lid shut or the screen locked." = "移動中に。蓋を閉じても画面がロックされても動作し続けます。";
 
 /* Status line */
 "%@ left" = "残り%@";
-"Screen stays on" = "画面はオンのまま";
 "Paused · on battery" = "一時停止中・バッテリー駆動";
 "Battery %lld%%" = "バッテリー%lld%%";
 "Battery unknown" = "バッテリー残量不明";
@@ -26,8 +21,6 @@
 
 /* Settings */
 "Safety" = "保護";
-"Timer" = "タイマー";
-"Safety · lid closed only" = "保護・蓋を閉じたときのみ";
 "Sleep and wake" = "スリープとスリープ解除";
 "General" = "一般";
 "Stop when the Mac gets hot" = "熱くなったら停止";
@@ -39,13 +32,9 @@
 "Only while charging" = "電源接続時のみ";
 "Pauses on battery, resumes on power" = "バッテリーで一時停止、電源で再開";
 "Turn off after" = "自動オフ";
-"Counts from the moment you switch on" = "オンにした時点から計測";
-"Sleep when idle" = "アイドル時にスリープ";
-"After the work is done · for one session" = "作業が終わったら・1回のセッションのみ";
 "Kept awake by %@" = "%@がスリープを防止中";
 "Kept awake by CPU load" = "CPU負荷がスリープを防止中";
 "Kept awake by keyboard or mouse" = "キーボードまたはマウスがスリープを防止中";
-"Idle for %lld of %lld min" = "アイドル：%lld／%lld分";
 "Wake at" = "スリープ解除時刻";
 "If the Mac is asleep, every day, on power only" = "Macがスリープ中なら毎日、電源接続時のみ";
 "Could not set the wake" = "スリープ解除を設定できませんでした";
@@ -73,7 +62,7 @@
 "Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve." = "スリープ設定を変更するツールをインストールするため、Dead Awakeは管理者パスワードを一度だけ必要とします。承認するとすぐにモードがオンになります。";
 "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings." = "Dead Awakeがアップデートされました。スリープ設定を変更するツールをアップデートするため、管理者パスワードが必要です。";
 "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awakeがアップデートされました。スリープ設定を変更するツールをアップデートするため、管理者パスワードが必要です。承認するとすぐにモードがオンになります。";
-"%@ needs the app in the Applications folder." = "「%@」を使うには、アプリを「アプリケーション」フォルダに入れる必要があります。";
+"Dead Awake needs to be in the Applications folder to keep the Mac awake." = "Macをスリープさせないようにするには、Dead Awakeを「アプリケーション」フォルダに入れる必要があります。";
 "Dead Awake must be in /Applications to install the helper." = "ヘルパーをインストールするには、Dead Awakeを「アプリケーション」フォルダに入れる必要があります。";
 "The helper did not start" = "ヘルパーが起動しませんでした";
 "Install the helper to run with the lid closed." = "蓋を閉じたまま動作させるには、ヘルパーをインストールしてください。";
@@ -110,7 +99,6 @@
 "Nothing was working for a while." = "しばらく何も動作していませんでした。";
 "Dead Awake paused" = "Dead Awakeは一時停止中";
 "Running on battery. It resumes when you plug in." = "バッテリーで動作中です。電源につなぐと再開します。";
-"Only while charging is on, so %@ waits until power is connected." = "「電源接続時のみ」がオンのため、「%@」は電源が接続されるまで待機します。";
 
 /* Updates */
 "Check for updates" = "アップデートを確認";
@@ -132,10 +120,6 @@
 "Last 200 events · kept only on this Mac" = "最新の200件・このMacにのみ保存";
 "Clear" = "消去";
 "No events yet" = "まだイベントはありません";
-"Run with Lid Closed turned on" = "「蓋を閉じたまま」をオンにしました";
-"Run with Lid Closed turned off" = "「蓋を閉じたまま」をオフにしました";
-"Keep Screen On turned on" = "「画面を消さない」をオンにしました";
-"Keep Screen On turned off" = "「画面を消さない」をオフにしました";
 "Paused" = "一時停止";
 "Resumed" = "再開";
 "Idle" = "アイドル";
@@ -143,7 +127,6 @@
 "Mac woke up" = "Macがスリープから復帰しました";
 "By you" = "手動";
 "On schedule" = "スケジュールどおり";
-"Run with Lid Closed not turned on" = "「蓋を閉じたまま」はオンになりませんでした";
 "Not on power" = "電源に接続されていません";
 "Mac was on battery or turned off" = "Macはバッテリー駆動中か、電源が切れていました";
 "The timer ended after %@." = "%@後にタイマーが終了しました。";
@@ -157,9 +140,6 @@
 "Watched apps" = "監視するアプリ";
 "Watched Apps" = "監視するアプリ";
 "None" = "なし";
-"While a watched app runs programs it started, such as a coding agent, a build or a script, Sleep when idle keeps counting it as work. Typing in the app and its own windows do not count." = "監視するアプリが起動したプログラム（コーディングエージェント、ビルド、スクリプトなど）を実行している間、「アイドル時にスリープ」はそれを作業とみなします。アプリへの入力やアプリ自体のウインドウは含まれません。";
-"Turn off after is set to 4 hours, so a stuck app can't keep the Mac awake forever. You can change it in Settings." = "止まったアプリがMacをいつまでも起動したままにしないよう、「自動オフ」を4時間に設定しました。設定で変更できます。";
-"Turn off after will be set to 4 hours when Dead Awake stops keeping the Mac awake. You can change it in Settings." = "Dead AwakeがMacのスリープ防止を終えると、「自動オフ」が4時間に設定されます。設定で変更できます。";
 "Open now" = "開いているアプリ";
 "Watched, not open" = "監視中、開いていない";
 "Started programs are working now" = "起動したプログラムが現在動作中";
@@ -177,20 +157,48 @@
 "Six new languages" = "6つの新しい言語";
 "New" = "新着";
 "Continue" = "続ける";
-"Pick a mode" = "モードを選ぶ";
-"Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "席を外すときは「画面を消さない」。蓋を閉じたままMacを動かし続けたいときは「蓋を閉じたまま」。同時にオンにできるモードはひとつだけで、「オフ」で通常のスリープに戻ります。";
 "Approve the helper once" = "ヘルパーを一度だけ承認";
-"The first time you choose Run with Lid Closed, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "初めて「蓋を閉じたまま」を選んだときに、Dead Awakeはスリープ設定を変更するツールをインストールするため、管理者パスワードを一度だけ求めます。アップデート後に再度求めることがあります。";
 "Let it end by itself" = "自動で終わらせる";
-"In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "設定の「アイドル時にスリープ」は作業が終わるとMacをスリープさせ、「自動オフ」は決めた時間でモードを終了します。「アイドル時にスリープ」がオンのときに最初の監視するアプリを追加すると、止まったアプリがMacをいつまでも起動したままにしないよう、「自動オフ」が4時間に設定されます。Macが熱くなりすぎたときやバッテリー残量が少なくなったときもモードは停止します。";
 "Avoid packing a running Mac in a closed bag" = "動作中のMacを閉じたバッグに入れないでください";
 "A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use Dead Awake at your own risk." = "バッグの中で閉じたノートブックは冷えにくくなります。保護機能はリスクを減らしますが、なくすことはできません。動作させたまま持ち運ぶ必要がある場合は、短いセッションにして温度に注意してください。Dead Awakeの使用は自己責任でお願いします。";
 "Dead Awake is a fork of %@ by Vladimir Podgornyi." = "Dead AwakeはVladimir Podgornyiによる%@の派生版です。";
 "Source code" = "ソースコード";
-"Works only with Sleep when idle in Run with Lid Closed." = "「蓋を閉じたまま」で「アイドル時にスリープ」がオンのときのみ有効です。";
 "The Mac is on battery, so the wake will not turn the mode on." = "Macはバッテリー駆動中のため、スリープ解除してもモードはオンになりません。";
-"On for this session, turned on by Wake at." = "「スリープ解除時刻」によってこのセッションでオンになりました。";
 "This Mac has no battery." = "このMacにはバッテリーがありません。";
-"Set to 4 hours for watched apps." = "監視するアプリのため4時間に設定済み。";
-"Will be set to 4 hours for watched apps when the mode ends." = "モード終了時に、監視するアプリのため4時間に設定されます。";
 "%@ The timer keeps counting." = "%@タイマーはカウントを続けます。";
+
+/* Main switch and sessions */
+"%@ · %@: %@" = "%@・%@：%@";
+"%@: %@" = "%@：%@";
+"%lld °C" = "%lld°C";
+"A session started working" = "セッションが作業を開始";
+"At or above the limit" = "上限以上になったとき";
+"Automatic" = "自動";
+"On" = "オン";
+"Battery temperature limit" = "バッテリー温度の上限";
+"Counts from the start of each run" = "実行のたびに開始時点から計測";
+"In Automatic, with the lid closed" = "「自動」で蓋を閉じているとき";
+"Keep the screen on while the lid is open" = "蓋を開けている間は画面を消さない";
+"Kept awake by the switch" = "スイッチでスリープを防止中";
+"Kept awake for running work" = "実行中の作業でスリープを防止中";
+"No session worked for %lld min, so the Mac may sleep." = "%lld分間作業中のセッションがなかったため、Macはスリープできます。";
+"Normal sleep restored" = "通常のスリープに戻しました";
+"Not counted as work yet." = "まだ作業としてカウントされません。";
+"Only while charging is on, so the Mac sleeps as usual until power is connected." = "「電源接続時のみ」がオンのため、電源が接続されるまでMacは通常どおりスリープします。";
+"Running" = "実行中";
+"Sleep after the work ends" = "作業終了後にスリープ";
+"Sleeps in %@" = "%@後にスリープ";
+"Stays awake with the lid closed until you turn it off." = "オフにするまで、蓋を閉じてもスリープしません。";
+"Stays awake with the lid closed while work runs, then sleeps." = "作業中は蓋を閉じてもスリープせず、終わるとスリープします。";
+"Stop when the battery gets hot" = "バッテリーが熱くなったら停止";
+"The battery reached %lld °C." = "バッテリーの温度が%lld°Cに達しました。";
+"Waiting for work" = "作業待ち";
+"Wake at did not keep the Mac awake" = "「スリープ解除時刻」でMacを起こしたままにできませんでした";
+"working" = "作業中";
+"waiting" = "待機中";
+"finished" = "完了";
+"Set the switch" = "スイッチを設定";
+"Automatic keeps the Mac awake with the lid closed while work runs, then lets it sleep. On keeps it awake until you turn it off. Off brings normal sleep back." = "「自動」は作業中は蓋を閉じてもMacをスリープさせず、終わるとスリープさせます。「オン」はオフにするまでスリープさせません。「オフ」で通常のスリープに戻ります。";
+"The first time you choose Automatic or On, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "初めて「自動」か「オン」を選んだときに、Dead Awakeはスリープ設定を変更するツールをインストールするため、管理者パスワードを一度だけ求めます。アップデート後に再度求めることがあります。";
+"In Automatic, the Mac sleeps 5 minutes after the work ends, and Settings can change the wait. Turn off after caps every run. A run also stops when the Mac or its battery gets hot or the battery runs low." = "「自動」では、作業が終わってから5分後にMacがスリープします。待ち時間は設定で変更できます。「自動オフ」は各実行の上限です。Macやバッテリーが熱くなったとき、またはバッテリー残量が少ないときも実行は停止します。";
+"These apps do not count as work yet. Dead Awake keeps the list for detecting builds." = "これらのアプリはまだ作業としてカウントされません。Dead Awakeはビルドの検出に使うためにリストを保持します。";

@@ -35,12 +35,12 @@ final class ActivityLogTests: XCTestCase {
 
     func testRecordAddsEntryAtCurrentTime() {
         let log = makeLog()
-        log.record(.modeOn(.lidClosed))
+        log.record(.modeOn(.automatic))
         clock = at(60)
         log.record(.sleep)
 
         let expected = [
-            ActivityEntry(time: at(0), event: .modeOn(.lidClosed)),
+            ActivityEntry(time: at(0), event: .modeOn(.automatic)),
             ActivityEntry(time: at(60), event: .sleep),
         ]
         XCTAssertEqual(log.entries, expected)
@@ -72,14 +72,14 @@ final class ActivityLogTests: XCTestCase {
 
     func testEarlierEventGoesInPlace() {
         let log = makeLog()
-        log.record(.modeOn(.lidClosed), at: at(0))
+        log.record(.modeOn(.automatic), at: at(0))
         log.record(.sleep, at: at(100))
-        log.record(.modeOff(.lidClosed, .stopped(.idle, idleMinutes: 20)), at: at(95))
+        log.record(.modeOff(.automatic, .stopped(.idle, idleMinutes: 20)), at: at(95))
         log.record(.wake, at: at(100))
 
         XCTAssertEqual(log.entries.map(\.event), [
-            .modeOn(.lidClosed),
-            .modeOff(.lidClosed, .stopped(.idle, idleMinutes: 20)),
+            .modeOn(.automatic),
+            .modeOff(.automatic, .stopped(.idle, idleMinutes: 20)),
             .sleep,
             .wake,
         ])
@@ -88,7 +88,7 @@ final class ActivityLogTests: XCTestCase {
 
     func testSameEntryIsRecordedOnce() {
         let log = makeLog()
-        let event = ActivityEvent.modeOff(.lidClosed, .stopped(.battery, batteryPercent: 15))
+        let event = ActivityEvent.modeOff(.automatic, .stopped(.battery, batteryPercent: 15))
         log.record(event, at: at(10))
         log.record(event, at: at(10))
 
@@ -97,17 +97,17 @@ final class ActivityLogTests: XCTestCase {
 
     func testEntriesSurviveNewInstance() {
         let events: [ActivityEvent] = [
-            .modeOn(.keepScreenOn),
-            .modeOff(.keepScreenOn, .user),
-            .modeOn(.lidClosed),
+            .modeOn(.on),
+            .modeOff(.on, .user),
+            .modeOn(.automatic),
             .paused,
             .resumed,
-            .modeOff(.lidClosed, .stopped(.timer, timerSeconds: 14400)),
-            .modeOff(.lidClosed, .stopped(.battery, batteryPercent: 15)),
-            .modeOff(.lidClosed, .stopped(.idle, idleMinutes: 20)),
-            .modeOff(.lidClosed, .stopped(.leaseExpired)),
-            .modeOff(.lidClosed, .error("The \"helper\" did not answer.")),
-            .modeOff(.lidClosed, .previousSession),
+            .modeOff(.automatic, .stopped(.timer, timerSeconds: 14400)),
+            .modeOff(.automatic, .stopped(.battery, batteryPercent: 15)),
+            .modeOff(.automatic, .stopped(.idle, idleMinutes: 20)),
+            .modeOff(.automatic, .stopped(.leaseExpired)),
+            .modeOff(.automatic, .error("The \"helper\" did not answer.")),
+            .modeOff(.automatic, .previousSession),
             .sleep,
             .wake,
         ]
@@ -158,7 +158,7 @@ final class ActivityLogTests: XCTestCase {
 
         XCTAssertEqual(makeLog().entries, [
             ActivityEntry(time: at(0), event: .sleep),
-            ActivityEntry(time: at(30), event: .modeOn(.lidClosed)),
+            ActivityEntry(time: at(30), event: .modeOn(.on)),
             ActivityEntry(time: at(40), event: .wake),
         ])
     }
@@ -330,14 +330,14 @@ final class ActivityLogTests: XCTestCase {
 
     func testFileFormat() throws {
         let log = makeLog()
-        log.record(.modeOff(.lidClosed, .stopped(.timer, timerSeconds: 14400)), at: at(0.5))
+        log.record(.modeOff(.automatic, .stopped(.timer, timerSeconds: 14400)), at: at(0.5))
 
         let object = try JSONSerialization.jsonObject(with: Data(contentsOf: fileURL)) as? [String: Any]
         XCTAssertEqual(object?["version"] as? Int, 1)
         let entry = (object?["entries"] as? [[String: Any]])?.first
         XCTAssertEqual(entry?["kind"] as? String, "mode-off")
         XCTAssertEqual(entry?["time"] as? Double, 1_800_000_000.5)
-        XCTAssertEqual(entry?["mode"] as? String, "lid-closed")
+        XCTAssertEqual(entry?["mode"] as? String, "automatic")
         XCTAssertEqual(entry?["reason"] as? String, "timer")
         XCTAssertEqual(entry?["timer"] as? Int, 14400)
     }
@@ -350,26 +350,28 @@ final class ActivityLogTests: XCTestCase {
         }
 
         let stamp = "2026-10-12T00:10:03+02:00"
-        XCTAssertEqual(line(.modeOn(.lidClosed)), "\(stamp) mode-on mode=lid-closed")
-        XCTAssertEqual(line(.modeOn(.keepScreenOn)), "\(stamp) mode-on mode=keep-screen-on")
-        XCTAssertEqual(line(.modeOff(.keepScreenOn, .user)), "\(stamp) mode-off mode=keep-screen-on reason=user")
+        XCTAssertEqual(line(.modeOn(.automatic)), "\(stamp) mode-on mode=automatic")
+        XCTAssertEqual(line(.modeOn(.on)), "\(stamp) mode-on mode=on")
+        XCTAssertEqual(line(.modeOff(.on, .user)), "\(stamp) mode-off mode=on reason=user")
+        XCTAssertEqual(line(.modeOff(.automatic, .workDone(minutes: 5))), "\(stamp) mode-off mode=automatic reason=work-done minutes=5")
+        XCTAssertEqual(line(.modeOff(.on, .batteryHot(celsius: 46))), "\(stamp) mode-off mode=on reason=battery-hot celsius=46")
         XCTAssertEqual(
-            line(.modeOff(.lidClosed, .stopped(.timer, timerSeconds: 14400))),
-            "\(stamp) mode-off mode=lid-closed reason=timer timer=14400"
+            line(.modeOff(.automatic, .stopped(.timer, timerSeconds: 14400))),
+            "\(stamp) mode-off mode=automatic reason=timer timer=14400"
         )
         XCTAssertEqual(
-            line(.modeOff(.lidClosed, .stopped(.battery, batteryPercent: 15))),
-            "\(stamp) mode-off mode=lid-closed reason=battery battery=15"
+            line(.modeOff(.automatic, .stopped(.battery, batteryPercent: 15))),
+            "\(stamp) mode-off mode=automatic reason=battery battery=15"
         )
         XCTAssertEqual(
-            line(.modeOff(.lidClosed, .stopped(.idle, idleMinutes: 20))),
-            "\(stamp) mode-off mode=lid-closed reason=idle idle=20"
+            line(.modeOff(.automatic, .stopped(.idle, idleMinutes: 20))),
+            "\(stamp) mode-off mode=automatic reason=idle idle=20"
         )
         XCTAssertEqual(
-            line(.modeOff(.lidClosed, .error("Say \"hi\""))),
-            "\(stamp) mode-off mode=lid-closed reason=error message=\"Say \\\"hi\\\"\""
+            line(.modeOff(.automatic, .error("Say \"hi\""))),
+            "\(stamp) mode-off mode=automatic reason=error message=\"Say \\\"hi\\\"\""
         )
-        XCTAssertEqual(line(.modeOff(.lidClosed, .previousSession)), "\(stamp) mode-off mode=lid-closed reason=previous-session")
+        XCTAssertEqual(line(.modeOff(.automatic, .previousSession)), "\(stamp) mode-off mode=automatic reason=previous-session")
         XCTAssertEqual(line(.paused), "\(stamp) paused")
         XCTAssertEqual(line(.resumed), "\(stamp) resumed")
         XCTAssertEqual(line(.sleep), "\(stamp) sleep")
@@ -386,7 +388,7 @@ final class ActivityLogTests: XCTestCase {
             (.powerUnreadable, "power-unreadable"), (.leaseExpired, "lease-expired"), (.idle, "idle"),
         ]
         for (reason, word) in reasons {
-            XCTAssertEqual(line(.modeOff(.lidClosed, .stopped(reason))), "\(stamp) mode-off mode=lid-closed reason=\(word)")
+            XCTAssertEqual(line(.modeOff(.automatic, .stopped(reason))), "\(stamp) mode-off mode=automatic reason=\(word)")
         }
     }
 
@@ -396,9 +398,9 @@ final class ActivityLogTests: XCTestCase {
         let log = makeLog()
         let events: [ActivityEvent] = [
             .scheduledWake,
-            .modeOnBySchedule(.lidClosed),
-            .modeSkipped(.lidClosed, .notOnPower),
-            .modeSkipped(.lidClosed, .error("The helper did not respond.")),
+            .modeOnBySchedule(.automatic),
+            .modeSkipped(.automatic, .notOnPower),
+            .modeSkipped(.automatic, .error("The helper did not respond.")),
         ]
         for (index, event) in events.enumerated() {
             log.record(event, at: at(TimeInterval(index)))
@@ -411,7 +413,7 @@ final class ActivityLogTests: XCTestCase {
         XCTAssertEqual(entries.map { $0["kind"] as? String }, ["wake", "mode-on", "mode-skipped", "mode-skipped"])
         XCTAssertEqual(entries[0]["by"] as? String, "schedule")
         XCTAssertEqual(entries[1]["by"] as? String, "schedule")
-        XCTAssertEqual(entries[1]["mode"] as? String, "lid-closed")
+        XCTAssertEqual(entries[1]["mode"] as? String, "automatic")
         XCTAssertEqual(entries[2]["reason"] as? String, "not-on-power")
         XCTAssertNil(entries[2]["message"])
         XCTAssertEqual(entries[3]["reason"] as? String, "error")
@@ -431,8 +433,51 @@ final class ActivityLogTests: XCTestCase {
         XCTAssertEqual(makeLog().entries, [
             ActivityEntry(time: at(0), event: .sleep),
             ActivityEntry(time: at(10), event: .wake),
-            ActivityEntry(time: at(20), event: .modeOn(.lidClosed)),
-            ActivityEntry(time: at(30), event: .modeOff(.lidClosed, .user)),
+            ActivityEntry(time: at(20), event: .modeOn(.on)),
+            ActivityEntry(time: at(30), event: .modeOff(.on, .user)),
+        ])
+    }
+
+    func testEntriesOfTheOldModesReadAsTheSwitch() throws {
+        try writeFile("""
+        {"version": 1, "entries": [
+          {"kind": "mode-on", "time": 1800000000, "mode": "keep-screen-on"},
+          {"kind": "mode-off", "time": 1800000010, "mode": "keep-screen-on", "reason": "user"},
+          {"kind": "mode-on", "time": 1800000020, "mode": "lid-closed"},
+          {"kind": "mode-on", "time": 1800000030, "mode": "automatic"},
+          {"kind": "mode-on", "time": 1800000040, "mode": "off"}
+        ]}
+        """)
+
+        XCTAssertEqual(makeLog().entries, [
+            ActivityEntry(time: at(0), event: .modeOn(.on)),
+            ActivityEntry(time: at(10), event: .modeOff(.on, .user)),
+            ActivityEntry(time: at(20), event: .modeOn(.on)),
+            ActivityEntry(time: at(30), event: .modeOn(.automatic)),
+        ])
+    }
+
+    func testEntriesOfTheOldModesSurviveTheNextWrite() throws {
+        try writeFile("""
+        {"version": 1, "entries": [
+          {"kind": "mode-on", "time": 1800000000, "mode": "keep-screen-on"}
+        ]}
+        """)
+
+        makeLog().record(.sleep, at: at(10))
+        XCTAssertEqual(ActivityLog.read(from: fileURL), [
+            ActivityEntry(time: at(0), event: .modeOn(.on)),
+            ActivityEntry(time: at(10), event: .sleep),
+        ])
+    }
+
+    func testNewStopReasonsRoundTrip() {
+        let log = makeLog()
+        log.record(.modeOff(.automatic, .workDone(minutes: 5)), at: at(0))
+        log.record(.modeOff(.on, .batteryHot(celsius: 46)), at: at(1))
+        XCTAssertEqual(ActivityLog.read(from: fileURL).map(\.event), [
+            .modeOff(.automatic, .workDone(minutes: 5)),
+            .modeOff(.on, .batteryHot(celsius: 46)),
         ])
     }
 
@@ -447,7 +492,7 @@ final class ActivityLogTests: XCTestCase {
         """)
 
         XCTAssertEqual(makeLog().entries, [
-            ActivityEntry(time: at(20), event: .modeSkipped(.lidClosed, .error(""))),
+            ActivityEntry(time: at(20), event: .modeSkipped(.on, .error(""))),
             ActivityEntry(time: at(30), event: .wake),
         ])
     }
@@ -461,21 +506,21 @@ final class ActivityLogTests: XCTestCase {
 
         let stamp = "2026-10-12T00:10:03+02:00"
         XCTAssertEqual(line(.scheduledWake), "\(stamp) wake by=schedule")
-        XCTAssertEqual(line(.modeOnBySchedule(.lidClosed)), "\(stamp) mode-on mode=lid-closed by=schedule")
+        XCTAssertEqual(line(.modeOnBySchedule(.automatic)), "\(stamp) mode-on mode=automatic by=schedule")
         XCTAssertEqual(
-            line(.modeSkipped(.lidClosed, .notOnPower)),
-            "\(stamp) mode-skipped mode=lid-closed reason=not-on-power"
+            line(.modeSkipped(.automatic, .notOnPower)),
+            "\(stamp) mode-skipped mode=automatic reason=not-on-power"
         )
         XCTAssertEqual(
-            line(.modeSkipped(.lidClosed, .error("Say \"hi\""))),
-            "\(stamp) mode-skipped mode=lid-closed reason=error message=\"Say \\\"hi\\\"\""
+            line(.modeSkipped(.automatic, .error("Say \"hi\""))),
+            "\(stamp) mode-skipped mode=automatic reason=error message=\"Say \\\"hi\\\"\""
         )
     }
 
     func testMissedWakeIsStoredAndPrinted() throws {
         let log = makeLog()
-        log.record(.modeSkipped(.lidClosed, .missed), at: at(0))
-        XCTAssertEqual(ActivityLog.read(from: fileURL).map(\.event), [.modeSkipped(.lidClosed, .missed)])
+        log.record(.modeSkipped(.automatic, .missed), at: at(0))
+        XCTAssertEqual(ActivityLog.read(from: fileURL).map(\.event), [.modeSkipped(.automatic, .missed)])
 
         let object = try JSONSerialization.jsonObject(with: Data(contentsOf: fileURL)) as? [String: Any]
         let entry = try XCTUnwrap((object?["entries"] as? [[String: Any]])?.first)
@@ -486,10 +531,10 @@ final class ActivityLogTests: XCTestCase {
         let time = ISO8601DateFormatter().date(from: "2026-10-12T12:19:00Z")!
         XCTAssertEqual(
             ActivityToken.line(
-                for: ActivityEntry(time: time, event: .modeSkipped(.lidClosed, .missed)),
+                for: ActivityEntry(time: time, event: .modeSkipped(.automatic, .missed)),
                 timeZone: TimeZone(secondsFromGMT: 7200)!
             ),
-            "2026-10-12T14:19:00+02:00 mode-skipped mode=lid-closed reason=missed"
+            "2026-10-12T14:19:00+02:00 mode-skipped mode=automatic reason=missed"
         )
     }
 }

@@ -5,15 +5,15 @@ import LidAwakeShared
 /// The rows of the SLEEP AND WAKE section, top to bottom.
 public enum SleepAndWakeRow: Hashable {
     case wakeAt
-    /// Dimmed where the mode cannot use it.
-    case sleepWhenIdle(isDimmed: Bool)
-    /// Opens the Watched Apps window; works in every position.
+    /// The minutes a closed Mac stays awake after the work ends.
+    case sleepAfterWork
+    /// Opens the Watched Apps window.
     case watchedApps
 
     /// None while the section is collapsed; its header stays.
-    public static func list(mode: Mode, isExpanded: Bool = true) -> [SleepAndWakeRow] {
+    public static func list(isExpanded: Bool = true) -> [SleepAndWakeRow] {
         guard isExpanded else { return [] }
-        return [.wakeAt, .sleepWhenIdle(isDimmed: SafetyLayout(mode: mode) == .timerOnly), .watchedApps]
+        return [.wakeAt, .sleepAfterWork, .watchedApps]
     }
 }
 

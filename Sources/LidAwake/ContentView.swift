@@ -16,7 +16,6 @@ struct ContentView: View {
     @ObservedObject var wake: WakeScheduler
     @ObservedObject var wakePreferences: WakePreferences
     @ObservedObject var powerStatus: PowerStatus
-    let idleSource: IdleStatusReading
     let openActivityLog: () -> Void
     let openWatchedApps: () -> Void
     let openWhatsNew: () -> Void
@@ -25,7 +24,7 @@ struct ContentView: View {
     /// Switches modes without animation, as with Reduce motion on.
     var reducesMotion = false
     /// Told the height of each mode card each time it changes, for `--measure-mode-switch`.
-    var reportCardHeight: ((Mode, CGFloat) -> Void)?
+    var reportCardHeight: ((MainSwitch, CGFloat) -> Void)?
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -33,14 +32,13 @@ struct ContentView: View {
     @State private var screenLimit: CGFloat?
     @State private var fixedHeight: CGFloat = 0
     @State private var scrollingContentHeight: CGFloat = 0
-    @FocusState private var focusedCard: Mode?
+    @FocusState private var focusedCard: MainSwitch?
     /// The card focus as it was before a mode switch: the cards are disabled while one runs,
     /// which takes the focus off them.
-    @State private var cardFocus: Mode?
+    @State private var cardFocus: MainSwitch?
     /// The selected mode the card focus last followed.
-    @State private var followedMode: Mode = .off
+    @State private var followedMode: MainSwitch = .off
     @State private var isWindowKey = false
-    @State private var idleStatus: IdleStatus?
 
     private let power = IOKitPowerSource()
     private let isSystem26OrLater = WindowLook.isSystem26OrLater
@@ -108,7 +106,6 @@ struct ContentView: View {
                 cardFocus = focus
             }
         }
-        .task(id: idlePoll) { await pollIdleStatus() }
     }
 
     /// Once a switch is over, gives a focused card's focus to the selected card, or back to the
@@ -133,43 +130,14 @@ struct ContentView: View {
         }
     }
 
-    /// The menu bar window closes when it stops being key, so key means open.
-    private var idlePoll: IdlePoll {
-        IdlePoll(
-            isActive: isWindowKey && controller.mode == .lidClosed && preferences.idleSleepEnabled && !controller.isPaused,
-            minutes: preferences.idleSleepMinutes
-        )
-    }
-
-    private func pollIdleStatus() async {
-        guard idlePoll.isActive else {
-            idleStatus = nil
-            return
-        }
-        while !Task.isCancelled {
-            let status = try? await idleSource.idleStatus()
-            guard !Task.isCancelled else { return }
-            idleStatus = status
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
-        }
-    }
-
-    private var idleNote: IdleSleepNote {
-        IdleSleepNote.make(
-            mode: controller.shownMode,
-            isEnabled: preferences.idleSleepEnabled,
-            isPaused: controller.isPaused,
-            status: idleStatus
-        )
-    }
-
     /// Everything below the mode cards; it scrolls when the window would not fit on the screen.
     private var scrollingContent: some View {
         VStack(alignment: .leading, spacing: 12) {
+            SessionList(registry: controller.registry)
             if !messages.isEmpty {
                 messageBlock
             }
-            ForEach(WindowBlockGroup.groups(blocks.filter { $0 != .timer }), id: \.self) { group in
+            ForEach(WindowBlockGroup.groups(blocks), id: \.self) { group in
                 switch group {
                 case .block(let block):
                     view(for: block)
@@ -225,15 +193,17 @@ struct ContentView: View {
     private var statusLine: String? {
         StatusLine.text(
             mode: controller.shownMode,
+            isHolding: controller.isHolding,
             isPaused: controller.isPaused,
+            sleepsIn: controller.sleepsIn(),
             timerRemaining: controller.timerRemaining(),
-            battery: controller.shownMode == .lidClosed ? power.read().battery : .none
+            battery: controller.isHolding ? power.read().battery : .none
         )
     }
 
     private var modeCards: some View {
         VStack(spacing: 8) {
-            ForEach(Mode.allCases, id: \.self) { mode in
+            ForEach(MainSwitch.allCases, id: \.self) { mode in
                 ModeCard(
                     mode: mode,
                     isSelected: controller.shownMode == mode,
@@ -264,8 +234,7 @@ struct ContentView: View {
             helper: helperSetup.prompt,
             helperForWake: helperSetup.isPromptForWake,
             mode: controller.message,
-            isPausedOnBattery: controller.shownMode == .lidClosed && controller.isPaused,
-            pausedMode: controller.shownMode,
+            isPausedOnBattery: controller.isHolding && controller.isPaused,
             timerIsOn: preferences.timerEnabled,
             autoLogout: autoLogout.notice(
                 mode: controller.shownMode,
@@ -309,7 +278,6 @@ struct ContentView: View {
 
     private var blocks: [WindowBlock] {
         WindowBlock.list(
-            mode: controller.shownMode,
             isExpanded: disclosure.isExpanded,
             showsAppearance: WindowLook.showsStyleSetting(isSystem26OrLater: isSystem26OrLater),
             isGeneralExpanded: disclosure.isGeneralExpanded
@@ -319,18 +287,8 @@ struct ContentView: View {
     @ViewBuilder
     private func view(for block: WindowBlock, isCompact: Bool = false, isFirst: Bool = false) -> some View {
         switch block {
-        // Drawn with the settings toggle, so that it folds with the mode cards.
-        case .timer: EmptyView()
-        case .settingsToggle:
-            VStack(alignment: .leading, spacing: 0) {
-                timerSection
-                    .padding(.bottom, 12)
-                    .unfolded(blocks.contains(.timer))
-                    .disabled(!blocks.contains(.timer))
-                SettingsToggleRow(isExpanded: $disclosure.isExpanded)
-            }
+        case .settingsToggle: SettingsToggleRow(isExpanded: $disclosure.isExpanded)
         case .safety: safetySection
-        case .dimmedSafety: dimmedSafetySection
         case .sleepAndWake: sleepAndWakeSection
         // Among compact rows the stack has no spacing, so the dividers and the header keep their own gap.
         case .settingsDivider: Divider().padding(.bottom, isCompact ? 8 : 0)
@@ -340,6 +298,7 @@ struct ContentView: View {
         // At the top of its group the divider has the spacing between the blocks above it.
         case .closingDivider: Divider().padding(.top, isCompact && !isFirst ? 8 : 0).padding(.bottom, isCompact ? 4 : 0)
         case .lockScreen: lockRow(minHeight: 36)
+        case .keepScreenOn: keepScreenOnRow
         case .launchAtLogin: launchRow
         case .checkForUpdates: updatesRow
         case .appearance: appearanceRow
@@ -351,7 +310,7 @@ struct ContentView: View {
         }
     }
 
-    // Off and Run with Lid Closed.
+    // The protections and the timer cap apply to every hold, in Automatic and in On.
     private var safetySection: some View {
         let hasBattery = !SettingNotice.hasNoBattery(powerStatus.reading.battery)
         let batteryLimitUsable = preferences.batteryLimitApplies && hasBattery
@@ -360,6 +319,12 @@ struct ContentView: View {
             SettingRow(title: "Stop when the Mac gets hot", detail: "Ends the session under thermal pressure") {
                 thermalToggle
             }
+            SettingRow(title: "Stop when the battery gets hot", detail: "At or above the limit") {
+                batteryTemperatureValue
+                SwitchToggle(title: "Stop when the battery gets hot", isOn: $preferences.batteryTemperatureLimitEnabled)
+            }
+            .opacity(hasBattery ? 1 : 0.45)
+            .disabled(!hasBattery)
             SettingRow(
                 title: "Stop on low battery",
                 detail: preferences.batteryLimitApplies
@@ -382,50 +347,15 @@ struct ContentView: View {
         }
     }
 
-    // Keep Screen On: only the timer applies.
-    private var timerSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            SectionHeader(title: "Timer")
-            timerRow
-        }
-    }
-
-    private var dimmedSafetySection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            SectionHeader(title: "Safety · lid closed only")
-            SettingRow(title: "Stop when the Mac gets hot", minHeight: 40) {
-                thermalToggle
-            }
-            SettingRow(title: "Stop on low battery", minHeight: 40) {
-                batteryValue
-                batteryToggle
-            }
-            SettingRow(title: "Only while charging", minHeight: 40) {
-                chargingToggle
-            }
-            lockRow(minHeight: 40)
-        }
-        .opacity(0.45)
-        .disabled(true)
-    }
-
-    // Wake at and Watched apps work in every position; Sleep when idle not in Keep Screen On.
     private var sleepAndWakeSection: some View {
         VStack(alignment: .leading, spacing: 4) {
             SectionToggleHeader(title: "Sleep and wake", isExpanded: $disclosure.isSleepAndWakeExpanded)
-            ForEach(SleepAndWakeRow.list(mode: controller.shownMode, isExpanded: disclosure.isSleepAndWakeExpanded), id: \.self) { row in
+            ForEach(SleepAndWakeRow.list(isExpanded: disclosure.isSleepAndWakeExpanded), id: \.self) { row in
                 switch row {
                 case .wakeAt:
                     wakeRow
-                case .sleepWhenIdle(isDimmed: false):
-                    idleRow
-                case .sleepWhenIdle(isDimmed: true):
-                    SettingRow(title: "Sleep when idle", minHeight: 40) {
-                        idleValue
-                        idleToggle
-                    }
-                    .opacity(0.45)
-                    .disabled(true)
+                case .sleepAfterWork:
+                    sleepAfterWorkRow
                 case .watchedApps:
                     watchedAppsRow
                 }
@@ -435,13 +365,23 @@ struct ContentView: View {
 
     // The window opens as before; dimming only tells that the list is not used now.
     private var watchedAppsRow: some View {
-        let applies = SettingNotice.watchedAppsApply(mode: controller.shownMode, idleSleepEnabled: preferences.idleSleepEnabled)
-        return NoticedRow(notice: applies ? nil : SettingNotice.watchedAppsUnused) {
+        NoticedRow(notice: SettingNotice.watchedAppsUnused) {
             WatchedAppsOpenRow(
                 summary: WatchedAppsSummary.text(paths: preferences.watchedAppPaths, name: AppDisplayName.of),
                 action: openWatchedApps
             )
-            .opacity(applies ? 1 : 0.45)
+            .opacity(0.45)
+        }
+    }
+
+    private var sleepAfterWorkRow: some View {
+        SettingRow(title: "Sleep after the work ends", detail: "In Automatic, with the lid closed") {
+            ValueMenu(
+                label: "Sleep after the work ends",
+                selection: $preferences.workEndGraceMinutes,
+                choices: MenuChoices.list(SafetyPreferences.workEndGraceChoices, current: preferences.workEndGraceMinutes),
+                title: DurationFormat.minutes
+            )
         }
     }
 
@@ -478,60 +418,31 @@ struct ContentView: View {
     }
 
     private var timerRow: some View {
-        NoticedRow(
-            notice: SettingNotice.timer(
-                setForWatchedApps: preferences.showsWatchedAppsTimerNote,
-                pendingForWatchedApps: preferences.showsWatchedAppsTimerPendingNote
+        SettingRow(title: "Turn off after", detail: "Counts from the start of each run") {
+            ValueMenu(
+                label: "Turn off after",
+                selection: $preferences.timerSeconds,
+                choices: MenuChoices.list(SafetyPreferences.timerChoices, current: preferences.timerSeconds),
+                title: DurationFormat.choice
             )
-        ) {
-            SettingRow(title: "Turn off after", detail: "Counts from the moment you switch on") {
-                ValueMenu(
-                    label: "Turn off after",
-                    selection: $preferences.timerSeconds,
-                    choices: MenuChoices.list(SafetyPreferences.timerChoices, current: preferences.timerSeconds),
-                    title: DurationFormat.choice
-                )
-                SwitchToggle(title: "Turn off after", isOn: $preferences.timerEnabled)
-            }
+            SwitchToggle(title: "Turn off after", isOn: $preferences.timerEnabled)
         }
-    }
-
-    private var idleRow: some View {
-        let note = idleNote
-        let byWake = SettingNotice.showsIdleSleepByWake(
-            idleSleepEnabled: preferences.idleSleepEnabled,
-            forSessionOnly: preferences.idleSleepForSessionOnly
-        )
-        return NoticedRow(notice: byWake ? SettingNotice.idleSleepByWake : nil) {
-            SettingRow(title: "Sleep when idle", note: note.text, noteDot: note.dot.map(idleDotColor)) {
-                idleValue
-                idleToggle
-            }
-        }
-    }
-
-    private func idleDotColor(_ dot: IdleSleepNote.Dot) -> Color {
-        switch dot {
-        case .busy: return accentColor
-        case .counting: return Palette.switchOff
-        }
-    }
-
-    private var idleValue: some View {
-        ValueMenu(
-            label: "Sleep when idle",
-            selection: $preferences.idleSleepMinutes,
-            choices: MenuChoices.list(SafetyPreferences.idleSleepChoices, current: preferences.idleSleepMinutes),
-            title: DurationFormat.minutes
-        )
-    }
-
-    private var idleToggle: some View {
-        SwitchToggle(title: "Sleep when idle", isOn: $preferences.idleSleepEnabled)
     }
 
     private var thermalToggle: some View {
         SwitchToggle(title: "Stop when the Mac gets hot", isOn: $preferences.thermalProtectionEnabled)
+    }
+
+    private var batteryTemperatureValue: some View {
+        ValueMenu(
+            label: "Battery temperature limit",
+            selection: $preferences.batteryTemperatureLimitCelsius,
+            choices: MenuChoices.list(
+                SafetyPreferences.batteryTemperatureChoices,
+                current: preferences.batteryTemperatureLimitCelsius
+            ),
+            title: DurationFormat.celsius
+        )
     }
 
     private var batteryValue: some View {
@@ -562,6 +473,12 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    private var keepScreenOnRow: some View {
+        SettingRow(title: "Keep the screen on while the lid is open", minHeight: 36) {
+            SwitchToggle(title: "Keep the screen on while the lid is open", isOn: $preferences.keepScreenOnEnabled)
         }
     }
 
@@ -645,25 +562,40 @@ struct ContentView: View {
     }
 }
 
-private struct IdlePoll: Equatable {
-    let isActive: Bool
-    let minutes: Int
-}
-
-private extension Mode {
+private extension MainSwitch {
     var title: LocalizedStringKey {
         switch self {
         case .off: return "Off"
-        case .keepScreenOn: return "Keep Screen On"
-        case .lidClosed: return "Run with Lid Closed"
+        case .automatic: return "Automatic"
+        case .on: return "On"
         }
     }
 
     var summary: LocalizedStringKey {
         switch self {
         case .off: return "The Mac sleeps as usual."
-        case .keepScreenOn: return "For stepping away from the desk. Closing the lid still puts the Mac to sleep."
-        case .lidClosed: return "For the road. Keeps working with the lid shut or the screen locked."
+        case .automatic: return "Stays awake with the lid closed while work runs, then sleeps."
+        case .on: return "Stays awake with the lid closed until you turn it off."
+        }
+    }
+}
+
+/// The running sessions, plain until the popover is redrawn around them; nothing when none runs.
+private struct SessionList: View {
+    @ObservedObject var registry: SessionRegistry
+
+    var body: some View {
+        let sessions = registry.running
+        if !sessions.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                SectionHeader(title: "Running")
+                ForEach(sessions) { session in
+                    Text(SessionLine.text(for: session))
+                        .font(.system(size: 12))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
         }
     }
 }
@@ -688,7 +620,7 @@ private extension WindowAppearance {
 }
 
 private struct ModeCard: View {
-    let mode: Mode
+    let mode: MainSwitch
     let isSelected: Bool
     let showsFocusRing: Bool
     let accent: Color

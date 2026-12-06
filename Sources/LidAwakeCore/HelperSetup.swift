@@ -12,16 +12,16 @@ public protocol HelperInstalling: AnyObject {
 
 extension HelperClient: HelperInstalling {}
 
-/// Gets the helper ready when Run with Lid Closed is chosen and starts the mode once it is.
+/// Gets the helper ready when Automatic or On is chosen and moves the switch once it is.
 /// Turning Wake at on takes the same path, but agrees the wake with the helper instead.
 ///
 /// The steps follow `HelperState`: the user approves the root tool with the admin prompt, which
 /// also replaces an outdated tool, then the agent is registered without asking.
 @MainActor
 public final class HelperSetup: ObservableObject {
-    /// What the window asks of the user; nil until Run with Lid Closed is chosen and while nothing is needed.
+    /// What the window asks of the user; nil until Automatic or On is chosen and while nothing is needed.
     @Published public private(set) var prompt: HelperPrompt?
-    /// True while Run with Lid Closed waits for the helper and starts once the user approves.
+    /// True while the switch waits for the helper and moves once the user approves.
     @Published public private(set) var isWaiting = false
     /// True when the prompt comes from turning Wake at on rather than from choosing the mode.
     public var isPromptForWake: Bool { goal == .wake }
@@ -30,22 +30,22 @@ public final class HelperSetup: ObservableObject {
 
     private let helper: HelperInstalling
     private let dismissModeMessage: () -> Void
-    private let selectMode: (Mode) async throws -> Void
+    private let selectMode: (MainSwitch) async throws -> Void
     private let syncWake: () async -> Void
     private var attempt = 0
-    private var goal = Goal.lidClosed
+    private var goal = Goal.mode(.automatic)
     /// Wake at was turned on before the helper was ready; the wake is agreed once it is.
     private var wakeIsPending = false
 
-    private enum Goal {
-        case lidClosed
+    private enum Goal: Equatable {
+        case mode(MainSwitch)
         case wake
     }
 
     public init(
         helper: HelperInstalling,
         dismissModeMessage: @escaping () -> Void = {},
-        selectMode: @escaping (Mode) async throws -> Void,
+        selectMode: @escaping (MainSwitch) async throws -> Void,
         syncWake: @escaping () async -> Void = {}
     ) {
         self.helper = helper
@@ -54,25 +54,25 @@ public final class HelperSetup: ObservableObject {
         self.syncWake = syncWake
     }
 
-    /// The choice of a mode card.
-    public func select(_ mode: Mode) async {
+    /// The choice of a switch position. Off needs no helper; Automatic and On do.
+    public func select(_ mode: MainSwitch) async {
         dismissModeMessage()
-        guard mode == .lidClosed else {
-            // A wait for Wake at does not depend on the mode.
-            if goal == .lidClosed {
+        guard mode != .off else {
+            // A wait for Wake at does not depend on the switch.
+            if goal != .wake {
                 cancel()
             }
             try? await selectMode(mode)
             return
         }
-        await requestHelper(for: .lidClosed)
+        await requestHelper(for: .mode(mode))
     }
 
     /// Wake at turned on: gets the helper ready, asking for approval when needed, then agrees
     /// the wake with it. The mode is left as it is.
     public func requestWake() async {
         wakeIsPending = true
-        // Run with Lid Closed is already waiting for the same helper and agrees the wake too.
+        // The switch is already waiting for the same helper and agrees the wake too.
         guard !isWaiting else { return }
         await requestHelper(for: .wake)
     }
@@ -120,7 +120,7 @@ public final class HelperSetup: ObservableObject {
         cancel()
         self.goal = goal
         let current = attempt
-        isWaiting = goal == .lidClosed
+        isWaiting = goal != .wake
         isWorking = true
         defer { isWorking = false }
 
@@ -161,8 +161,8 @@ public final class HelperSetup: ObservableObject {
     private func start() async {
         prompt = nil
         isWaiting = false
-        if goal == .lidClosed {
-            try? await selectMode(.lidClosed)
+        if case .mode(let mode) = goal {
+            try? await selectMode(mode)
         }
         if wakeIsPending {
             wakeIsPending = false

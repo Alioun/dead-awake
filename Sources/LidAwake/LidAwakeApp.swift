@@ -64,6 +64,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task {
             await helperClient.updateIfOutdated()
             await modeController.clearLeftover()
+            // A fresh install starts in Automatic; On is never restored.
+            await helperSetup.select(modeController.preferences.mainSwitch.atLaunch)
             await wakeScheduler.appDidLaunch()
         }
     }
@@ -82,9 +84,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard modeController.mode != .off else { return .terminateNow }
+        guard modeController.isHolding else { return .terminateNow }
         Task {
-            try? await modeController.select(.off)
+            await modeController.endForQuit()
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
@@ -113,7 +115,6 @@ struct LidAwakeApp: App {
                 wake: appDelegate.wakeScheduler,
                 wakePreferences: appDelegate.wakeScheduler.preferences,
                 powerStatus: appDelegate.powerStatus,
-                idleSource: XPCHelperConnection(),
                 openActivityLog: {
                     // The row is in the menu bar window, which is key while it is open.
                     if let window = NSApp.keyWindow {

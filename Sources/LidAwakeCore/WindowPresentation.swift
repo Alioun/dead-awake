@@ -1,32 +1,17 @@
 import Foundation
 import LidAwakeShared
 
-/// Which protections the window offers for a mode.
-public enum SafetyLayout: Equatable {
-    /// Off and Run with Lid Closed: every protection can be changed.
-    case all
-    /// Keep Screen On: only the timer applies; the rest is shown dimmed.
-    case timerOnly
-
-    public init(mode: Mode) {
-        switch mode {
-        case .off, .lidClosed: self = .all
-        case .keepScreenOn: self = .timerOnly
-        }
-    }
-}
-
 public enum OpeningFocus {
     /// The mode card that takes keyboard focus when the window opens: the selected one, so the
     /// focus ring and the selection mark the same card.
-    public static func card(selected: Mode) -> Mode {
+    public static func card(selected: MainSwitch) -> MainSwitch {
         selected
     }
 
     /// The mode card that has keyboard focus after the selected mode went from `previous` to
     /// `selected`. `focused` is the card that had focus, nil when the focus was elsewhere; a focus
     /// on a card follows the selection, any other focus stays where it is.
-    public static func card(focused: Mode?, previous: Mode, selected: Mode) -> Mode? {
+    public static func card(focused: MainSwitch?, previous: MainSwitch, selected: MainSwitch) -> MainSwitch? {
         guard focused != nil, previous != selected else { return focused }
         return selected
     }
@@ -35,27 +20,37 @@ public enum OpeningFocus {
 public enum CardFocusRing {
     /// Whether a mode card draws its own focus ring: only when it has the keyboard focus and is
     /// not the selected card, whose border already marks it.
-    public static func isShown(card: Mode, focused: Mode?, selected: Mode) -> Bool {
+    public static func isShown(card: MainSwitch, focused: MainSwitch?, selected: MainSwitch) -> Bool {
         focused == card && card != selected
     }
 }
 
 public enum StatusLine {
     /// The text next to the app name; nil when there is nothing to show.
-    public static func text(mode: Mode, isPaused: Bool, timerRemaining: TimeInterval?, battery: BatteryLevel) -> String? {
-        let timer = timerRemaining.map { String(localized: "\(DurationFormat.remaining(Int($0.rounded(.up)))) left") }
-        switch mode {
-        case .off:
+    /// - Parameters:
+    ///   - isHolding: the Mac is held awake now.
+    ///   - sleepsIn: seconds left of the grace period after the work ended; nil outside it.
+    public static func text(
+        mode: MainSwitch,
+        isHolding: Bool,
+        isPaused: Bool,
+        sleepsIn: TimeInterval?,
+        timerRemaining: TimeInterval?,
+        battery: BatteryLevel
+    ) -> String? {
+        if mode == .off {
             return nil
-        case .keepScreenOn:
-            return timer ?? String(localized: "Screen stays on")
-        case .lidClosed:
-            if isPaused {
-                return String(localized: "Paused · on battery")
-            }
-            let parts = [timer, batteryText(battery)].compactMap { $0 }
-            return parts.isEmpty ? nil : parts.joined(separator: " · ")
         }
+        if isPaused {
+            return String(localized: "Paused · on battery")
+        }
+        guard isHolding else {
+            return String(localized: "Waiting for work")
+        }
+        let grace = sleepsIn.map { String(localized: "Sleeps in \(DurationFormat.remaining(Int($0.rounded(.up))))") }
+        let timer = timerRemaining.map { String(localized: "\(DurationFormat.remaining(Int($0.rounded(.up)))) left") }
+        let parts = [grace, timer, batteryText(battery)].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private static func batteryText(_ battery: BatteryLevel) -> String? {
@@ -63,6 +58,25 @@ public enum StatusLine {
         case .percent(let percent): return String(localized: "Battery \(percent)%")
         case .unknown: return String(localized: "Battery unknown")
         case .none: return nil
+        }
+    }
+}
+
+/// A session as one line: its name, the project folder when known, and its state.
+public enum SessionLine {
+    public static func text(for session: WorkSession) -> String {
+        let state = stateText(session.state)
+        guard let folder = session.projectFolder.map({ URL(fileURLWithPath: $0).lastPathComponent }), !folder.isEmpty else {
+            return String(localized: "\(session.name): \(state)")
+        }
+        return String(localized: "\(session.name) · \(folder): \(state)")
+    }
+
+    public static func stateText(_ state: WorkSession.State) -> String {
+        switch state {
+        case .working: return String(localized: "working")
+        case .waiting: return String(localized: "waiting")
+        case .finished: return String(localized: "finished")
         }
     }
 }
@@ -77,7 +91,7 @@ public enum MessageKind: Equatable {
     case info
 }
 
-/// A message about the helper after Run with Lid Closed was chosen, with the action it offers.
+/// A message about the helper after Automatic or On was chosen, with the action it offers.
 public enum HelperPrompt: Equatable {
     /// The root tool needs the user's approval with the admin prompt.
     case approval
@@ -111,7 +125,7 @@ public enum HelperPrompt: Equatable {
     }
 
     /// For Wake at the approval texts promise nothing about the mode: it does not turn on.
-    public func text(forWake: Bool, mode: Mode = .lidClosed) -> String {
+    public func text(forWake: Bool) -> String {
         switch self {
         case .approval where forWake:
             return String(localized: "Dead Awake needs your administrator password once to install the tool that changes sleep settings.")
@@ -126,7 +140,7 @@ public enum HelperPrompt: Equatable {
                 localized: "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve."
             )
         case .moveToApplications:
-            return String(localized: "\(mode.name) needs the app in the Applications folder.")
+            return String(localized: "Dead Awake needs to be in the Applications folder to keep the Mac awake.")
         case .failed(let message):
             return message
         }
@@ -155,7 +169,7 @@ public enum ModeMessage: Equatable {
     case couldNotTurnOn(String)
     /// A mode ended on its own and the helper or the app gave the reason.
     case turnedOff(String)
-    /// Run with Lid Closed ended because the helper stopped answering or failed.
+    /// A hold ended because the helper stopped answering or failed.
     case turnedOffWithError(String)
     /// The helper failed at something other than starting or keeping a mode.
     case failed(String)
@@ -211,14 +225,13 @@ public struct WindowMessage: Equatable, Identifiable {
     public var isDismissible: Bool { source == .autoLogout }
 
     /// The notices to show, helper first, then the mode, the logout warning and the update;
-    /// empty when there is nothing to say. The pause of `pausedMode` takes the mode's place
-    /// while the mode has nothing else to say.
+    /// empty when there is nothing to say. The pause takes the mode's place while the mode has
+    /// nothing else to say.
     public static func list(
         helper: HelperPrompt?,
         helperForWake: Bool = false,
         mode: ModeMessage?,
         isPausedOnBattery: Bool = false,
-        pausedMode: Mode = .lidClosed,
         timerIsOn: Bool = false,
         autoLogout: AutoLogoutNotice? = nil,
         update: UpdateNotice? = nil
@@ -250,7 +263,7 @@ public struct WindowMessage: Equatable, Identifiable {
                 source: .mode,
                 kind: .info,
                 title: PauseNotice.title,
-                text: PauseNotice.windowText(for: pausedMode, timerIsOn: timerIsOn),
+                text: PauseNotice.windowText(timerIsOn: timerIsOn),
                 hint: nil,
                 action: nil,
                 actionTitle: nil
@@ -311,6 +324,10 @@ public enum DurationFormat {
         String(localized: "\(value)%")
     }
 
+    public static func celsius(_ value: Int) -> String {
+        String(localized: "\(value) °C")
+    }
+
     /// Always in minutes, so 60 stays "60 min".
     public static func minutes(_ value: Int) -> String {
         String(localized: "\(value) min")
@@ -321,62 +338,5 @@ public enum MenuChoices {
     /// Keeps a stored value that is not one of the choices visible and selectable.
     public static func list(_ choices: [Int], current: Int) -> [Int] {
         choices.contains(current) ? choices : (choices + [current]).sorted()
-    }
-}
-
-/// The line under Sleep when idle.
-public struct IdleSleepNote: Equatable {
-    public enum Dot: Equatable {
-        /// Something keeps the Mac awake.
-        case busy
-        /// Nothing does; the quiet minutes are being counted.
-        case counting
-    }
-
-    public let text: String
-    /// nil for the plain text.
-    public let dot: Dot?
-
-    /// Longer names are cut, so the line fits in two lines in every language.
-    public static let longestAppName = 32
-
-    public init(text: String, dot: Dot?) {
-        self.text = text
-        self.dot = dot
-    }
-
-    /// `status` is nil until the helper has answered, or when it could not be asked.
-    public static func make(mode: Mode, isEnabled: Bool, isPaused: Bool, status: IdleStatus?) -> IdleSleepNote {
-        let plain = IdleSleepNote(text: String(localized: "After the work is done · for one session"), dot: nil)
-        guard mode == .lidClosed, isEnabled, !isPaused, let status else { return plain }
-        // The watched apps come right after the programs that ask macOS not to sleep, as in the count.
-        if status.state != .off, status.state != .busyApp,
-           let name = appName(status.watched.filter(\.isBusy).map(\.name)) {
-            return IdleSleepNote(text: String(localized: "Kept awake by \(name)"), dot: .busy)
-        }
-        switch status.state {
-        case .off:
-            return plain
-        case .busyApp:
-            guard let name = appName(status.holders) else { return plain }
-            return IdleSleepNote(text: String(localized: "Kept awake by \(name)"), dot: .busy)
-        case .busyCPU:
-            return IdleSleepNote(text: String(localized: "Kept awake by CPU load"), dot: .busy)
-        case .busyInput:
-            return IdleSleepNote(text: String(localized: "Kept awake by keyboard or mouse"), dot: .busy)
-        case .counting:
-            return IdleSleepNote(
-                text: String(localized: "Idle for \(status.countedMinutes) of \(status.requiredMinutes) min"),
-                dot: .counting
-            )
-        }
-    }
-
-    /// The helper lists the programs in no fixed order; the smallest name keeps the line steady.
-    static func appName(_ holders: [String]?) -> String? {
-        let names = (holders ?? []).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        guard let name = names.min() else { return nil }
-        guard name.count > longestAppName else { return name }
-        return String(name.prefix(longestAppName - 1)) + "…"
     }
 }

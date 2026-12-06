@@ -2,24 +2,64 @@ import Combine
 import Foundation
 import LidAwakeShared
 
+/// Why and when the Mac stopped being held awake, for the alerts and the run report.
+public struct RunStop: Equatable {
+    /// The switch position the hold ran under.
+    public let mode: MainSwitch
+    public let reason: ModeOffReason
+    public let time: Date
+
+    public init(mode: MainSwitch, reason: ModeOffReason, time: Date) {
+        self.mode = mode
+        self.reason = reason
+        self.time = time
+    }
+
+    /// A stop the user did not ask for and the work did not cause: a protection, the timer cap or
+    /// an error. Automatic does not hold the Mac again after one until no session works.
+    public var blocksRestart: Bool {
+        switch reason {
+        case .user, .workDone, .previousSession: return false
+        case .stopped, .batteryHot, .error: return true
+        }
+    }
+}
+
+/// The battery reached its temperature limit before a hold could start.
+public struct BatteryTooHot: LocalizedError, Equatable {
+    public let celsius: Int
+
+    public var errorDescription: String? {
+        RunStopNotice.batteryHot(celsius: celsius)
+    }
+}
+
+/// Runs the main switch: decides from the sessions whether the Mac is held awake, starts and ends
+/// the helper's session for it and records why each hold ends.
 @MainActor
 public final class ModeController: ObservableObject, ScheduledModeStarting {
-    @Published public private(set) var mode: Mode = .off {
+    @Published public private(set) var mode: MainSwitch = .off {
         didSet { settleShownMode() }
     }
     @Published public private(set) var message: ModeMessage?
     @Published public private(set) var isBusy = false {
         didSet { settleShownMode() }
     }
-    /// The mode the window shows. It changes only once a switch is over, so the steps a switch
-    /// goes through, such as Off between two helper modes, are never shown.
-    @Published public private(set) var shownMode: Mode = .off
-    /// Monotonic time the current mode started; the timer counts from here.
-    @Published public private(set) var modeStartedAt: TimeInterval?
-    /// True while the helper holds Run with Lid Closed paused on battery power.
+    /// The position the window shows. It changes only once a switch is over.
+    @Published public private(set) var shownMode: MainSwitch = .off
+    /// True while the helper holds the Mac awake.
+    @Published public private(set) var isHolding = false
+    /// Monotonic time the current hold started; the timer cap counts from here.
+    @Published public private(set) var holdStartedAt: TimeInterval?
+    /// Monotonic time the grace period after the work ends runs out; nil outside it.
+    @Published public private(set) var graceEndsAt: TimeInterval?
+    /// True while the helper holds the session paused on battery power.
     @Published public private(set) var isPaused = false
+    /// The last time a hold ended, with the reason.
+    @Published public private(set) var lastStop: RunStop?
 
     public let preferences: SafetyPreferences
+    public let registry: SessionRegistry
 
     private let displayAssertion: PowerAssertion
     private let helper: HelperPreparing
@@ -27,6 +67,7 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
     private let activity: ActivityHolding
     private let powerSourceMonitor: PowerSourceMonitoring
     private let powerSource: PowerSourceReading
+    private let batteryTemperature: BatteryTemperatureReading
     private let notifier: StopNotifying
     private let lidMonitor: LidMonitoring
     private let screenLocker: ScreenLocking
@@ -38,21 +79,34 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
     private let renewalSleep: () async throws -> Void
     private let timerCheckSleep: () async throws -> Void
     private let now: () -> TimeInterval
+    private let wallClock: () -> Date
     private var renewalTask: Task<Void, Never>?
-    private var timerTask: Task<Void, Never>?
-    private var preferenceChanges: AnyCancellable?
-    private var modeChanges: AnyCancellable?
+    private var checkTask: Task<Void, Never>?
+    private var subscriptions: Set<AnyCancellable> = []
     private var requestedAuthorization = false
+    /// The position the current hold runs under, for the log.
+    private var holdMode: MainSwitch = .automatic
+    /// When the controller saw the last working session stop during a hold.
+    private var idleSince: TimeInterval?
+    /// A protection, the timer cap or an error ended the last hold; cleared once no session works.
+    private var restartBlocked = false
+    /// Wake at held the Mac from Off; the switch goes back to Off when that hold ends.
+    private var returnsToOffAfterHold = false
+    /// When the current hold started on the wall clock, so a stop the helper recorded earlier is not
+    /// reported as its end.
+    private var holdStartedWall: Date?
 
     public init(
         displayAssertion: PowerAssertion = DisplaySleepAssertion(),
         helper: HelperPreparing,
         sessions: LidSessionService,
         preferences: SafetyPreferences,
+        registry: SessionRegistry? = nil,
         notifier: StopNotifying,
         activity: ActivityHolding = AppNapActivity(),
         powerSourceMonitor: PowerSourceMonitoring = IOKitPowerSourceMonitor(),
         powerSource: PowerSourceReading = IOKitPowerSource(),
+        batteryTemperature: BatteryTemperatureReading = IOKitBatteryTemperature(),
         lidMonitor: LidMonitoring = IOKitLidMonitor(),
         screenLocker: ScreenLocking = LoginScreenLocker(),
         externalDisplays: ExternalDisplayReading = CGExternalDisplays(),
@@ -62,16 +116,19 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
         leaseSeconds: Int = 120,
         renewalSleep: @escaping () async throws -> Void = { try await Task.sleep(nanoseconds: 30_000_000_000) },
         timerCheckSleep: @escaping () async throws -> Void = { try await Task.sleep(nanoseconds: 5_000_000_000) },
-        now: @escaping () -> TimeInterval = { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC)) / 1_000_000_000 }
+        now: @escaping () -> TimeInterval = { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC)) / 1_000_000_000 },
+        wallClock: @escaping () -> Date = Date.init
     ) {
         self.displayAssertion = displayAssertion
         self.helper = helper
         self.sessions = sessions
         self.preferences = preferences
+        self.registry = registry ?? SessionRegistry()
         self.notifier = notifier
         self.activity = activity
         self.powerSourceMonitor = powerSourceMonitor
         self.powerSource = powerSource
+        self.batteryTemperature = batteryTemperature
         self.lidMonitor = lidMonitor
         self.screenLocker = screenLocker
         self.externalDisplays = externalDisplays
@@ -82,12 +139,27 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
         self.renewalSleep = renewalSleep
         self.timerCheckSleep = timerCheckSleep
         self.now = now
-        preferenceChanges = preferences.changes.sink { [weak self] in
+        self.wallClock = wallClock
+        preferences.changes.sink { [weak self] in
             Task { @MainActor in await self?.safetyChanged() }
-        }
-        modeChanges = $mode.map { $0 != .off }.removeDuplicates().sink { [preferences] isOn in
-            MainActor.assumeIsolated { preferences.modeIsOn = isOn }
-        }
+        }.store(in: &subscriptions)
+        preferences.$keepScreenOnEnabled.dropFirst().sink { [weak self] isOn in
+            MainActor.assumeIsolated { self?.updateScreenAssertion(enabled: isOn) }
+        }.store(in: &subscriptions)
+        // @Published sends before the change; the task runs after it. Changes made in one go reach
+        // `reconcile` together, so each moment is noted here: work restarts the grace period, and a
+        // moment without work clears the restart block.
+        self.registry.$sessions.dropFirst().sink { [weak self] sessions in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if sessions.contains(where: \.isWorking) {
+                    self.idleSince = nil
+                } else {
+                    self.restartBlocked = false
+                }
+            }
+            Task { @MainActor in await self?.reconcile() }
+        }.store(in: &subscriptions)
         powerSourceMonitor.start { [weak self] in
             Task { @MainActor in await self?.powerSourceChanged() }
         }
@@ -101,10 +173,15 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
         preferences.lockOnLidCloseEnabled && !screenLocker.isAvailable ? ScreenLockNotice.unavailable : nil
     }
 
-    /// Seconds left on the timer of the current mode; nil when the timer is off or no mode runs.
+    /// Seconds left on the timer cap of the current hold; nil when the timer is off or nothing holds.
     public func timerRemaining() -> TimeInterval? {
-        guard let modeStartedAt, let limit = preferences.timerLimit else { return nil }
-        return max(0, TimeInterval(limit) - (now() - modeStartedAt))
+        guard let holdStartedAt, let limit = preferences.timerLimit else { return nil }
+        return max(0, TimeInterval(limit) - (now() - holdStartedAt))
+    }
+
+    /// Seconds until the Mac may sleep after the work ended; nil outside the grace period.
+    public func sleepsIn() -> TimeInterval? {
+        graceEndsAt.map { max(0, $0 - now()) }
     }
 
     private func settleShownMode() {
@@ -113,81 +190,87 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
         }
     }
 
-    public func select(_ newMode: Mode) async throws {
-        try await select(newMode, bySchedule: false)
-    }
-
-    /// Run with Lid Closed with Sleep when idle for this session, only from Off and only on power.
-    /// Called after the Mac woke on schedule.
-    public func turnOnBySchedule() async {
-        guard mode == .off, !isBusy else { return }
-        guard powerSource.read().source == .ac else {
-            activityLog.record(.modeSkipped(.lidClosed, .notOnPower))
-            return
-        }
-        let idleSleepWasOn = preferences.idleSleepEnabled
-        preferences.beginIdleSleepSession()
-        do {
-            try await select(.lidClosed, bySchedule: true)
-        } catch {
-            activityLog.record(.modeSkipped(.lidClosed, .error(error.localizedDescription)))
-            if !idleSleepWasOn {
-                preferences.endIdleSleepSession()
-            }
-        }
-    }
-
-    private func select(_ newMode: Mode, bySchedule: Bool) async throws {
+    /// The user's choice of a switch position, stored for the next launch.
+    public func select(_ newMode: MainSwitch) async throws {
         guard newMode != mode, !isBusy else { return }
-        isBusy = true
-        defer { isBusy = false }
-        message = nil
-        if newMode != .off {
-            requestNotificationAuthorization()
-        }
-
-        if mode == .lidClosed {
-            // The session's last events, taken before it ends.
-            await recordIdleEvents()
-        }
-
-        do {
+        try await busy {
+            message = nil
+            returnsToOffAfterHold = false
+            restartBlocked = false
             switch newMode {
             case .off:
-                let previous = mode
-                await leaveCurrentMode()
+                if isHolding {
+                    await endHold(reason: .user)
+                }
                 mode = .off
-                recordTurnedOffByUser(previous)
-                modeEnded(previous)
-            case .keepScreenOn:
-                let previous = mode
-                await leaveCurrentMode()
-                mode = .off
-                recordTurnedOffByUser(previous)
-                modeEnded(previous)
-                try displayAssertion.acquire()
-                mode = .keepScreenOn
-                activityLog.record(.modeOn(.keepScreenOn))
-                startTimer()
-            case .lidClosed:
-                try await helper.prepareForSession()
-                try await sessions.startSession(leaseSeconds: leaseSeconds, safety: preferences.helperSettings)
-                displayAssertion.release()
-                activity.begin()
-                recordTurnedOffByUser(mode)
-                mode = .lidClosed
-                activityLog.record(bySchedule ? .modeOnBySchedule(.lidClosed) : .modeOn(.lidClosed))
-                startRenewals()
-                startTimer()
-                await updatePauseState()
+                stopChecks()
+            case .automatic:
+                requestNotificationAuthorization()
+                if isHolding {
+                    holdMode = .automatic
+                }
+                mode = .automatic
+                startChecks()
+            case .on:
+                requestNotificationAuthorization()
+                if isHolding {
+                    holdMode = .on
+                } else {
+                    do {
+                        try await startHold(as: .on, bySchedule: false)
+                    } catch {
+                        message = .couldNotTurnOn(RefusalNotice.text(for: error))
+                        throw error
+                    }
+                }
+                idleSince = nil
+                graceEndsAt = nil
+                mode = .on
+                startChecks()
             }
-        } catch {
-            message = .couldNotTurnOn(RefusalNotice.text(for: error))
-            throw error
+            preferences.mainSwitch = newMode
+        }
+        await reconcile()
+    }
+
+    /// Ends the hold for quitting the app, leaving the stored position as it is.
+    public func endForQuit() async {
+        guard isHolding else { return }
+        await busy {
+            await endHold(reason: .user)
         }
     }
 
-    /// Removes the current message; choosing a mode card does this so an old reason does not stay.
+    /// Called after the Mac woke on schedule. In Off or in Automatic with nothing held, holds the Mac
+    /// awake for the grace period, so work the wake was for can start; in Off the switch returns to
+    /// Off once that hold ends.
+    public func turnOnBySchedule() async {
+        guard !isBusy, !isHolding, mode != .on else { return }
+        // After a protection, timer or error stop, Automatic waits until no session works.
+        guard !(mode == .automatic && restartBlocked) else { return }
+        guard powerSource.read().source == .ac else {
+            activityLog.record(.modeSkipped(.automatic, .notOnPower))
+            return
+        }
+        let wasOff = mode == .off
+        await busy {
+            do {
+                try await startHold(as: .automatic, bySchedule: true)
+            } catch {
+                activityLog.record(.modeSkipped(.automatic, .error(error.localizedDescription)))
+                return
+            }
+            idleSince = now()
+            if wasOff {
+                returnsToOffAfterHold = true
+                mode = .automatic
+                startChecks()
+            }
+        }
+        await reconcile()
+    }
+
+    /// Removes the current message; choosing a position does this so an old reason does not stay.
     public func dismissMessage() {
         message = nil
     }
@@ -195,91 +278,149 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
     /// Ends a session or clears a lid-closed flag left over from an earlier run and reports why the helper
     /// last stopped, if the helper is ready.
     public func clearLeftover() async {
-        guard await helper.isReady(), mode == .off, !isBusy else { return }
-        isBusy = true
-        defer { isBusy = false }
-        var endedSession = false
-        do {
-            // A session the helper still holds belongs to an earlier run of the app; its lease would keep
-            // the Mac awake for up to two minutes. Without a status the flag is cleared as before.
-            if let status = try? await sessions.sessionStatus(), status.session != .noSession {
-                try await sessions.endSession()
-                endedSession = true
-            } else {
-                try await sessions.clearLeftover()
+        guard await helper.isReady(), !isHolding, !isBusy else { return }
+        await busy {
+            var endedSession = false
+            do {
+                // A session the helper still holds belongs to an earlier run of the app; its lease would keep
+                // the Mac awake for up to two minutes. Without a status the flag is cleared as before.
+                if let status = try? await sessions.sessionStatus(), status.session != .noSession {
+                    try await sessions.endSession()
+                    endedSession = true
+                } else {
+                    try await sessions.clearLeftover()
+                }
+            } catch {
+                message = .failed(error.localizedDescription)
             }
-        } catch {
-            message = .failed(error.localizedDescription)
-        }
-        await recordIdleEvents()
-        if await reportStopReason(mode: .lidClosed) {
-            return
-        }
-        if endedSession {
-            message = .restarted
-            activityLog.record(.modeOff(.lidClosed, .previousSession))
-            modeEnded(.lidClosed)
+            await recordIdleEvents()
+            if let record = await takeStopReason() {
+                report(record, mode: holdMode)
+                return
+            }
+            if endedSession {
+                message = .restarted
+                noteStop(RunStop(mode: holdMode, reason: .previousSession, time: wallClock()))
+            }
         }
     }
 
+    // MARK: - Deciding
+
+    /// Holds the Mac awake or lets it sleep, as `KeepAwakeDecision` says for this moment.
+    func reconcile() async {
+        guard !isBusy, mode != .off else { return }
+        let working = registry.isAnyWorking
+        if working {
+            idleSince = nil
+        } else {
+            restartBlocked = false
+            if isHolding, idleSince == nil {
+                idleSince = now()
+            }
+        }
+        let decision = KeepAwakeDecision.decide(
+            position: mode,
+            isHolding: isHolding,
+            isAnyWorking: working,
+            restartBlocked: restartBlocked,
+            idleSince: idleSince,
+            now: now(),
+            graceSeconds: preferences.workEndGraceSeconds
+        )
+        switch decision {
+        case .release:
+            graceEndsAt = nil
+        case .hold:
+            graceEndsAt = nil
+            guard !isHolding else { return }
+            await busy {
+                do {
+                    try await startHold(as: mode, bySchedule: false)
+                } catch {
+                    // Tried again once no session works, so a refusal is not repeated every few seconds.
+                    message = .couldNotTurnOn(RefusalNotice.text(for: error))
+                    restartBlocked = true
+                }
+            }
+        case .holdUntil(let end):
+            graceEndsAt = end
+        case .releaseWorkDone:
+            await busy {
+                await endHold(reason: .workDone(minutes: preferences.workEndGraceMinutes))
+            }
+        }
+    }
+
+    /// The check every few seconds while the switch is not Off.
+    func check() async {
+        await checkBatteryTemperature()
+        await checkTimer()
+        await reconcile()
+    }
+
     func renew() async {
-        guard mode == .lidClosed, !isBusy else { return }
+        guard isHolding, !isBusy else { return }
         do {
             try await sessions.renewSession(leaseSeconds: leaseSeconds, safety: preferences.helperSettings)
             await recordIdleEvents()
             await updatePauseState()
         } catch {
-            // The user may have left the mode while the renewal was in flight.
-            guard mode == .lidClosed, !isBusy else { return }
-            isBusy = true
-            defer { isBusy = false }
-            await leaveCurrentMode()
-            mode = .off
-            if case HelperError.helper(.noSession, _) = error {
-                await recordIdleEvents()
-                if await reportStopReason(mode: .lidClosed) {
+            // The user may have ended the hold while the renewal was in flight.
+            guard isHolding, !isBusy else { return }
+            await busy {
+                // Ending the session clears what the helper left behind, even when it already ended it.
+                // A stop the helper made before the call failed is the reason the hold ended.
+                let since = holdStartedWall
+                let mode = await stopHolding()
+                if let record = await takeStopReason(since: since) {
+                    report(record, mode: mode)
+                    holdEnded(blocksRestart: true)
                     return
                 }
+                message = .turnedOffWithError(error.localizedDescription)
+                noteStop(RunStop(mode: mode, reason: .error(error.localizedDescription), time: wallClock()))
+                holdEnded(blocksRestart: true)
             }
-            message = .turnedOffWithError(error.localizedDescription)
-            activityLog.record(.modeOff(.lidClosed, .error(error.localizedDescription)))
-            modeEnded(.lidClosed)
         }
     }
 
     func checkTimer() async {
-        guard !isBusy, let remaining = timerRemaining(), remaining <= 0 else { return }
-        switch mode {
-        case .off:
-            break
-        case .keepScreenOn:
-            isBusy = true
-            defer { isBusy = false }
-            await leaveCurrentMode()
-            mode = .off
-            report(StopRecord(reason: .timer, time: Date()), mode: .keepScreenOn)
-        case .lidClosed:
-            // The helper ends the session on its own; renewing finds out sooner.
-            await renew()
+        guard isHolding, !isBusy, let remaining = timerRemaining(), remaining <= 0 else { return }
+        // The helper ends the session on its own; renewing finds out sooner.
+        await renew()
+    }
+
+    func checkBatteryTemperature() async {
+        guard isHolding, !isBusy, let celsius = batteryTooHot() else { return }
+        await busy {
+            guard await endHold(reason: .batteryHot(celsius: celsius)) else { return }
+            let body = RunStopNotice.batteryHot(celsius: celsius)
+            notifier.post(title: StopNotice.title, body: body)
+            message = .turnedOff(body)
         }
+    }
+
+    /// The battery temperature in whole degrees when it is at or above the limit.
+    private func batteryTooHot() -> Int? {
+        guard let limit = preferences.batteryTemperatureLimit,
+              let celsius = batteryTemperature.celsius(),
+              celsius >= Double(limit)
+        else {
+            return nil
+        }
+        return Int(celsius.rounded())
     }
 
     private func safetyChanged() async {
-        switch mode {
-        case .off:
-            break
-        case .keepScreenOn:
-            await checkTimer()
-        case .lidClosed:
-            await renew()
-        }
+        await renew()
     }
 
-    // Run with Lid Closed keeps the Mac awake, so the lock and the display sleep that come with
-    // sleep never happen. With an external display the user works on it, as in macOS's own
-    // clamshell mode, so both are left out.
+    // A held Mac never sleeps, so the lock and the display sleep that come with sleep never happen.
+    // With an external display the user works on it, as in macOS's own clamshell mode, so both are
+    // left out.
     private func lidChanged(closed: Bool) {
-        guard closed, mode == .lidClosed, !externalDisplays.isConnected() else { return }
+        guard closed, isHolding, !externalDisplays.isConnected() else { return }
         if preferences.lockOnLidCloseEnabled, screenLocker.isAvailable {
             screenLocker.lock()
         }
@@ -287,13 +428,106 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
     }
 
     private func powerSourceChanged() async {
-        guard mode == .lidClosed else { return }
         await renew()
     }
 
+    // MARK: - Holding
+
+    private func startHold(as mode: MainSwitch, bySchedule: Bool) async throws {
+        if let celsius = batteryTooHot() {
+            throw BatteryTooHot(celsius: celsius)
+        }
+        try await helper.prepareForSession()
+        let startedWall = wallClock()
+        try await sessions.startSession(leaseSeconds: leaseSeconds, safety: preferences.helperSettings)
+        isHolding = true
+        holdStartedWall = startedWall
+        holdMode = mode
+        holdStartedAt = now()
+        idleSince = nil
+        graceEndsAt = nil
+        registry.clearFinished()
+        activity.begin()
+        updateScreenAssertion(enabled: preferences.keepScreenOnEnabled)
+        activityLog.record(bySchedule ? .modeOnBySchedule(mode) : .modeOn(mode))
+        startRenewals()
+        await updatePauseState()
+    }
+
+    /// Ends the hold and the helper's session for `reason`. Returns false when the helper had already
+    /// stopped the session, for a protection or the timer; that stop is reported instead.
+    @discardableResult
+    private func endHold(reason: ModeOffReason) async -> Bool {
+        let since = holdStartedWall
+        let mode = await stopHolding()
+        if let record = await takeStopReason(since: since) {
+            report(record, mode: mode)
+            holdEnded(blocksRestart: true)
+            return false
+        }
+        let stop = RunStop(mode: mode, reason: reason, time: wallClock())
+        noteStop(stop)
+        holdEnded(blocksRestart: stop.blocksRestart)
+        return true
+    }
+
+    /// Releases the hold, ends the helper's session and returns the position the hold ran under.
+    /// The session's last events are taken before it ends.
+    private func stopHolding() async -> MainSwitch {
+        let mode = holdMode
+        await recordIdleEvents()
+        releaseHold()
+        do {
+            try await sessions.endSession()
+        } catch {
+            message = .failed(error.localizedDescription)
+        }
+        return mode
+    }
+
+    private func releaseHold() {
+        renewalTask?.cancel()
+        renewalTask = nil
+        isHolding = false
+        isPaused = false
+        holdStartedAt = nil
+        holdStartedWall = nil
+        graceEndsAt = nil
+        idleSince = nil
+        displayAssertion.release()
+        activity.end()
+    }
+
+    /// After a stop that blocks a restart, On falls back to Automatic, which waits until no session
+    /// works. A hold Wake at started from Off returns the switch to Off.
+    private func holdEnded(blocksRestart: Bool) {
+        if returnsToOffAfterHold {
+            returnsToOffAfterHold = false
+            mode = .off
+            stopChecks()
+            return
+        }
+        guard blocksRestart else { return }
+        restartBlocked = true
+        if mode == .on {
+            mode = .automatic
+            preferences.mainSwitch = .automatic
+        }
+    }
+
+    private func updateScreenAssertion(enabled: Bool) {
+        if enabled, isHolding {
+            try? displayAssertion.acquire()
+        } else {
+            displayAssertion.release()
+        }
+    }
+
+    // MARK: - Reporting
+
     /// Asks the helper whether the session is paused and announces a new pause.
     private func updatePauseState() async {
-        guard let status = try? await sessions.sessionStatus(), mode == .lidClosed else { return }
+        guard let status = try? await sessions.sessionStatus(), isHolding else { return }
         let wasPaused = isPaused
         isPaused = status.paused
         if isPaused && !wasPaused {
@@ -319,27 +553,29 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
         notifier.requestAuthorization()
     }
 
-    /// Shows and clears the reason the helper last ended a session; false when there is none.
-    @discardableResult
-    private func reportStopReason(mode: Mode) async -> Bool {
+    /// The reason the helper last ended a session, cleared at the helper; nil when there is none.
+    /// A record from before `since` belongs to an earlier hold and is cleared without being returned.
+    private func takeStopReason(since: Date? = nil) async -> StopRecord? {
         let record: StopRecord?
         do {
             record = try await sessions.lastStopReason()
         } catch {
-            return false
+            return nil
         }
-        guard let record else { return false }
-        report(record, mode: mode)
+        guard let record else { return nil }
         do {
             try await sessions.clearStopReason()
         } catch {
             message = .failed(error.localizedDescription)
         }
-        return true
+        if let since, record.time < since {
+            return nil
+        }
+        return record
     }
 
     // The window shows the text too, so it is seen even without notification permission.
-    private func report(_ record: StopRecord, mode: Mode) {
+    private func report(_ record: StopRecord, mode: MainSwitch) {
         let body = StopNotice.body(for: record)
         notifier.post(title: StopNotice.title, body: body)
         message = .turnedOff(body)
@@ -350,51 +586,37 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
             timerSeconds: record.reason == .timer ? preferences.timerLimit : nil
         )
         // The helper's time, since a stop found after the Mac woke happened before it slept.
-        activityLog.record(.modeOff(mode, reason), at: record.time)
-        modeEnded(mode)
+        noteStop(RunStop(mode: mode, reason: reason, time: record.time))
     }
 
-    private func recordTurnedOffByUser(_ previous: Mode) {
-        guard previous != .off else { return }
-        activityLog.record(.modeOff(previous, .user))
+    private func noteStop(_ stop: RunStop) {
+        lastStop = stop
+        activityLog.record(.modeOff(stop.mode, stop.reason), at: stop.time)
     }
 
-    /// Called after the mode is left, so the helper got its last settings with the session still running.
-    private func modeEnded(_ previous: Mode) {
-        guard previous == .lidClosed else { return }
-        preferences.endIdleSleepSession()
-    }
+    // MARK: - Tasks
 
-    private func leaveCurrentMode() async {
-        timerTask?.cancel()
-        timerTask = nil
-        modeStartedAt = nil
-        switch mode {
-        case .off:
-            break
-        case .keepScreenOn:
-            displayAssertion.release()
-        case .lidClosed:
-            renewalTask?.cancel()
-            renewalTask = nil
-            isPaused = false
-            do {
-                try await sessions.endSession()
-            } catch {
-                message = .failed(error.localizedDescription)
-            }
-            activity.end()
-        }
+    private func busy(_ work: () async throws -> Void) async rethrows {
+        isBusy = true
+        defer { isBusy = false }
+        try await work()
     }
 
     private func startRenewals() {
+        renewalTask?.cancel()
         renewalTask = repeating(renewalSleep) { await $0.renew() }
     }
 
-    private func startTimer() {
-        modeStartedAt = now()
-        timerTask?.cancel()
-        timerTask = repeating(timerCheckSleep) { await $0.checkTimer() }
+    private func startChecks() {
+        guard checkTask == nil else { return }
+        checkTask = repeating(timerCheckSleep) { await $0.check() }
+    }
+
+    private func stopChecks() {
+        checkTask?.cancel()
+        checkTask = nil
+        graceEndsAt = nil
+        idleSince = nil
     }
 
     private func repeating(

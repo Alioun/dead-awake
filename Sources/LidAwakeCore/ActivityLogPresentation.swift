@@ -52,13 +52,12 @@ public struct ActivityRow: Equatable {
     public init(_ entry: ActivityEntry) {
         switch entry.event {
         case .modeOn(let mode):
-            self.init(title: Self.modeOnTitle(mode), detail: String(localized: "By you"), symbol: .modeOn)
+            self.init(title: Self.modeOnTitle(mode), detail: Self.modeOnDetail(mode), symbol: .modeOn)
         case .modeOnBySchedule(let mode):
             self.init(title: Self.modeOnTitle(mode), detail: String(localized: "On schedule"), symbol: .modeOn)
         case .modeSkipped(_, let reason):
-            // Only Run with Lid Closed is ever turned on by schedule.
             self.init(
-                title: String(localized: "Run with Lid Closed not turned on"),
+                title: String(localized: "Wake at did not keep the Mac awake"),
                 detail: Self.text(for: reason),
                 symbol: .skipped
             )
@@ -104,19 +103,23 @@ public struct ActivityRow: Equatable {
         }
     }
 
-    // Off is never turned on or off by itself, so it shares the wording of Run with Lid Closed.
-    private static func modeOnTitle(_ mode: Mode) -> String {
+    // A run never happens in Off, so Off shares the wording of On.
+    private static func modeOnTitle(_ mode: MainSwitch) -> String {
         switch mode {
-        case .keepScreenOn: return String(localized: "Keep Screen On turned on")
-        case .lidClosed, .off: return String(localized: "Run with Lid Closed turned on")
+        case .automatic: return String(localized: "Kept awake for running work")
+        case .on, .off: return String(localized: "Kept awake by the switch")
         }
     }
 
-    private static func modeOffTitle(_ mode: Mode) -> String {
+    private static func modeOnDetail(_ mode: MainSwitch) -> String {
         switch mode {
-        case .keepScreenOn: return String(localized: "Keep Screen On turned off")
-        case .lidClosed, .off: return String(localized: "Run with Lid Closed turned off")
+        case .automatic: return String(localized: "A session started working")
+        case .on, .off: return String(localized: "By you")
         }
+    }
+
+    private static func modeOffTitle(_ mode: MainSwitch) -> String {
+        String(localized: "Normal sleep restored")
     }
 
     /// The same words as the stop notification, so the log and the banner agree.
@@ -132,6 +135,10 @@ public struct ActivityRow: Equatable {
             return errorText(message)
         case .previousSession:
             return String(localized: "Dead Awake was restarted.")
+        case .workDone(let minutes):
+            return RunStopNotice.workDone(minutes: minutes)
+        case .batteryHot(let celsius):
+            return RunStopNotice.batteryHot(celsius: celsius)
         }
     }
 

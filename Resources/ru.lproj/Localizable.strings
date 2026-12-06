@@ -1,14 +1,9 @@
 /* Modes */
 "Off" = "Выкл.";
-"Keep Screen On" = "Не гасить экран";
-"Run with Lid Closed" = "С закрытой крышкой";
 "The Mac sleeps as usual." = "Mac засыпает как обычно.";
-"For stepping away from the desk. Closing the lid still puts the Mac to sleep." = "Чтобы отойти от стола. Если закрыть крышку, Mac всё равно уснёт.";
-"For the road. Keeps working with the lid shut or the screen locked." = "В дорогу. Mac работает с закрытой крышкой и при заблокированном экране.";
 
 /* Status line */
 "%@ left" = "осталось %@";
-"Screen stays on" = "Экран не гаснет";
 "Paused · on battery" = "Пауза · от батареи";
 "Battery %lld%%" = "Батарея %lld %%";
 "Battery unknown" = "Заряд неизвестен";
@@ -26,8 +21,6 @@
 
 /* Settings */
 "Safety" = "Защита";
-"Timer" = "Таймер";
-"Safety · lid closed only" = "Защита · только с закрытой крышкой";
 "Sleep and wake" = "Сон и пробуждение";
 "General" = "Общие";
 "Stop when the Mac gets hot" = "Стоп при перегреве";
@@ -39,13 +32,9 @@
 "Only while charging" = "Только от зарядки";
 "Pauses on battery, resumes on power" = "Пауза на батарее, работа от сети";
 "Turn off after" = "Выключить через";
-"Counts from the moment you switch on" = "Отсчёт с момента включения";
-"Sleep when idle" = "Сон после простоя";
-"After the work is done · for one session" = "Когда работа закончена · на один сеанс";
 "Kept awake by %@" = "Не даёт уснуть: %@";
 "Kept awake by CPU load" = "Не даёт уснуть: нагрузка процессора";
 "Kept awake by keyboard or mouse" = "Не даёт уснуть: клавиатура или мышь";
-"Idle for %lld of %lld min" = "Простой: %lld из %lld мин";
 "Wake at" = "Проснуться в";
 "If the Mac is asleep, every day, on power only" = "Если Mac спит, каждый день, только от сети";
 "Could not set the wake" = "Не удалось назначить пробуждение";
@@ -73,7 +62,7 @@
 "Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake один раз нужен пароль администратора, чтобы установить инструмент, который меняет настройки сна. Режим включится сразу после подтверждения.";
 "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings." = "Dead Awake обновился, и ему нужен пароль администратора, чтобы обновить инструмент, который меняет настройки сна.";
 "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake обновился, и ему нужен пароль администратора, чтобы обновить инструмент, который меняет настройки сна. Режим включится сразу после подтверждения.";
-"%@ needs the app in the Applications folder." = "Для режима «%@» приложение должно лежать в папке «Программы».";
+"Dead Awake needs to be in the Applications folder to keep the Mac awake." = "Чтобы Dead Awake не давал Mac уснуть, приложение должно лежать в папке «Программы».";
 "Dead Awake must be in /Applications to install the helper." = "Чтобы установить помощник, Dead Awake должен лежать в папке «Программы».";
 "The helper did not start" = "Помощник не запустился";
 "Install the helper to run with the lid closed." = "Для работы с закрытой крышкой нужно установить помощник.";
@@ -110,7 +99,6 @@
 "Nothing was working for a while." = "Какое-то время ничего не работало.";
 "Dead Awake paused" = "Dead Awake на паузе";
 "Running on battery. It resumes when you plug in." = "Mac работает от батареи. Режим продолжится после подключения зарядки.";
-"Only while charging is on, so %@ waits until power is connected." = "Включено «Только от зарядки», поэтому режим «%@» ждёт подключения зарядки.";
 
 /* Updates */
 "Check for updates" = "Проверять обновления";
@@ -132,10 +120,6 @@
 "Last 200 events · kept only on this Mac" = "Последние 200 событий · только на этом Mac";
 "Clear" = "Очистить";
 "No events yet" = "Событий пока нет";
-"Run with Lid Closed turned on" = "Режим «С закрытой крышкой» включён";
-"Run with Lid Closed turned off" = "Режим «С закрытой крышкой» выключен";
-"Keep Screen On turned on" = "Режим «Не гасить экран» включён";
-"Keep Screen On turned off" = "Режим «Не гасить экран» выключен";
 "Paused" = "Пауза";
 "Resumed" = "Режим продолжен";
 "Idle" = "Простой";
@@ -143,7 +127,6 @@
 "Mac woke up" = "Mac проснулся";
 "By you" = "Вручную";
 "On schedule" = "По расписанию";
-"Run with Lid Closed not turned on" = "Режим «С закрытой крышкой» не включён";
 "Not on power" = "Питание не подключено";
 "Mac was on battery or turned off" = "Mac работал от батареи или был выключен";
 "The timer ended after %@." = "Таймер сработал через %@.";
@@ -157,9 +140,6 @@
 "Watched apps" = "Программы под наблюдением";
 "Watched Apps" = "Программы под наблюдением";
 "None" = "Нет";
-"While a watched app runs programs it started, such as a coding agent, a build or a script, Sleep when idle keeps counting it as work. Typing in the app and its own windows do not count." = "Пока программа под наблюдением выполняет запущенные ею программы — агента для кода, сборку или скрипт, — «Сон после простоя» считает это работой. Набор текста в самой программе и её окна не считаются.";
-"Turn off after is set to 4 hours, so a stuck app can't keep the Mac awake forever. You can change it in Settings." = "«Выключить через» стоит на 4 часа, чтобы зависшая программа не держала Mac без сна бесконечно. Это можно изменить в Настройках.";
-"Turn off after will be set to 4 hours when Dead Awake stops keeping the Mac awake. You can change it in Settings." = "«Выключить через» встанет на 4 часа, когда Dead Awake перестанет держать Mac без сна. Это можно изменить в Настройках.";
 "Open now" = "Открыты сейчас";
 "Watched, not open" = "Под наблюдением, не открыты";
 "Started programs are working now" = "Запущенные программы сейчас работают";
@@ -177,20 +157,48 @@
 "Six new languages" = "Шесть новых языков";
 "New" = "Новое";
 "Continue" = "Продолжить";
-"Pick a mode" = "Выберите режим";
-"Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "«Не гасить экран» — когда отходите от стола. «С закрытой крышкой» — когда Mac должен работать с закрытой крышкой. Включён всегда только один режим; «Выкл.» возвращает обычный сон.";
 "Approve the helper once" = "Один раз подтвердите помощника";
-"The first time you choose Run with Lid Closed, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "Когда вы впервые выберете «С закрытой крышкой», Dead Awake один раз попросит пароль администратора, чтобы установить инструмент, который меняет настройки сна. После обновления он может попросить снова.";
 "Let it end by itself" = "Пусть режим заканчивается сам";
-"In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "В настройках «Сон после простоя» даёт Mac заснуть, когда работа закончена, а «Выключить через» завершает режим через заданное время. Когда «Сон после простоя» включён, первая программа, добавленная под наблюдение, ставит «Выключить через» на 4 часа, чтобы зависшая программа не держала Mac без сна бесконечно. Режим также останавливается при перегреве или низком заряде.";
 "Avoid packing a running Mac in a closed bag" = "Не кладите работающий Mac в закрытую сумку";
 "A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use Dead Awake at your own risk." = "Закрытый ноутбук в сумке плохо охлаждается. Защиты снижают риск, но не устраняют его. Если всё же нужно нести его включённым, пусть сеанс будет коротким, и следите за температурой. Вы пользуетесь Dead Awake на свой страх и риск.";
 "Dead Awake is a fork of %@ by Vladimir Podgornyi." = "Dead Awake основан на %@ от Vladimir Podgornyi.";
 "Source code" = "Исходный код";
-"Works only with Sleep when idle in Run with Lid Closed." = "Действует только при «Сон после простоя» в режиме «С закрытой крышкой».";
 "The Mac is on battery, so the wake will not turn the mode on." = "Mac работает от батареи, поэтому пробуждение не включит режим.";
-"On for this session, turned on by Wake at." = "Включён на этот сеанс через «Проснуться в».";
 "This Mac has no battery." = "У этого Mac нет батареи.";
-"Set to 4 hours for watched apps." = "Стоит на 4 часа для программ под наблюдением.";
-"Will be set to 4 hours for watched apps when the mode ends." = "Встанет на 4 часа для программ под наблюдением, когда режим выключится.";
 "%@ The timer keeps counting." = "%@ Таймер продолжает считать.";
+
+/* Main switch and sessions */
+"%@ · %@: %@" = "%@ · %@: %@";
+"%@: %@" = "%@: %@";
+"%lld °C" = "%lld °C";
+"A session started working" = "Сеанс начал работу";
+"At or above the limit" = "Когда температура достигла порога";
+"Automatic" = "Авто";
+"On" = "Вкл.";
+"Battery temperature limit" = "Порог температуры батареи";
+"Counts from the start of each run" = "Отсчёт с начала каждого запуска";
+"In Automatic, with the lid closed" = "В режиме «Авто» с закрытой крышкой";
+"Keep the screen on while the lid is open" = "Не гасить экран при открытой крышке";
+"Kept awake by the switch" = "Не даёт уснуть: переключатель";
+"Kept awake for running work" = "Не даёт уснуть: идёт работа";
+"No session worked for %lld min, so the Mac may sleep." = "%lld мин ни один сеанс не работал, поэтому Mac может уснуть.";
+"Normal sleep restored" = "Обычный сон восстановлен";
+"Not counted as work yet." = "Пока не считается работой.";
+"Only while charging is on, so the Mac sleeps as usual until power is connected." = "Включено «Только от зарядки», поэтому Mac засыпает как обычно, пока не подключена зарядка.";
+"Running" = "Выполняется";
+"Sleep after the work ends" = "Сон после окончания работы";
+"Sleeps in %@" = "Сон через %@";
+"Stays awake with the lid closed until you turn it off." = "Не спит с закрытой крышкой, пока вы не выключите.";
+"Stays awake with the lid closed while work runs, then sleeps." = "Не спит с закрытой крышкой, пока идёт работа, затем засыпает.";
+"Stop when the battery gets hot" = "Стоп при нагреве батареи";
+"The battery reached %lld °C." = "Батарея нагрелась до %lld °C.";
+"Waiting for work" = "Ждёт работу";
+"Wake at did not keep the Mac awake" = "«Проснуться в» не удержало Mac от сна";
+"working" = "работает";
+"waiting" = "ждёт";
+"finished" = "завершён";
+"Set the switch" = "Выберите положение";
+"Automatic keeps the Mac awake with the lid closed while work runs, then lets it sleep. On keeps it awake until you turn it off. Off brings normal sleep back." = "«Авто» не даёт Mac уснуть с закрытой крышкой, пока идёт работа, а потом позволяет ему уснуть. «Вкл.» не даёт уснуть, пока вы не выключите. «Выкл.» возвращает обычный сон.";
+"The first time you choose Automatic or On, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "Когда вы впервые выберете «Авто» или «Вкл.», Dead Awake один раз попросит пароль администратора, чтобы установить инструмент, который меняет настройки сна. После обновления он может попросить снова.";
+"In Automatic, the Mac sleeps 5 minutes after the work ends, and Settings can change the wait. Turn off after caps every run. A run also stops when the Mac or its battery gets hot or the battery runs low." = "В режиме «Авто» Mac засыпает через 5 мин после окончания работы, а время ожидания можно изменить в настройках. «Выключить через» ограничивает каждый запуск. Запуск также останавливается, если Mac или его батарея перегрелись или заряд низкий.";
+"These apps do not count as work yet. Dead Awake keeps the list for detecting builds." = "Эти программы пока не считаются работой. Dead Awake хранит список для распознавания сборок.";

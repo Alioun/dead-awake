@@ -3,20 +3,18 @@ import Foundation
 
 /// The blocks below the messages, top to bottom, down to the Quit row.
 public enum WindowBlock: Hashable {
-    /// Keep Screen On: the TIMER section with the timer row.
-    case timer
     /// The row that collapses and expands the settings.
     case settingsToggle
-    /// Off and Run with Lid Closed: the SAFETY section with four rows.
+    /// The SAFETY section: the protections and the timer cap.
     case safety
-    /// Keep Screen On: the dimmed SAFETY · LID CLOSED ONLY section.
-    case dimmedSafety
     /// The SLEEP AND WAKE section: the rows of `SleepAndWakeRow`.
     case sleepAndWake
     case settingsDivider
     /// The GENERAL section header above the general setting rows.
     case generalHeader
     case lockScreen
+    /// Keep the screen on while the lid is open.
+    case keepScreenOn
     case launchAtLogin
     case checkForUpdates
     case appearance
@@ -34,23 +32,15 @@ public enum WindowBlock: Hashable {
     /// `isGeneralExpanded` hides the general rows under their header; the SLEEP AND WAKE
     /// section keeps its header and hides its rows itself (`SleepAndWakeRow.list`).
     public static func list(
-        mode: Mode,
         isExpanded: Bool,
         showsAppearance: Bool,
         isGeneralExpanded: Bool = true
     ) -> [WindowBlock] {
-        let layout = SafetyLayout(mode: mode)
-        var blocks: [WindowBlock] = layout == .timerOnly ? [.timer, .settingsToggle] : [.settingsToggle]
+        var blocks: [WindowBlock] = [.settingsToggle]
         if isExpanded {
-            switch layout {
-            case .all: blocks += [.safety, .sleepAndWake, .settingsDivider, .generalHeader]
-            case .timerOnly: blocks += [.dimmedSafety, .sleepAndWake, .settingsDivider, .generalHeader]
-            }
+            blocks += [.safety, .sleepAndWake, .settingsDivider, .generalHeader]
             if isGeneralExpanded {
-                if layout == .all {
-                    blocks.append(.lockScreen)
-                }
-                blocks += [.launchAtLogin, .checkForUpdates]
+                blocks += [.lockScreen, .keepScreenOn, .launchAtLogin, .checkForUpdates]
                 if showsAppearance {
                     blocks.append(.appearance)
                 }
@@ -129,8 +119,8 @@ public enum WindowBlockGroup: Hashable {
 extension WindowBlock {
     var isGeneralSettingRow: Bool {
         switch self {
-        case .lockScreen, .launchAtLogin, .checkForUpdates, .appearance, .accent, .activityLog: return true
-        case .timer, .settingsToggle, .safety, .dimmedSafety, .sleepAndWake, .settingsDivider, .generalHeader,
+        case .lockScreen, .keepScreenOn, .launchAtLogin, .checkForUpdates, .appearance, .accent, .activityLog: return true
+        case .settingsToggle, .safety, .sleepAndWake, .settingsDivider, .generalHeader,
              .closingDivider, .whatsNew, .howToUse, .quit:
             return false
         }

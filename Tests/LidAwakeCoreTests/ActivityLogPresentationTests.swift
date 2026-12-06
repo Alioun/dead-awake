@@ -10,31 +10,36 @@ final class ActivityRowTests: XCTestCase {
     }
 
     private func offDetail(_ reason: ModeOffReason) -> String? {
-        row(.modeOff(.lidClosed, reason)).detail
+        row(.modeOff(.automatic, reason)).detail
     }
 
     // MARK: Events
 
     func testModeOn() {
         XCTAssertEqual(
-            row(.modeOn(.lidClosed)),
-            ActivityRow(title: "Run with Lid Closed turned on", detail: "By you", symbol: .modeOn)
+            row(.modeOn(.automatic)),
+            ActivityRow(title: "Kept awake for running work", detail: "A session started working", symbol: .modeOn)
         )
         XCTAssertEqual(
-            row(.modeOn(.keepScreenOn)),
-            ActivityRow(title: "Keep Screen On turned on", detail: "By you", symbol: .modeOn)
+            row(.modeOn(.on)),
+            ActivityRow(title: "Kept awake by the switch", detail: "By you", symbol: .modeOn)
         )
     }
 
     func testModeOff() {
         XCTAssertEqual(
-            row(.modeOff(.lidClosed, .user)),
-            ActivityRow(title: "Run with Lid Closed turned off", detail: "By you", symbol: .modeOff)
+            row(.modeOff(.automatic, .user)),
+            ActivityRow(title: "Normal sleep restored", detail: "By you", symbol: .modeOff)
         )
         XCTAssertEqual(
-            row(.modeOff(.keepScreenOn, .user)),
-            ActivityRow(title: "Keep Screen On turned off", detail: "By you", symbol: .modeOff)
+            row(.modeOff(.on, .user)),
+            ActivityRow(title: "Normal sleep restored", detail: "By you", symbol: .modeOff)
         )
+    }
+
+    func testWorkDoneAndBatteryHot() {
+        XCTAssertEqual(offDetail(.workDone(minutes: 5)), "No session worked for 5 min, so the Mac may sleep.")
+        XCTAssertEqual(offDetail(.batteryHot(celsius: 46)), "The battery reached 46 °C.")
     }
 
     func testPausedAndResumed() {
@@ -94,7 +99,7 @@ final class ActivityRowTests: XCTestCase {
         XCTAssertEqual(offDetail(.stopped(.timer, timerSeconds: 14_400)), "The timer ended after 4 hours.")
         XCTAssertEqual(offDetail(.stopped(.timer, timerSeconds: 4800)), "The timer ended after 1 h 20 min.")
         XCTAssertEqual(
-            row(.modeOff(.keepScreenOn, .stopped(.timer, timerSeconds: 1800))).detail,
+            row(.modeOff(.on, .stopped(.timer, timerSeconds: 1800))).detail,
             "The timer ended after 30 min."
         )
     }
@@ -152,24 +157,24 @@ final class ActivityRowTests: XCTestCase {
             ActivityRow(title: "Mac woke up", detail: "On schedule", symbol: .wake)
         )
         XCTAssertEqual(
-            row(.modeOnBySchedule(.lidClosed)),
-            ActivityRow(title: "Run with Lid Closed turned on", detail: "On schedule", symbol: .modeOn)
+            row(.modeOnBySchedule(.on)),
+            ActivityRow(title: "Kept awake by the switch", detail: "On schedule", symbol: .modeOn)
         )
         XCTAssertEqual(
-            row(.modeSkipped(.lidClosed, .notOnPower)),
-            ActivityRow(title: "Run with Lid Closed not turned on", detail: "Not on power", symbol: .skipped)
+            row(.modeSkipped(.automatic, .notOnPower)),
+            ActivityRow(title: "Wake at did not keep the Mac awake", detail: "Not on power", symbol: .skipped)
         )
         XCTAssertEqual(
-            row(.modeSkipped(.lidClosed, .error(" The helper did not respond.\n"))),
-            ActivityRow(title: "Run with Lid Closed not turned on", detail: "The helper did not respond.", symbol: .skipped)
+            row(.modeSkipped(.automatic, .error(" The helper did not respond.\n"))),
+            ActivityRow(title: "Wake at did not keep the Mac awake", detail: "The helper did not respond.", symbol: .skipped)
         )
-        XCTAssertEqual(row(.modeSkipped(.lidClosed, .error(""))).detail, "Something went wrong")
+        XCTAssertEqual(row(.modeSkipped(.automatic, .error(""))).detail, "Something went wrong")
     }
 
     func testMissedWake() {
         XCTAssertEqual(
-            row(.modeSkipped(.lidClosed, .missed)),
-            ActivityRow(title: "Run with Lid Closed not turned on", detail: "Mac was on battery or turned off", symbol: .skipped)
+            row(.modeSkipped(.automatic, .missed)),
+            ActivityRow(title: "Wake at did not keep the Mac awake", detail: "Mac was on battery or turned off", symbol: .skipped)
         )
     }
 
@@ -177,10 +182,10 @@ final class ActivityRowTests: XCTestCase {
 
     func testSymbolOfEveryEvent() {
         let events: [(ActivityEvent, ActivitySymbol)] = [
-            (.modeOn(.lidClosed), .modeOn),
-            (.modeOn(.keepScreenOn), .modeOn),
-            (.modeOff(.lidClosed, .stopped(.thermal)), .modeOff),
-            (.modeOff(.keepScreenOn, .error("")), .modeOff),
+            (.modeOn(.automatic), .modeOn),
+            (.modeOn(.on), .modeOn),
+            (.modeOff(.automatic, .stopped(.thermal)), .modeOff),
+            (.modeOff(.on, .error("")), .modeOff),
             (.paused, .paused),
             (.resumed, .resumed),
             (.keptAwakeByApp("Example App"), .busy),
@@ -236,7 +241,7 @@ final class ActivityDayTests: XCTestCase {
             entry(at(10, 0, 10), .wake),
             entry(at(11, 22, 0), .sleep),
             entry(at(12, 7, 30), .wake),
-            entry(at(12, 8, 0), .modeOn(.lidClosed)),
+            entry(at(12, 8, 0), .modeOn(.automatic)),
         ]
         let days = ActivityDay.list(entries, now: at(12, 15, 40), calendar: calendar)
         XCTAssertEqual(days, [
@@ -249,10 +254,10 @@ final class ActivityDayTests: XCTestCase {
 
     func testNewestFirstWithinADay() {
         let entries = [
-            entry(at(12, 8, 0), .modeOn(.lidClosed)),
+            entry(at(12, 8, 0), .modeOn(.automatic)),
             entry(at(12, 9, 0), .keptAwakeByInput),
             entry(at(12, 9, 0), .idleStarted(minutes: 20)),
-            entry(at(12, 9, 20), .modeOff(.lidClosed, .stopped(.idle, idleMinutes: 20))),
+            entry(at(12, 9, 20), .modeOff(.automatic, .stopped(.idle, idleMinutes: 20))),
         ]
         let days = ActivityDay.list(entries, now: at(12, 10), calendar: calendar)
         XCTAssertEqual(days.count, 1)

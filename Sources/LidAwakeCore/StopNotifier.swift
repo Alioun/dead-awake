@@ -39,7 +39,18 @@ public enum StopNotice {
     }
 }
 
-/// The text shown when Run with Lid Closed could not be turned on.
+/// The texts for stops the app decides, beside the helper's in `StopNotice`.
+public enum RunStopNotice {
+    public static func workDone(minutes: Int) -> String {
+        String(localized: "No session worked for \(minutes) min, so the Mac may sleep.")
+    }
+
+    public static func batteryHot(celsius: Int) -> String {
+        String(localized: "The battery reached \(celsius) °C.")
+    }
+}
+
+/// The text shown when the Mac could not be kept awake.
 public enum RefusalNotice {
     /// The helper words a refusal in English. The result code names the protection; the helper's text,
     /// fixed for the build the app runs with, tells its cases apart. Any other text is shown as it is.
@@ -85,10 +96,10 @@ public enum RefusalNotice {
 public enum PauseNotice {
     public static let title = String(localized: "Dead Awake paused")
     public static let body = String(localized: "Running on battery. It resumes when you plug in.")
-    /// The window's banner while the pause of `mode` lasts. The helper counts the timer from the
-    /// start of the session, pause included.
-    public static func windowText(for mode: Mode, timerIsOn: Bool) -> String {
-        let text = String(localized: "Only while charging is on, so \(mode.name) waits until power is connected.")
+    /// The window's banner while the pause lasts. The helper counts the timer from the start of the
+    /// session, pause included.
+    public static func windowText(timerIsOn: Bool) -> String {
+        let text = String(localized: "Only while charging is on, so the Mac sleeps as usual until power is connected.")
         return timerIsOn ? String(localized: "\(text) The timer keeps counting.") : text
     }
 }

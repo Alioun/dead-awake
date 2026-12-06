@@ -162,7 +162,7 @@ public final class WakeScheduler: ObservableObject, SystemWakeHandling {
         guard !past.isEmpty else { return }
         if preferences.wakeEnabled {
             for time in past where missed(time) {
-                log.record(.modeSkipped(.lidClosed, .missed), at: time)
+                log.record(.modeSkipped(.automatic, .missed), at: time)
             }
         }
         remember(scheduledWakes.filter { $0 >= cutoff })

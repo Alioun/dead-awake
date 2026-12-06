@@ -5,42 +5,20 @@ import LidAwakeShared
 /// Lines under a setting that does nothing at the moment or was changed by another one.
 /// They only explain; no setting changes because of them.
 public enum SettingNotice {
-    /// Under Watched apps, which is dimmed while the line shows.
-    public static let watchedAppsUnused = String(localized: "Works only with Sleep when idle in Run with Lid Closed.")
+    /// Under Watched apps, which is dimmed: detection of builds takes the list over later.
+    public static let watchedAppsUnused = String(localized: "Not counted as work yet.")
     /// Under Wake at.
     public static let wakeOnBattery = String(localized: "The Mac is on battery, so the wake will not turn the mode on.")
-    /// Under Sleep when idle.
-    public static let idleSleepByWake = String(localized: "On for this session, turned on by Wake at.")
     /// Under Stop on low battery and Only while charging, which are dimmed while the line shows.
     public static let noBattery = String(localized: "This Mac has no battery.")
 
-    /// Watched apps count only for Sleep when idle, which Keep Screen On does not use.
-    public static func watchedAppsApply(mode: Mode, idleSleepEnabled: Bool) -> Bool {
-        idleSleepEnabled && SafetyLayout(mode: mode) != .timerOnly
-    }
-
-    /// A Mac woken on battery does not turn Run with Lid Closed on.
+    /// A Mac woken on battery is not kept awake.
     public static func showsWakeOnBattery(wakeEnabled: Bool, power: PowerSource) -> Bool {
         wakeEnabled && power == .battery
     }
 
-    public static func showsIdleSleepByWake(idleSleepEnabled: Bool, forSessionOnly: Bool) -> Bool {
-        idleSleepEnabled && forSessionOnly
-    }
-
     public static func hasNoBattery(_ battery: BatteryLevel) -> Bool {
         battery == .none
-    }
-
-    /// The line under Turn off after while the 4-hour timer for watched apps is set or waits.
-    public static func timer(setForWatchedApps: Bool, pendingForWatchedApps: Bool) -> String? {
-        if setForWatchedApps {
-            return String(localized: "Set to 4 hours for watched apps.")
-        }
-        if pendingForWatchedApps {
-            return String(localized: "Will be set to 4 hours for watched apps when the mode ends.")
-        }
-        return nil
     }
 }
 

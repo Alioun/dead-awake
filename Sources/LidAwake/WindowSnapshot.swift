@@ -4,18 +4,14 @@ import LidAwakeShared
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// `--render-window <folder>`: draws the window with default settings in the Off and the
-/// Keep Screen On positions, with the settings collapsed and expanded, Run with Lid Closed
-/// collapsed, Off with the update
-/// banner, Keep Screen On with the automatic logout warning, Off expanded in a window limited
-/// to 600 points, Keep Screen On expanded with both banners, Run with Lid Closed expanded with
-/// Only while charging on, Run with Lid Closed collapsed and paused on battery, Run with Lid
-/// Closed expanded with Sleep when idle on and a made-up idle state, Run with Lid Closed expanded with Wake at on as well, and Run with Lid Closed expanded
-/// with made-up watched apps, Run with Lid Closed expanded with
-/// SLEEP AND WAKE or GENERAL collapsed, and the lines under settings that do nothing now or were changed by
-/// another one: Watched apps dimmed, Wake at on battery, Sleep when idle turned on by Wake at, the
-/// 4-hour timer for watched apps set and waiting, a Mac without a battery and the pause banner with
-/// the timer on, without touching the helper, the login item, the display, the network or the saved settings.
+/// `--render-window <folder>`: draws the window in Off, Automatic and On, with the settings
+/// collapsed and expanded, Automatic with made-up working sessions, Off with the update banner,
+/// Automatic with the automatic logout warning, Off expanded in a window limited to 600 points,
+/// Automatic expanded with both banners, On expanded with Only while charging on, On collapsed
+/// and paused on battery, On expanded with made-up watched apps, On expanded with SLEEP AND WAKE
+/// or GENERAL collapsed, and the lines under settings that do nothing now: Watched apps dimmed,
+/// Wake at on battery, a Mac without a battery and the pause banner with the timer on, without
+/// touching the helper, the login item, the display, the network or the saved settings.
 /// It also draws the content of the wake time popover, the activity log window from made-up
 /// entries, with the log file left alone, the Watched Apps window with made-up apps, also with
 /// the list in focus and one row chosen, What's new with and without made-up missed versions,
@@ -83,7 +79,7 @@ enum WindowSnapshot {
     }
 
     private struct Shot {
-        let mode: Mode
+        let mode: MainSwitch
         let isExpanded: Bool
         let isDark: Bool
         var showsUpdate = false
@@ -93,15 +89,9 @@ enum WindowSnapshot {
         var paused = false
         var wakeOn = false
         var watched: [String] = []
-        /// Turns Sleep when idle on and stands in for the helper's answer.
-        var idle: IdleStatus?
+        /// Made-up sessions; working ones make Automatic hold the Mac awake.
+        var sessions: [ShotSession] = []
         var timerOn = false
-        /// Turn off after was set to 4 hours by adding the first watched app.
-        var timerForWatchedApps = false
-        /// Sleep when idle is turned on with watched apps while the mode runs, so the 4 hours wait.
-        var timerPending = false
-        /// Sleep when idle is turned on for this session, as by Wake at.
-        var idleByWake = false
         /// Stands in for the power source, so the shots do not depend on this Mac.
         var power = PowerReading(battery: .percent(82), source: .ac)
         var maxHeight: CGFloat?
@@ -114,96 +104,29 @@ enum WindowSnapshot {
             Shot(mode: .off, isExpanded: false, isDark: true),
             Shot(mode: .off, isExpanded: true, isDark: false),
             Shot(mode: .off, isExpanded: true, isDark: true),
-            Shot(mode: .keepScreenOn, isExpanded: false, isDark: false),
-            Shot(mode: .keepScreenOn, isExpanded: false, isDark: true),
-            Shot(mode: .keepScreenOn, isExpanded: true, isDark: false),
-            Shot(mode: .lidClosed, isExpanded: false, isDark: false, name: "lid-collapsed-light.png"),
-            Shot(mode: .lidClosed, isExpanded: false, isDark: true, name: "lid-collapsed-dark.png"),
+            Shot(mode: .automatic, isExpanded: false, isDark: false),
+            Shot(mode: .automatic, isExpanded: false, isDark: true),
+            Shot(mode: .automatic, isExpanded: true, isDark: false),
+            Shot(mode: .automatic, isExpanded: false, isDark: false, sessions: ShotSession.examples, name: "automatic-working-light.png"),
+            Shot(mode: .automatic, isExpanded: false, isDark: true, sessions: ShotSession.examples, name: "automatic-working-dark.png"),
+            Shot(mode: .on, isExpanded: false, isDark: false),
+            Shot(mode: .on, isExpanded: false, isDark: true),
             Shot(mode: .off, isExpanded: false, isDark: false, showsUpdate: true),
-            Shot(mode: .keepScreenOn, isExpanded: false, isDark: false, showsAutoLogout: true),
+            Shot(mode: .automatic, isExpanded: false, isDark: false, showsAutoLogout: true),
             Shot(mode: .off, isExpanded: true, isDark: false, maxHeight: 600, name: "off-expanded-short-light.png"),
             Shot(
-                mode: .keepScreenOn,
+                mode: .automatic,
                 isExpanded: true,
                 isDark: false,
                 showsUpdate: true,
                 showsAutoLogout: true,
-                name: "screen-expanded-full-light.png"
+                name: "automatic-expanded-full-light.png"
             ),
-            Shot(
-                mode: .lidClosed,
-                isExpanded: true,
-                isDark: false,
-                chargingOnly: true,
-                name: "lid-expanded-charging-light.png"
-            ),
-            Shot(
-                mode: .lidClosed,
-                isExpanded: false,
-                isDark: false,
-                chargingOnly: true,
-                paused: true,
-                name: "lid-paused-light.png"
-            ),
-            Shot(
-                mode: .lidClosed,
-                isExpanded: false,
-                isDark: true,
-                chargingOnly: true,
-                paused: true,
-                name: "lid-paused-dark.png"
-            ),
-            Shot(
-                mode: .lidClosed,
-                isExpanded: true,
-                isDark: false,
-                idle: idleStatus(.busyApp, holders: ["Example App"]),
-                name: "lid-expanded-idle-app-light.png"
-            ),
-            Shot(
-                mode: .lidClosed,
-                isExpanded: true,
-                isDark: false,
-                idle: idleStatus(.counting, counted: 7),
-                name: "lid-expanded-idle-counting-light.png"
-            ),
-            Shot(
-                mode: .lidClosed,
-                isExpanded: true,
-                isDark: true,
-                idle: idleStatus(.counting, counted: 7),
-                name: "lid-expanded-idle-counting-dark.png"
-            ),
-            Shot(
-                mode: .lidClosed,
-                isExpanded: true,
-                isDark: false,
-                wakeOn: true,
-                idle: idleStatus(.counting, counted: 7),
-                name: "lid-expanded-wake-idle-light.png"
-            ),
-            Shot(
-                mode: .lidClosed,
-                isExpanded: true,
-                isDark: false,
-                watched: WatchedAppsShot.watched,
-                name: "lid-expanded-watched-light.png"
-            ),
-            Shot(
-                mode: .lidClosed,
-                isExpanded: true,
-                isDark: true,
-                watched: WatchedAppsShot.watched,
-                name: "lid-expanded-watched-dark.png"
-            ),
-            Shot(
-                mode: .keepScreenOn,
-                isExpanded: true,
-                isDark: false,
-                watched: WatchedAppsShot.watched,
-                idle: idleStatus(.counting, counted: 7),
-                name: "screen-expanded-watched-dimmed-light.png"
-            ),
+            Shot(mode: .on, isExpanded: true, isDark: false, chargingOnly: true, name: "on-expanded-charging-light.png"),
+            Shot(mode: .on, isExpanded: false, isDark: false, chargingOnly: true, paused: true, name: "on-paused-light.png"),
+            Shot(mode: .on, isExpanded: false, isDark: true, chargingOnly: true, paused: true, name: "on-paused-dark.png"),
+            Shot(mode: .on, isExpanded: true, isDark: false, watched: WatchedAppsShot.watched, name: "on-expanded-watched-light.png"),
+            Shot(mode: .on, isExpanded: true, isDark: true, watched: WatchedAppsShot.watched, name: "on-expanded-watched-dark.png"),
             Shot(
                 mode: .off,
                 isExpanded: true,
@@ -211,32 +134,6 @@ enum WindowSnapshot {
                 wakeOn: true,
                 power: PowerReading(battery: .percent(82), source: .battery),
                 name: "off-expanded-wake-battery-light.png"
-            ),
-            Shot(
-                mode: .lidClosed,
-                isExpanded: true,
-                isDark: false,
-                wakeOn: true,
-                idleByWake: true,
-                name: "lid-expanded-idle-by-wake-light.png"
-            ),
-            Shot(
-                mode: .off,
-                isExpanded: true,
-                isDark: false,
-                watched: WatchedAppsShot.watched,
-                idle: idleStatus(.counting, counted: 7),
-                timerOn: true,
-                timerForWatchedApps: true,
-                name: "off-expanded-timer-watched-light.png"
-            ),
-            Shot(
-                mode: .lidClosed,
-                isExpanded: true,
-                isDark: false,
-                watched: WatchedAppsShot.watched,
-                timerPending: true,
-                name: "lid-expanded-timer-pending-light.png"
             ),
             Shot(
                 mode: .off,
@@ -253,44 +150,33 @@ enum WindowSnapshot {
                 name: "off-expanded-no-battery-dark.png"
             ),
             Shot(
-                mode: .lidClosed,
+                mode: .on,
                 isExpanded: false,
                 isDark: false,
                 chargingOnly: true,
                 paused: true,
                 timerOn: true,
-                name: "lid-paused-timer-light.png"
+                name: "on-paused-timer-light.png"
             ),
         ] + [false, true].flatMap { isDark -> [Shot] in
             let look = isDark ? "dark" : "light"
             return [
-                Shot(mode: .lidClosed, isExpanded: true, isDark: isDark, name: "lid-expanded-\(look).png"),
+                Shot(mode: .on, isExpanded: true, isDark: isDark, name: "on-expanded-\(look).png"),
                 Shot(
-                    mode: .lidClosed,
+                    mode: .on,
                     isExpanded: true,
                     isDark: isDark,
                     sleepAndWakeExpanded: false,
-                    name: "lid-expanded-sleep-collapsed-\(look).png"
+                    name: "on-expanded-sleep-collapsed-\(look).png"
                 ),
                 Shot(
-                    mode: .lidClosed,
+                    mode: .on,
                     isExpanded: true,
                     isDark: isDark,
                     generalExpanded: false,
-                    name: "lid-expanded-general-collapsed-\(look).png"
+                    name: "on-expanded-general-collapsed-\(look).png"
                 ),
             ]
-        }
-
-        private static func idleStatus(_ state: IdleState, counted: Int = 0, holders: [String] = []) -> IdleStatus {
-            IdleStatus(
-                state: state,
-                countedMinutes: counted,
-                requiredMinutes: 20,
-                cores: 0.2,
-                inputIdleSeconds: 600,
-                holders: holders
-            )
         }
 
         var fileName: String {
@@ -301,15 +187,28 @@ enum WindowSnapshot {
                 return "off-update-\(isDark ? "dark" : "light").png"
             }
             if showsAutoLogout {
-                return "screen-autologout-\(isDark ? "dark" : "light").png"
+                return "automatic-autologout-\(isDark ? "dark" : "light").png"
             }
-            let position = mode == .off ? "off" : "screen"
-            return "\(position)-\(isExpanded ? "expanded" : "collapsed")-\(isDark ? "dark" : "light").png"
+            return "\(mode.rawValue)-\(isExpanded ? "expanded" : "collapsed")-\(isDark ? "dark" : "light").png"
         }
 
         var appearance: NSAppearance {
             NSAppearance(named: isDark ? .darkAqua : .aqua)!
         }
+    }
+
+    /// A made-up session for the shots.
+    private struct ShotSession {
+        let kind: WorkSession.Kind
+        let name: String
+        let folder: String?
+        let state: WorkSession.State
+
+        static let examples = [
+            ShotSession(kind: .agent, name: "Claude Code", folder: "/Users/example/projects/dead-awake", state: .working),
+            ShotSession(kind: .agent, name: "Codex", folder: "/Users/example/projects/website", state: .waiting),
+            ShotSession(kind: .build, name: "make release", folder: nil, state: .working),
+        ]
     }
 
     private static let snapshotSuite = "io.github.alioun.dead-awake.window-snapshot"
@@ -331,22 +230,14 @@ enum WindowSnapshot {
         let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
         var shotArguments = arguments
         shotArguments[SafetyPreferences.Key.chargingOnlyEnabled] = shot.chargingOnly
-        shotArguments[SafetyPreferences.Key.idleSleepEnabled] = shot.idle != nil
-        shotArguments[SafetyPreferences.Key.idleSleepMinutes] = 20
         shotArguments[WakePreferences.Key.wakeEnabled] = shot.wakeOn
         shotArguments[SafetyPreferences.Key.watchedAppPaths] = shot.watched
-        shotArguments[SafetyPreferences.Key.watchedAppsTimerMigrated] = true
         shotArguments[SafetyPreferences.Key.timerEnabled] = shot.timerOn
-        shotArguments[SafetyPreferences.Key.timerSeconds] = shot.timerForWatchedApps
-            ? SafetyPreferences.watchedAppsTimerSeconds
-            : 7200
-        shotArguments[SafetyPreferences.Key.timerSetForWatchedApps] = shot.timerForWatchedApps
-        shotArguments[SafetyPreferences.Key.watchedAppsTimerPending] = false
-        shotArguments[SafetyPreferences.Key.watchedAppsTimerConsidered] = shot.timerForWatchedApps
+        shotArguments[SafetyPreferences.Key.timerSeconds] = 7200
         shotArguments[WakePreferences.Key.wakeMinuteOfDay] = WakePreferences.defaultMinuteOfDay
         UserDefaults.standard.setVolatileDomain(shotArguments, forName: UserDefaults.argumentDomain)
         defer { UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain) }
-        let inert = Inert(paused: shot.paused, renews: shot.timerPending)
+        let inert = Inert(paused: shot.paused)
         let controller = ModeController(
             displayAssertion: inert,
             helper: inert,
@@ -355,24 +246,22 @@ enum WindowSnapshot {
             notifier: inert,
             activity: inert,
             powerSourceMonitor: inert,
+            batteryTemperature: NoBatteryTemperature(),
             lidMonitor: inert
         )
         // Setting changes made below are written to the shots' own suite; it is removed afterwards.
         defer { UserDefaults.standard.removePersistentDomain(forName: snapshotSuite) }
-        if shot.idleByWake {
-            controller.preferences.beginIdleSleepSession()
+        for session in shot.sessions {
+            controller.registry.begin(kind: session.kind, name: session.name, projectFolder: session.folder, state: session.state)
         }
-        // The display assertion and the helper are inert, so selecting a mode keeps nothing awake.
+        // The display assertion and the helper are inert, so selecting a position keeps nothing awake.
         Task { try? await controller.select(shot.mode) }
         let deadline = Date(timeIntervalSinceNow: 2)
-        while controller.mode != shot.mode, Date() < deadline {
+        let holds = shot.mode == .on || shot.sessions.contains { $0.state == .working } && shot.mode == .automatic
+        while controller.mode != shot.mode || controller.isHolding != holds, Date() < deadline {
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01))
         }
         guard controller.mode == shot.mode else { throw CocoaError(.fileWriteUnknown) }
-        if shot.timerPending {
-            controller.preferences.idleSleepEnabled = true
-            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
-        }
         // The helper is never ready here, so the scheduler makes no call.
         let wake = WakeScheduler(
             preferences: WakePreferences(defaults: defaults),
@@ -403,7 +292,6 @@ enum WindowSnapshot {
             wake: wake,
             wakePreferences: wake.preferences,
             powerStatus: PowerStatus(source: FixedPower(reading: shot.power), monitor: inert),
-            idleSource: FixedIdleStatus(status: shot.idle),
             openActivityLog: {},
             openWatchedApps: {},
             openWhatsNew: {},
@@ -442,7 +330,7 @@ enum WindowSnapshot {
     static func inertWindow(
         isExpanded: Bool,
         reducesMotion: Bool,
-        reportCardHeight: @escaping (Mode, CGFloat) -> Void
+        reportCardHeight: @escaping (MainSwitch, CGFloat) -> Void
     ) -> (controller: ModeController, content: AnyView) {
         let defaults = UserDefaults(suiteName: snapshotSuite)!
         defaults.register(defaults: [
@@ -458,6 +346,7 @@ enum WindowSnapshot {
             notifier: inert,
             activity: inert,
             powerSourceMonitor: inert,
+            batteryTemperature: NoBatteryTemperature(),
             lidMonitor: inert
         )
         let wake = WakeScheduler(
@@ -485,7 +374,6 @@ enum WindowSnapshot {
             wake: wake,
             wakePreferences: wake.preferences,
             powerStatus: PowerStatus(source: FixedPower(reading: PowerReading(battery: .percent(82), source: .ac)), monitor: inert),
-            idleSource: FixedIdleStatus(status: nil),
             openActivityLog: {},
             openWatchedApps: {},
             openWhatsNew: {},
@@ -569,8 +457,6 @@ enum WindowSnapshot {
             list: list,
             busy: WatchedAppsShot.busy,
             canAdd: true,
-            showsTimerNote: false,
-            showsPendingTimerNote: false,
             accent: Palette.accent(.blue),
             // The made-up apps have no icons of their own.
             icon: { _ in NSWorkspace.shared.icon(for: .applicationBundle) },
@@ -686,26 +572,22 @@ private struct LogShot {
     static let now = time(day: 12, hour: 15, minute: 40)
 
     static let entries: [ActivityEntry] = [
-        ActivityEntry(time: time(day: 10, hour: 9, minute: 12), event: .modeOn(.keepScreenOn)),
+        ActivityEntry(time: time(day: 10, hour: 9, minute: 12), event: .modeOn(.on)),
         ActivityEntry(
             time: time(day: 10, hour: 10, minute: 12),
-            event: .modeOff(.keepScreenOn, .stopped(.timer, timerSeconds: 3600))
+            event: .modeOff(.on, .stopped(.timer, timerSeconds: 3600))
         ),
-        ActivityEntry(time: time(day: 10, hour: 21, minute: 30), event: .modeOn(.lidClosed)),
+        ActivityEntry(time: time(day: 10, hour: 21, minute: 30), event: .modeOn(.automatic)),
         ActivityEntry(time: time(day: 10, hour: 22, minute: 5), event: .paused),
         ActivityEntry(time: time(day: 10, hour: 22, minute: 20), event: .resumed),
-        ActivityEntry(time: time(day: 11, hour: 8, minute: 30), event: .keptAwakeByApp("Example App")),
-        ActivityEntry(time: time(day: 11, hour: 9, minute: 45), event: .keptAwakeByLoad(busiest: "example-tool")),
-        ActivityEntry(time: time(day: 11, hour: 10, minute: 2), event: .keptAwakeByInput),
-        ActivityEntry(time: time(day: 11, hour: 10, minute: 3), event: .idleStarted(minutes: 20)),
         ActivityEntry(
             time: time(day: 11, hour: 10, minute: 23),
-            event: .modeOff(.lidClosed, .stopped(.idle, idleMinutes: 20))
+            event: .modeOff(.automatic, .workDone(minutes: 5))
         ),
         ActivityEntry(time: time(day: 11, hour: 10, minute: 24), event: .sleep),
         ActivityEntry(time: time(day: 12, hour: 7, minute: 58), event: .wake),
-        ActivityEntry(time: time(day: 12, hour: 8, minute: 5), event: .modeOn(.lidClosed)),
-        ActivityEntry(time: time(day: 12, hour: 9, minute: 40), event: .modeOff(.lidClosed, .user)),
+        ActivityEntry(time: time(day: 12, hour: 8, minute: 5), event: .modeOn(.automatic)),
+        ActivityEntry(time: time(day: 12, hour: 9, minute: 40), event: .modeOff(.automatic, .batteryHot(celsius: 46))),
     ]
 
     /// October 2026 in the time zone of this Mac, so the times read the same everywhere.
@@ -739,16 +621,6 @@ private struct FixedAutoLogout: AutoLogoutSource {
     func delaySeconds() -> Int? { delay }
 }
 
-/// Answers as the helper would, or fails like a helper that cannot be reached.
-private struct FixedIdleStatus: IdleStatusReading {
-    let status: IdleStatus?
-
-    func idleStatus() async throws -> IdleStatus {
-        guard let status else { throw CancellationError() }
-        return status
-    }
-}
-
 private final class ActiveLookingApplication: NSApplication {
     override var isActive: Bool { true }
 }
@@ -770,14 +642,11 @@ private final class Inert: PowerAssertion, HelperPreparing, HelperInstalling, Li
     ActivityHolding, PowerSourceMonitoring, LidMonitoring, LoginItemService, LaunchAtLoginStore, ReleaseSource,
     ScheduledWakeService, ActivityLogging, ClockChangeMonitoring {
     nonisolated let paused: Bool
-    /// A setting changed while the mode runs is sent with a renewal, which would end the mode if it failed.
-    nonisolated let renews: Bool
     /// How long starting a session takes, in nanoseconds.
     nonisolated let startDelay: UInt64
 
-    init(paused: Bool = false, renews: Bool = false, startDelay: UInt64 = 0) {
+    init(paused: Bool = false, startDelay: UInt64 = 0) {
         self.paused = paused
-        self.renews = renews
         self.startDelay = startDelay
     }
 
@@ -799,9 +668,7 @@ private final class Inert: PowerAssertion, HelperPreparing, HelperInstalling, Li
             try await Task.sleep(nanoseconds: startDelay)
         }
     }
-    nonisolated func renewSession(leaseSeconds: Int, safety: SafetySettings) async throws {
-        guard renews else { throw CancellationError() }
-    }
+    nonisolated func renewSession(leaseSeconds: Int, safety: SafetySettings) async throws {}
     nonisolated func endSession() async throws {}
     nonisolated func clearLeftover() async throws {}
     nonisolated func sessionStatus() async throws -> HelperSessionStatus {

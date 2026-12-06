@@ -57,7 +57,7 @@ public struct AutoLogoutNotice: Equatable {
 
     /// nil in Off, with the setting off, when the timer ends the mode no later than the logout,
     /// or when the warning was dismissed at a delay no longer than the current one.
-    public init?(mode: Mode, delaySeconds: Int?, timerSeconds: Int?, dismissedDelay: Int? = nil) {
+    public init?(mode: MainSwitch, delaySeconds: Int?, timerSeconds: Int?, dismissedDelay: Int? = nil) {
         guard mode != .off, let delaySeconds else { return nil }
         if let timerSeconds, timerSeconds <= delaySeconds { return nil }
         if let dismissedDelay, delaySeconds >= dismissedDelay { return nil }
@@ -120,7 +120,7 @@ public final class AutoLogoutMonitor: ObservableObject {
         }
     }
 
-    public func notice(mode: Mode, timerSeconds: Int?) -> AutoLogoutNotice? {
+    public func notice(mode: MainSwitch, timerSeconds: Int?) -> AutoLogoutNotice? {
         AutoLogoutNotice(mode: mode, delaySeconds: delaySeconds, timerSeconds: timerSeconds, dismissedDelay: dismissedDelay)
     }
 }

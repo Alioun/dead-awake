@@ -19,7 +19,7 @@ public final class DisplaySleepAssertion: PowerAssertion {
 
     public var isHeld: Bool { assertionID != nil }
 
-    public init(name: String = "Dead Awake: Keep Screen On") {
+    public init(name: String = "Dead Awake: Keep the screen on") {
         self.name = name
     }
 

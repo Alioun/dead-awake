@@ -139,30 +139,6 @@ private final class FakePowerSource: PowerSourceReading {
     }
 }
 
-@MainActor
-private final class FakeWakeService: ScheduledWakeService {
-    var wakes: [Date] = []
-    private let sessions: FakeSessions
-    /// The minute of each call and the session calls made before it.
-    private(set) var requests: [(minute: Int, sessionCalls: [String])] = []
-
-    init(sessions: FakeSessions) {
-        self.sessions = sessions
-    }
-
-    func setScheduledWake(minuteOfDay: Int) async throws {
-        requests.append((minuteOfDay, sessions.calls))
-    }
-
-    func scheduledWakes() async throws -> [Date] {
-        wakes
-    }
-}
-
-private final class FakeClockMonitor: ClockChangeMonitoring {
-    func start(_ handler: @escaping () -> Void) {}
-}
-
 private final class FakeLidMonitor: LidMonitoring {
     private var handler: ((Bool) -> Void)?
 
@@ -240,6 +216,12 @@ private final class FakeActivity: ActivityHolding {
     func end() { isActive = false }
 }
 
+private final class FakeBatteryTemperature: BatteryTemperatureReading {
+    var value: Double?
+
+    func celsius() -> Double? { value }
+}
+
 @MainActor
 final class ModeControllerTests: XCTestCase {
     private let assertion = FakeAssertion()
@@ -250,14 +232,17 @@ final class ModeControllerTests: XCTestCase {
     private let powerMonitor = FakePowerSourceMonitor()
     private let lidMonitor = FakeLidMonitor()
     private let power = FakePowerSource()
+    private let temperature = FakeBatteryTemperature()
     private let locker = FakeScreenLocker()
     private let externalDisplays = FakeExternalDisplays()
     private let displaySleeper = FakeDisplaySleeper()
     private let time = FakeTime()
     private let log = FakeActivityLog()
+    private let wallTime = Date(timeIntervalSince1970: 1_800_000_000)
     private lazy var idleEvents = FakeIdleEvents(sessions: sessions)
     private let suiteName = "ModeControllerTests-\(UUID().uuidString)"
     private lazy var preferences = SafetyPreferences(defaults: UserDefaults(suiteName: suiteName)!)
+    private let pausedNotice = "Dead Awake paused: Running on battery. It resumes when you plug in."
 
     override func tearDown() {
         UserDefaults().removePersistentDomain(forName: suiteName)
@@ -266,6 +251,7 @@ final class ModeControllerTests: XCTestCase {
 
     private func makeController(renewalSleep: (() async throws -> Void)? = nil) -> ModeController {
         let time = self.time
+        let wallTime = self.wallTime
         return ModeController(
             displayAssertion: assertion,
             helper: helper,
@@ -275,6 +261,7 @@ final class ModeControllerTests: XCTestCase {
             activity: activity,
             powerSourceMonitor: powerMonitor,
             powerSource: power,
+            batteryTemperature: temperature,
             lidMonitor: lidMonitor,
             screenLocker: locker,
             externalDisplays: externalDisplays,
@@ -284,7 +271,8 @@ final class ModeControllerTests: XCTestCase {
             leaseSeconds: 120,
             renewalSleep: renewalSleep ?? { try await Task.sleep(nanoseconds: 3_600_000_000_000) },
             timerCheckSleep: { try await Task.sleep(nanoseconds: 3_600_000_000_000) },
-            now: { time.now }
+            now: { time.now },
+            wallClock: { wallTime }
         )
     }
 
@@ -294,207 +282,508 @@ final class ModeControllerTests: XCTestCase {
         }
     }
 
+    /// Automatic with one working session, held.
+    private func holdingForWork() async throws -> ModeController {
+        let controller = makeController()
+        try await controller.select(.automatic)
+        controller.registry.begin(id: "a", kind: .agent, name: "Claude Code")
+        await controller.reconcile()
+        XCTAssertTrue(controller.isHolding)
+        return controller
+    }
+
+    // MARK: Switch
+
     func testStartsOff() {
         let controller = makeController()
         XCTAssertEqual(controller.mode, .off)
+        XCTAssertEqual(controller.shownMode, .off)
+        XCTAssertFalse(controller.isHolding)
         XCTAssertFalse(assertion.isHeld)
+        XCTAssertEqual(sessions.calls, [])
+    }
+
+    func testSelectStoresThePosition() async throws {
+        let controller = makeController()
+        try await controller.select(.automatic)
+        XCTAssertEqual(preferences.mainSwitch, .automatic)
+        try await controller.select(.on)
+        XCTAssertEqual(preferences.mainSwitch, .on)
+        try await controller.select(.off)
+        XCTAssertEqual(preferences.mainSwitch, .off)
     }
 
     func testShownModeChangesOnlyOnceASwitchIsOver() async throws {
         let controller = makeController()
-        var shown: [Mode] = []
-        let subscription = controller.$shownMode.dropFirst().sink { shown.append($0) }
-        defer { subscription.cancel() }
-        // Read when the session starts, while the switch is still running.
-        var shownAtStart: Mode?
+        var shownAtStart: MainSwitch?
         sessions.probeAtStart = { shownAtStart = controller.shownMode }
-
-        try await controller.select(.keepScreenOn)
-        try await controller.select(.lidClosed)
-        XCTAssertEqual(shownAtStart, .keepScreenOn)
-        try await controller.select(.off)
-
-        XCTAssertEqual(shown, [.keepScreenOn, .lidClosed, .off])
-        XCTAssertEqual(controller.shownMode, .off)
+        try await controller.select(.on)
+        XCTAssertEqual(shownAtStart, .off)
+        XCTAssertEqual(controller.shownMode, .on)
     }
 
-    func testShownModeIsOffWhenTheModeDoesNotTurnOn() async throws {
+    func testShownModeStaysWhenOnDoesNotTurnOn() async {
+        sessions.startError = HelperError.timeout
         let controller = makeController()
-        sessions.startError = HelperError.helper(.noSession, "")
-
-        try? await controller.select(.lidClosed)
-
+        try? await controller.select(.on)
         XCTAssertEqual(controller.mode, .off)
         XCTAssertEqual(controller.shownMode, .off)
     }
 
-    // The menu bar icon follows shownMode: leaving Run with Lid Closed for Keep Screen On goes
-    // through Off, which the icon must not show.
-    func testShownModeSkipsOffBetweenRunWithLidClosedAndKeepScreenOn() async throws {
+    func testAuthorizationRequestedOnce() async throws {
         let controller = makeController()
-        try await controller.select(.lidClosed)
-        var modes: [Mode] = []
-        var shown: [Mode] = []
-        let modeSubscription = controller.$mode.dropFirst().sink { modes.append($0) }
-        let shownSubscription = controller.$shownMode.dropFirst().sink { shown.append($0) }
-        defer {
-            modeSubscription.cancel()
-            shownSubscription.cancel()
-        }
-
-        try await controller.select(.keepScreenOn)
-
-        XCTAssertEqual(modes, [.off, .keepScreenOn])
-        XCTAssertEqual(shown, [.keepScreenOn])
+        try await controller.select(.automatic)
+        try await controller.select(.on)
+        XCTAssertEqual(notifier.authorizationRequests, 1)
     }
 
-    func testShownModeEndsAtTheSelectedModeForEverySwitch() async throws {
+    // MARK: Automatic
+
+    func testAutomaticWithoutWorkHoldsNothing() async throws {
         let controller = makeController()
-        let path: [Mode] = [.keepScreenOn, .lidClosed, .keepScreenOn, .off, .lidClosed, .off, .keepScreenOn, .off]
-        for target in path {
-            let from = controller.shownMode
-            var shown: [Mode] = []
-            let subscription = controller.$shownMode.dropFirst().sink { shown.append($0) }
-            try await controller.select(target)
-            subscription.cancel()
-            XCTAssertEqual(shown, [target], "\(from) → \(target)")
-            XCTAssertEqual(controller.shownMode, controller.mode)
-        }
+        try await controller.select(.automatic)
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(sessions.calls, [])
+        XCTAssertEqual(helper.prepareCount, 0)
     }
 
-    func testKeepScreenOnAcquiresAndOffReleases() async throws {
+    func testAutomaticHoldsOnceASessionWorks() async throws {
         let controller = makeController()
-
-        try await controller.select(.keepScreenOn)
-        XCTAssertEqual(controller.mode, .keepScreenOn)
-        XCTAssertTrue(assertion.isHeld)
-
-        try await controller.select(.off)
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertFalse(assertion.isHeld)
-    }
-
-    func testRepeatedKeepScreenOnCreatesOneAssertion() async throws {
-        let controller = makeController()
-
-        try await controller.select(.keepScreenOn)
-        try await controller.select(.keepScreenOn)
-
-        XCTAssertEqual(assertion.acquireCount, 1)
-        XCTAssertEqual(controller.mode, .keepScreenOn)
-    }
-
-    func testAcquireFailureLeavesModeOff() async {
-        assertion.shouldFail = true
-        let controller = makeController()
-
-        do {
-            try await controller.select(.keepScreenOn)
-            XCTFail("expected an error")
-        } catch {}
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertFalse(assertion.isHeld)
-        XCTAssertEqual(controller.message?.title, "Could not turn on")
-    }
-
-    func testLidClosedStartsSession() async throws {
-        let controller = makeController()
-
-        try await controller.select(.lidClosed)
-        XCTAssertEqual(controller.mode, .lidClosed)
+        try await controller.select(.automatic)
+        controller.registry.begin(id: "a", kind: .agent, name: "Claude Code")
+        await settle { controller.isHolding }
+        XCTAssertTrue(controller.isHolding)
         XCTAssertEqual(helper.prepareCount, 1)
         XCTAssertEqual(sessions.calls, ["start 120"])
         XCTAssertTrue(activity.isActive)
+        XCTAssertEqual(log.events, [.modeOn(.automatic)])
+    }
+
+    func testWaitingSessionCountsAsIdle() async throws {
+        let controller = makeController()
+        try await controller.select(.automatic)
+        controller.registry.begin(id: "a", kind: .agent, name: "Claude Code", state: .waiting)
+        await controller.reconcile()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(sessions.calls, [])
+    }
+
+    func testMacSleepsFiveMinutesAfterTheWorkEnds() async throws {
+        let controller = try await holdingForWork()
+        controller.registry.update(id: "a", state: .waiting)
+        await controller.reconcile()
+        XCTAssertTrue(controller.isHolding)
+        XCTAssertEqual(controller.sleepsIn(), 300)
+
+        time.now += 299
+        await controller.check()
+        XCTAssertTrue(controller.isHolding)
+        XCTAssertEqual(controller.sleepsIn(), 1)
+
+        time.now += 1
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertNil(controller.sleepsIn())
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertEqual(sessions.calls, ["start 120", "end", "reason"])
+        XCTAssertFalse(activity.isActive)
+        XCTAssertEqual(controller.lastStop, RunStop(mode: .automatic, reason: .workDone(minutes: 5), time: wallTime))
+        XCTAssertEqual(log.events.last, .modeOff(.automatic, .workDone(minutes: 5)))
+        XCTAssertEqual(notifier.posts, [], "Work that ended is no stop to announce")
+    }
+
+    func testNewWorkCancelsTheGracePeriod() async throws {
+        let controller = try await holdingForWork()
+        controller.registry.finish(id: "a")
+        await controller.reconcile()
+        time.now += 200
+
+        controller.registry.begin(id: "b", kind: .build, name: "swift build")
+        await controller.reconcile()
+        XCTAssertNil(controller.sleepsIn())
+
+        controller.registry.finish(id: "b")
+        time.now += 10
+        await controller.reconcile()
+        XCTAssertEqual(controller.sleepsIn(), 300, "The grace period starts again from the new end")
+        XCTAssertEqual(sessions.calls, ["start 120"])
+    }
+
+    func testTheGracePeriodFollowsThePreference() async throws {
+        preferences.workEndGraceMinutes = 10
+        let controller = try await holdingForWork()
+        controller.registry.finish(id: "a")
+        await controller.reconcile()
+        time.now += 300
+        await controller.reconcile()
+        XCTAssertTrue(controller.isHolding)
+
+        time.now += 300
+        await controller.reconcile()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(controller.lastStop?.reason, .workDone(minutes: 10))
+    }
+
+    func testANewHoldClearsTheFinishedSessions() async throws {
+        let controller = try await holdingForWork()
+        controller.registry.finish(id: "a")
+        await controller.reconcile()
+        time.now += 300
+        await controller.reconcile()
+        XCTAssertEqual(controller.registry.sessions.count, 1)
+
+        controller.registry.begin(id: "b", kind: .agent, name: "Codex")
+        await controller.reconcile()
+        XCTAssertTrue(controller.isHolding)
+        XCTAssertEqual(controller.registry.sessions.map(\.id), ["b"])
+    }
+
+    func testOffEndsTheHoldOfAutomatic() async throws {
+        let controller = try await holdingForWork()
+        try await controller.select(.off)
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(sessions.calls, ["start 120", "end", "reason"])
+        XCTAssertEqual(log.events.last, .modeOff(.automatic, .user))
+
+        controller.registry.begin(id: "b", kind: .agent, name: "Codex")
+        await controller.reconcile()
+        XCTAssertFalse(controller.isHolding, "Off never holds")
+    }
+
+    func testUserStopDoesNotBlockTheNextHold() async throws {
+        let controller = try await holdingForWork()
+        try await controller.select(.off)
+        try await controller.select(.automatic)
+        XCTAssertTrue(controller.isHolding)
+        XCTAssertEqual(sessions.calls, ["start 120", "end", "reason", "start 120"])
+    }
+
+    func testRefusedHoldIsNotRetriedWhileTheWorkLasts() async throws {
+        sessions.startError = HelperError.timeout
+        let controller = makeController()
+        try await controller.select(.automatic)
+        controller.registry.begin(id: "a", kind: .agent, name: "Claude Code")
+        await controller.reconcile()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(controller.message, .couldNotTurnOn(HelperError.timeout.localizedDescription))
+
+        sessions.startError = nil
+        await controller.reconcile()
+        XCTAssertFalse(controller.isHolding)
+
+        controller.registry.finish(id: "a")
+        await controller.reconcile()
+        controller.registry.begin(id: "b", kind: .agent, name: "Codex")
+        await controller.reconcile()
+        XCTAssertTrue(controller.isHolding)
+    }
+
+    // MARK: On
+
+    func testOnHoldsWithoutWork() async throws {
+        let controller = makeController()
+        try await controller.select(.on)
+        XCTAssertEqual(controller.mode, .on)
+        XCTAssertTrue(controller.isHolding)
+        XCTAssertEqual(sessions.calls, ["start 120"])
+        XCTAssertEqual(log.events, [.modeOn(.on)])
         XCTAssertNil(controller.message)
     }
 
-    func testLidClosedNeedsReadyHelper() async {
+    func testOnIgnoresTheEndOfWork() async throws {
+        let controller = makeController()
+        try await controller.select(.on)
+        controller.registry.begin(id: "a", kind: .agent, name: "Claude Code")
+        controller.registry.finish(id: "a")
+        time.now += 3600
+        await controller.check()
+        XCTAssertTrue(controller.isHolding)
+        XCTAssertNil(controller.sleepsIn())
+    }
+
+    func testOnNeedsAReadyHelper() async {
         helper.notReady = .notReady("Install the helper to run with the lid closed.")
         let controller = makeController()
-
         do {
-            try await controller.select(.lidClosed)
+            try await controller.select(.on)
             XCTFail("expected an error")
         } catch {}
         XCTAssertEqual(controller.mode, .off)
         XCTAssertEqual(sessions.calls, [])
-        XCTAssertFalse(activity.isActive)
         XCTAssertEqual(controller.message, .couldNotTurnOn("Install the helper to run with the lid closed."))
+        XCTAssertEqual(preferences.mainSwitch, .automatic, "A refused position is not stored")
     }
 
-    func testLidClosedStartFailureKeepsKeepScreenOn() async throws {
-        sessions.startError = HelperError.helper(.flagReadFailed, "Could not read SleepDisabled")
-        let controller = makeController()
-        try await controller.select(.keepScreenOn)
-
-        do {
-            try await controller.select(.lidClosed)
-            XCTFail("expected an error")
-        } catch {}
-        XCTAssertEqual(controller.mode, .keepScreenOn)
-        XCTAssertTrue(assertion.isHeld)
-        XCTAssertFalse(activity.isActive)
-        XCTAssertEqual(controller.message, .couldNotTurnOn("Could not read SleepDisabled"))
-    }
-
-    func testKeepScreenOnToLidClosedReleasesAssertion() async throws {
-        let controller = makeController()
-        try await controller.select(.keepScreenOn)
-
-        try await controller.select(.lidClosed)
-        XCTAssertEqual(controller.mode, .lidClosed)
-        XCTAssertFalse(assertion.isHeld)
-    }
-
-    func testOffEndsSession() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
+    func testOnFromAHoldOfAutomaticKeepsTheSession() async throws {
+        let controller = try await holdingForWork()
+        try await controller.select(.on)
+        XCTAssertEqual(sessions.calls, ["start 120"])
         try await controller.select(.off)
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertEqual(sessions.calls, ["start 120", "end"])
-        XCTAssertFalse(activity.isActive)
+        XCTAssertEqual(log.events.last, .modeOff(.on, .user))
     }
 
-    func testKeepScreenOnEndsSession() async throws {
+    func testAutomaticFromOnWithoutWorkStartsTheGracePeriod() async throws {
         let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        try await controller.select(.keepScreenOn)
-        XCTAssertEqual(controller.mode, .keepScreenOn)
-        XCTAssertEqual(sessions.calls, ["start 120", "end"])
-        XCTAssertTrue(assertion.isHeld)
-        XCTAssertFalse(activity.isActive)
+        try await controller.select(.on)
+        try await controller.select(.automatic)
+        XCTAssertTrue(controller.isHolding)
+        XCTAssertEqual(controller.sleepsIn(), 300)
     }
 
-    func testRenewKeepsMode() async throws {
+    func testEndForQuitKeepsTheStoredPosition() async throws {
         let controller = makeController()
-        try await controller.select(.lidClosed)
+        try await controller.select(.on)
+        await controller.endForQuit()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(sessions.calls, ["start 120", "end", "reason"])
+        XCTAssertEqual(preferences.mainSwitch, .on)
+    }
 
-        await controller.renew()
-        XCTAssertEqual(controller.mode, .lidClosed)
+    // MARK: Protections
+
+    func testHelperSettingsAreSentWithoutTheIdleCount() async throws {
+        preferences.watchedAppPaths = ["/Applications/Editor.app"]
+        let controller = makeController()
+        try await controller.select(.on)
+        XCTAssertEqual(sessions.safety, [preferences.helperSettings])
+        XCTAssertEqual(sessions.safety.first?.idleSleepMinutes, 0)
+        XCTAssertEqual(sessions.safety.first?.watchedAppPaths, [])
+    }
+
+    func testSettingChangeSendsRenewalWhileHolding() async throws {
+        let controller = makeController()
+        try await controller.select(.on)
+        preferences.thermalProtectionEnabled = false
+        await settle { sessions.calls.count >= 2 }
         XCTAssertEqual(sessions.calls, ["start 120", "renew 120"])
+        XCTAssertEqual(sessions.safety.last?.thermalProtection, false)
     }
 
-    func testRenewFailureReturnsToOff() async throws {
+    func testSettingChangeWithoutAHoldSendsNothing() async throws {
         let controller = makeController()
-        try await controller.select(.lidClosed)
+        try await controller.select(.automatic)
+        preferences.thermalProtectionEnabled = false
+        await settle { false }
+        XCTAssertEqual(sessions.calls, [])
+        XCTAssertFalse(controller.isHolding)
+    }
+
+    func testBatteryTemperatureEndsTheHoldAndOnFallsBackToAutomatic() async throws {
+        let controller = makeController()
+        try await controller.select(.on)
+        controller.registry.begin(id: "a", kind: .agent, name: "Claude Code")
+        temperature.value = 45.2
+
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertEqual(preferences.mainSwitch, .automatic)
+        XCTAssertEqual(sessions.calls, ["start 120", "end", "reason"])
+        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The battery reached 45 °C."])
+        XCTAssertEqual(controller.message, .turnedOff("The battery reached 45 °C."))
+        XCTAssertEqual(controller.lastStop, RunStop(mode: .on, reason: .batteryHot(celsius: 45), time: wallTime))
+        XCTAssertEqual(log.events.last, .modeOff(.on, .batteryHot(celsius: 45)))
+
+        temperature.value = 30
+        await controller.check()
+        XCTAssertFalse(controller.isHolding, "The work that was running does not start a new hold")
+    }
+
+    func testRestartBlockEndsOnceNoSessionWorks() async throws {
+        let controller = try await holdingForWork()
+        temperature.value = 50
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertTrue(controller.lastStop?.blocksRestart ?? false)
+        temperature.value = nil
+
+        controller.registry.update(id: "a", state: .waiting)
+        await controller.reconcile()
+        controller.registry.update(id: "a", state: .working)
+        await controller.reconcile()
+        XCTAssertTrue(controller.isHolding)
+    }
+
+    func testAMomentWithoutWorkClearsTheBlockEvenWhenItIsNotSeenByReconcile() async throws {
+        let controller = try await holdingForWork()
+        temperature.value = 50
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
+        temperature.value = nil
+
+        controller.registry.finish(id: "a")
+        controller.registry.begin(id: "b", kind: .agent, name: "Codex")
+        await controller.reconcile()
+        XCTAssertTrue(controller.isHolding, "New work after the old ended holds again")
+    }
+
+    func testHelperStopFoundAtTheEndOfTheGracePeriodIsReportedInstead() async throws {
+        let controller = try await holdingForWork()
+        controller.registry.update(id: "a", state: .waiting)
+        await controller.reconcile()
+        time.now += 300
+        sessions.stopRecord = StopRecord(reason: .thermal, time: wallTime)
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(sessions.calls, ["start 120", "end", "reason", "clear reason"])
+        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The Mac got too hot."])
+        XCTAssertEqual(log.events.last, .modeOff(.automatic, .stopped(.thermal)))
+        XCTAssertTrue(controller.lastStop?.blocksRestart ?? false)
+    }
+
+    func testHelperStopBeforeAFailedRenewalIsReported() async throws {
+        let controller = makeController()
+        try await controller.select(.on)
+        sessions.stopRecord = StopRecord(reason: .thermal, time: wallTime)
+        sessions.renewError = HelperError.timeout
+        await controller.renew()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(log.events.last, .modeOff(.on, .stopped(.thermal)))
+        XCTAssertNil(sessions.stopRecord, "The record is read once")
+    }
+
+    func testHelperStopFromBeforeTheHoldIsNotItsEnd() async throws {
+        let controller = makeController()
+        try await controller.select(.on)
+        sessions.stopRecord = StopRecord(reason: .thermal, time: wallTime - 60)
+        try await controller.select(.off)
+        XCTAssertEqual(log.events.last, .modeOff(.on, .user))
+        XCTAssertEqual(controller.lastStop?.reason, .user)
+        XCTAssertNil(sessions.stopRecord, "The stale record is cleared")
+        XCTAssertEqual(notifier.posts, [])
+    }
+
+    func testWorkSeenOnlyBetweenTwoChecksRestartsTheGracePeriod() async throws {
+        let controller = try await holdingForWork()
+        controller.registry.finish(id: "a")
+        await controller.reconcile()
+        time.now += 299
+        controller.registry.begin(id: "b", kind: .build, name: "swift build")
+        controller.registry.finish(id: "b")
+        await controller.reconcile()
+        time.now += 1
+        await controller.check()
+        XCTAssertTrue(controller.isHolding)
+        XCTAssertEqual(controller.sleepsIn(), 299)
+    }
+
+    func testHelperStopFoundAtABatteryHeatStopIsReportedOnce() async throws {
+        let controller = try await holdingForWork()
+        temperature.value = 50
+        sessions.stopRecord = StopRecord(reason: .thermal, time: wallTime)
+        await controller.check()
+        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The Mac got too hot."])
+        XCTAssertEqual(controller.message, .turnedOff("The Mac got too hot."))
+        XCTAssertEqual(log.events.last, .modeOff(.automatic, .stopped(.thermal)))
+    }
+
+    func testHotBatteryRefusesToStart() async {
+        temperature.value = 47.6
+        let controller = makeController()
+        do {
+            try await controller.select(.on)
+            XCTFail("expected an error")
+        } catch {
+            XCTAssertEqual(error as? BatteryTooHot, BatteryTooHot(celsius: 48))
+        }
+        XCTAssertEqual(controller.mode, .off)
+        XCTAssertEqual(helper.prepareCount, 0)
+        XCTAssertEqual(controller.message, .couldNotTurnOn("The battery reached 48 °C."))
+    }
+
+    func testBatteryTemperatureBelowTheLimitOrOffOrUnreadableKeepsTheHold() async throws {
+        let controller = makeController()
+        try await controller.select(.on)
+        temperature.value = 44.9
+        await controller.check()
+        XCTAssertTrue(controller.isHolding)
+
+        temperature.value = nil
+        await controller.check()
+        XCTAssertTrue(controller.isHolding)
+
+        preferences.batteryTemperatureLimitEnabled = false
+        temperature.value = 58
+        await controller.check()
+        XCTAssertTrue(controller.isHolding)
+    }
+
+    func testTheLimitFollowsThePreference() async throws {
+        preferences.batteryTemperatureLimitCelsius = 40
+        let controller = makeController()
+        try await controller.select(.on)
+        temperature.value = 41
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(controller.lastStop?.reason, .batteryHot(celsius: 41))
+    }
+
+    func testHelperStopIsReportedAndOnFallsBackToAutomatic() async throws {
+        let controller = makeController()
+        try await controller.select(.on)
+
+        sessions.stopRecord = StopRecord(reason: .battery, time: wallTime, batteryPercent: 15)
+        sessions.renewError = HelperError.helper(.noSession, "No active session.")
+        await controller.renew()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertFalse(activity.isActive)
+        XCTAssertEqual(sessions.calls, ["start 120", "renew 120", "end", "reason", "clear reason"])
+        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The battery dropped to 15%."])
+        XCTAssertEqual(controller.message, .turnedOff("The battery dropped to 15%."))
+        XCTAssertEqual(log.events.last, .modeOff(.on, .stopped(.battery, batteryPercent: 15)))
+    }
+
+    func testTimerCapEndsAHoldOfAutomaticAndBlocksTheRestart() async throws {
+        preferences.timerEnabled = true
+        preferences.timerSeconds = 3600
+        let controller = try await holdingForWork()
+        XCTAssertEqual(controller.timerRemaining(), 3600)
+
+        time.now += 1800
+        await controller.check()
+        XCTAssertEqual(sessions.calls, ["start 120"], "The timer has not run out")
+
+        time.now += 1800
+        sessions.stopRecord = StopRecord(reason: .timer, time: wallTime)
+        sessions.renewError = HelperError.helper(.noSession, "No active session.")
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(log.events.last, .modeOff(.automatic, .stopped(.timer, timerSeconds: 3600)))
+        XCTAssertEqual(sessions.calls.filter { $0 == "start 120" }.count, 1, "The session still works but is not held again")
+    }
+
+    func testTimerCountsFromTheStartOfEachHold() async throws {
+        preferences.timerEnabled = true
+        preferences.timerSeconds = 3600
+        let controller = try await holdingForWork()
+        time.now += 1000
+        try await controller.select(.off)
+        XCTAssertNil(controller.timerRemaining())
+        try await controller.select(.automatic)
+        XCTAssertEqual(controller.timerRemaining(), 3600)
+    }
+
+    func testRenewalErrorEndsTheHold() async throws {
+        let controller = makeController()
+        try await controller.select(.on)
 
         sessions.renewError = HelperError.timeout
         await controller.renew()
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120", "end"])
-        XCTAssertFalse(activity.isActive)
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertEqual(sessions.calls, ["start 120", "renew 120", "end", "reason"])
         XCTAssertEqual(controller.message, .turnedOffWithError(HelperError.timeout.localizedDescription))
+        XCTAssertEqual(log.events.last, .modeOff(.on, .error(HelperError.timeout.localizedDescription)))
     }
 
-    func testMissingSessionReturnsToOff() async throws {
+    func testMissingSessionWithoutAReasonIsAnError() async throws {
         let controller = makeController()
-        try await controller.select(.lidClosed)
-
+        try await controller.select(.on)
         sessions.renewError = HelperError.helper(.noSession, "No active session.")
         await controller.renew()
-        XCTAssertEqual(controller.mode, .off)
+        XCTAssertFalse(controller.isHolding)
         XCTAssertEqual(controller.message, .turnedOffWithError("No active session."))
     }
 
@@ -506,26 +795,52 @@ final class ModeControllerTests: XCTestCase {
             try Task.checkCancellation()
         }
         let controller = makeController(renewalSleep: tick)
-        try await controller.select(.lidClosed)
+        try await controller.select(.on)
 
         ticks.continuation.yield()
-        for _ in 0..<100 where sessions.calls.count < 2 {
-            await Task.yield()
-        }
+        await settle { sessions.calls.count >= 2 }
         XCTAssertEqual(sessions.calls, ["start 120", "renew 120"])
 
         try await controller.select(.off)
         ticks.continuation.yield()
-        for _ in 0..<20 {
-            await Task.yield()
-        }
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120", "end"])
+        await settle { false }
+        XCTAssertEqual(sessions.calls, ["start 120", "renew 120", "end", "reason"])
     }
+
+    // MARK: Screen
+
+    func testKeepScreenOnHoldsTheDisplayOnlyDuringAHold() async throws {
+        preferences.keepScreenOnEnabled = true
+        let controller = makeController()
+        try await controller.select(.automatic)
+        XCTAssertFalse(assertion.isHeld)
+
+        controller.registry.begin(id: "a", kind: .agent, name: "Claude Code")
+        await controller.reconcile()
+        XCTAssertTrue(assertion.isHeld)
+
+        preferences.keepScreenOnEnabled = false
+        XCTAssertFalse(assertion.isHeld)
+        preferences.keepScreenOnEnabled = true
+        XCTAssertTrue(assertion.isHeld)
+
+        try await controller.select(.off)
+        XCTAssertFalse(assertion.isHeld)
+    }
+
+    func testScreenStaysAsUsualWithTheSettingOff() async throws {
+        let controller = makeController()
+        try await controller.select(.on)
+        XCTAssertEqual(assertion.acquireCount, 0)
+    }
+
+    // MARK: Launch
 
     func testClearLeftoverWhenHelperReady() async {
         let controller = makeController()
         await controller.clearLeftover()
         XCTAssertEqual(sessions.calls, ["clear", "reason"])
+        XCTAssertNil(controller.message)
     }
 
     func testClearLeftoverSkippedWithoutHelper() async {
@@ -534,694 +849,98 @@ final class ModeControllerTests: XCTestCase {
         await controller.clearLeftover()
         XCTAssertEqual(sessions.calls, [])
         XCTAssertEqual(sessions.statusRequests, [])
-        XCTAssertNil(controller.message)
     }
 
-    func testLaunchStaysOff() async {
-        preferences.timerEnabled = true
+    func testLaunchEndsTheSessionOfAnEarlierRun() async {
+        sessions.session = .ours
         let controller = makeController()
-
-        await controller.clearLeftover()
-        await settle(until: { false })
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertFalse(assertion.isHeld)
-        XCTAssertEqual(assertion.acquireCount, 0)
-        XCTAssertFalse(sessions.calls.contains("start 120"))
-        XCTAssertFalse(activity.isActive)
-        XCTAssertNil(controller.modeStartedAt)
-    }
-
-    func testLaunchEndsSessionOfEarlierRun() async {
-        await assertLaunchEndsSession(.ours)
-    }
-
-    func testLaunchEndsForeignSessionOfEarlierRun() async {
-        await assertLaunchEndsSession(.foreign)
-    }
-
-    private func assertLaunchEndsSession(_ session: SessionOwnership) async {
-        sessions.session = session
-        let controller = makeController()
-
         await controller.clearLeftover()
         XCTAssertEqual(sessions.calls, ["end", "reason"])
         XCTAssertEqual(controller.message, .restarted)
+        XCTAssertEqual(controller.lastStop?.reason, .previousSession)
         XCTAssertEqual(controller.mode, .off)
-        XCTAssertFalse(controller.isBusy)
         XCTAssertEqual(notifier.posts, [])
     }
 
-    func testLaunchWithoutSessionClearsLeftoverQuietly() async {
-        sessions.session = .noSession
+    func testLaunchReportsTheReasonTheHelperKept() async {
+        sessions.stopRecord = StopRecord(reason: .thermal, time: wallTime)
         let controller = makeController()
-
-        await controller.clearLeftover()
-        XCTAssertEqual(sessions.statusRequests, [0])
-        XCTAssertEqual(sessions.calls, ["clear", "reason"])
-        XCTAssertNil(controller.message)
-        XCTAssertEqual(notifier.posts, [])
-    }
-
-    func testLaunchClearsLeftoverWhenStatusFails() async {
-        sessions.statusError = HelperError.timeout
-        let controller = makeController()
-
-        await controller.clearLeftover()
-        XCTAssertEqual(sessions.calls, ["clear", "reason"])
-        XCTAssertNil(controller.message)
-    }
-
-    func testStoredReasonWinsOverEndedSession() async {
-        sessions.session = .ours
-        sessions.stopRecord = StopRecord(reason: .leaseExpired, time: Date())
-        let controller = makeController()
-
-        await controller.clearLeftover()
-        XCTAssertEqual(sessions.calls, ["end", "reason", "clear reason"])
-        XCTAssertEqual(controller.message, .turnedOff("Dead Awake closed unexpectedly, so normal sleep was restored."))
-        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: Dead Awake closed unexpectedly, so normal sleep was restored."])
-    }
-
-    func testLaunchLeavesRunningModeAlone() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-        sessions.session = .ours
-
-        await controller.clearLeftover()
-        XCTAssertEqual(sessions.calls, ["start 120"])
-        XCTAssertEqual(controller.mode, .lidClosed)
-        XCTAssertNil(controller.message)
-    }
-
-    // MARK: Safety limits and notifications
-
-    func testDefaultPreferences() {
-        XCTAssertFalse(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 7200)
-        XCTAssertTrue(preferences.batteryLimitEnabled)
-        XCTAssertEqual(preferences.batteryLimitPercent, 20)
-        XCTAssertTrue(preferences.thermalProtectionEnabled)
-        // Dead Awake 1.x only ran on power, so Only while charging starts on and the battery limit waits.
-        XCTAssertTrue(preferences.chargingOnlyEnabled)
-        XCTAssertEqual(
-            preferences.helperSettings,
-            SafetySettings(timerSeconds: 0, batteryLimitPercent: 0, thermalProtection: true, chargingOnly: true)
-        )
-    }
-
-    func testPreferencesUseTheirKeys() {
-        let defaults = UserDefaults(suiteName: suiteName)!
-        defaults.set(true, forKey: "timerEnabled")
-        defaults.set(5400, forKey: "timerSeconds")
-        defaults.set(false, forKey: "batteryLimitEnabled")
-        defaults.set(15, forKey: "batteryLimitPercent")
-        defaults.set(false, forKey: "thermalProtectionEnabled")
-        defaults.set(true, forKey: "chargingOnlyEnabled")
-
-        let loaded = SafetyPreferences(defaults: defaults)
-        XCTAssertEqual(
-            loaded.helperSettings,
-            SafetySettings(timerSeconds: 5400, batteryLimitPercent: 0, thermalProtection: false, chargingOnly: true)
-        )
-
-        loaded.batteryLimitPercent = 40
-        XCTAssertEqual(defaults.integer(forKey: "batteryLimitPercent"), 40)
-        loaded.thermalProtectionEnabled = true
-        XCTAssertTrue(defaults.bool(forKey: "thermalProtectionEnabled"))
-        loaded.chargingOnlyEnabled = false
-        XCTAssertFalse(defaults.bool(forKey: "chargingOnlyEnabled"))
-    }
-
-    func testLidClosedSendsSafetySettings() async throws {
-        preferences.chargingOnlyEnabled = false
-        preferences.timerEnabled = true
-        preferences.timerSeconds = 3600
-        let controller = makeController()
-
-        try await controller.select(.lidClosed)
-        await controller.renew()
-        XCTAssertEqual(sessions.safety, [
-            SafetySettings(timerSeconds: 3600, batteryLimitPercent: 20, thermalProtection: true),
-            SafetySettings(timerSeconds: 3600, batteryLimitPercent: 20, thermalProtection: true),
-        ])
-    }
-
-    func testKeepScreenOnTimerTurnsOff() async throws {
-        preferences.timerEnabled = true
-        preferences.timerSeconds = 3600
-        let controller = makeController()
-        try await controller.select(.keepScreenOn)
-        XCTAssertEqual(controller.timerRemaining(), 3600)
-
-        time.now += 3599
-        await controller.checkTimer()
-        XCTAssertEqual(controller.mode, .keepScreenOn)
-        XCTAssertEqual(controller.timerRemaining(), 1)
-
-        time.now += 1
-        await controller.checkTimer()
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertFalse(assertion.isHeld)
-        XCTAssertNil(controller.timerRemaining())
-        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The timer ran out."])
-        XCTAssertEqual(controller.message, .turnedOff("The timer ran out."))
-        XCTAssertEqual(sessions.calls, [])
-    }
-
-    func testKeepScreenOnIgnoresBatteryLimit() async throws {
-        preferences.batteryLimitPercent = 50
-        let controller = makeController()
-        try await controller.select(.keepScreenOn)
-
-        time.now += 100_000
-        await controller.checkTimer()
-        XCTAssertEqual(controller.mode, .keepScreenOn)
-        XCTAssertNil(controller.timerRemaining())
-        XCTAssertEqual(sessions.calls, [])
-    }
-
-    func testKeepScreenOnTimerChangeCountsFromStart() async throws {
-        preferences.timerEnabled = true
-        let controller = makeController()
-        try await controller.select(.keepScreenOn)
-
-        time.now += 2000
-        preferences.timerSeconds = 1800
-        await settle { controller.mode == .off }
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The timer ran out."])
-    }
-
-    func testSettingChangeSendsRenewal() async throws {
-        preferences.chargingOnlyEnabled = false
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        preferences.batteryLimitPercent = 30
-        await settle { sessions.calls.count >= 2 }
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120"])
-        XCTAssertEqual(
-            sessions.safety.last,
-            SafetySettings(timerSeconds: 0, batteryLimitPercent: 30, thermalProtection: true)
-        )
-
-        preferences.timerEnabled = true
-        await settle { sessions.calls.count >= 3 }
-        XCTAssertEqual(
-            sessions.safety.last,
-            SafetySettings(timerSeconds: 7200, batteryLimitPercent: 30, thermalProtection: true)
-        )
-    }
-
-    func testFirstWatchedAppDuringLongSessionKeepsItRunning() async throws {
-        preferences.idleSleepEnabled = true
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-        time.now += 20_000
-
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        await settle { sessions.calls.count >= 2 }
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120"])
-        XCTAssertEqual(sessions.safety.last?.timerSeconds, 0)
-        await controller.checkTimer()
-        XCTAssertEqual(controller.mode, .lidClosed)
-        XCTAssertNil(controller.timerRemaining())
-
-        try await controller.select(.off)
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 14_400)
-
-        try await controller.select(.keepScreenOn)
-        XCTAssertEqual(controller.timerRemaining(), 14_400)
-    }
-
-    func testFirstWatchedAppInOffSetsTimerAtOnce() {
-        preferences.idleSleepEnabled = true
-        _ = makeController()
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 14_400)
-    }
-
-    func testPendingTimerIsSetWhenTheHelperEndsTheSession() async throws {
-        preferences.idleSleepEnabled = true
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        XCTAssertTrue(preferences.showsWatchedAppsTimerPendingNote)
-
-        sessions.stopRecord = StopRecord(reason: .thermal, time: Date())
-        sessions.renewError = HelperError.helper(.noSession, "No active session.")
-        await controller.renew()
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 14_400)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerPendingNote)
-    }
-
-    func testWatchedAppsChangeSendsRenewal() async throws {
-        preferences.idleSleepEnabled = true
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-        XCTAssertEqual(sessions.safety.last?.watchedAppPaths, [])
-
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        await settle { sessions.calls.count >= 2 }
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120"])
-        XCTAssertEqual(sessions.safety.last?.watchedAppPaths, ["/Applications/Editor.app"])
-        XCTAssertEqual(controller.mode, .lidClosed)
-    }
-
-    func testThermalSettingChangeSendsRenewal() async throws {
-        preferences.chargingOnlyEnabled = false
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        preferences.thermalProtectionEnabled = false
-        await settle { sessions.calls.count >= 2 }
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120"])
-        XCTAssertEqual(
-            sessions.safety.last,
-            SafetySettings(timerSeconds: 0, batteryLimitPercent: 20, thermalProtection: false)
-        )
-
-        preferences.thermalProtectionEnabled = true
-        await settle { sessions.calls.count >= 3 }
-        XCTAssertEqual(sessions.safety.last?.thermalProtection, true)
-        XCTAssertEqual(controller.mode, .lidClosed)
-    }
-
-    func testSettingChangeWhileOffSendsNothing() async {
-        _ = makeController()
-        preferences.batteryLimitPercent = 30
-        for _ in 0..<20 {
-            await Task.yield()
-        }
-        XCTAssertEqual(sessions.calls, [])
-    }
-
-    func testNoSessionTurnsOffWithNotification() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        sessions.stopRecord = StopRecord(reason: .battery, time: Date(), batteryPercent: 15)
-        sessions.renewError = HelperError.helper(.noSession, "No active session.")
-        await controller.renew()
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertFalse(activity.isActive)
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120", "end", "reason", "clear reason"])
-        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The battery dropped to 15%."])
-        XCTAssertEqual(controller.message, .turnedOff("The battery dropped to 15%."))
-        XCTAssertNil(sessions.stopRecord)
-    }
-
-    func testNoSessionAfterThermalStopTurnsOffWithNotification() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        sessions.stopRecord = StopRecord(reason: .thermal, time: Date())
-        sessions.renewError = HelperError.helper(.noSession, "No active session.")
-        await controller.renew()
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertFalse(activity.isActive)
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120", "end", "reason", "clear reason"])
-        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The Mac got too hot."])
-        XCTAssertEqual(controller.message, .turnedOff("The Mac got too hot."))
-    }
-
-    func testNoSessionAfterUnreadableThermalStateNotifies() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        sessions.stopRecord = StopRecord(reason: .thermalUnreadable, time: Date())
-        sessions.renewError = HelperError.helper(.noSession, "No active session.")
-        await controller.renew()
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The thermal state could not be read."])
-    }
-
-    func testThermalRefusalShowsError() async {
-        sessions.startError = HelperError.helper(.thermalLimitReached, "The Mac is too hot (thermal state serious).")
-        let controller = makeController()
-
-        do {
-            try await controller.select(.lidClosed)
-            XCTFail("expected an error")
-        } catch {}
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertFalse(activity.isActive)
-        XCTAssertEqual(controller.message, .couldNotTurnOn("The Mac got too hot."))
-        XCTAssertEqual(notifier.posts, [])
-    }
-
-    func testUnreadableThermalRefusalShowsLocalizedText() async {
-        sessions.startError = HelperError.helper(.thermalLimitReached, "The thermal state could not be read.")
-        let controller = makeController()
-
-        do {
-            try await controller.select(.lidClosed)
-            XCTFail("expected an error")
-        } catch {}
-        XCTAssertEqual(controller.message, .couldNotTurnOn("The thermal state could not be read."))
-    }
-
-    func testLidClosedTimerAsksHelperEarly() async throws {
-        preferences.timerEnabled = true
-        preferences.timerSeconds = 1800
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        time.now += 1799
-        await controller.checkTimer()
-        XCTAssertEqual(sessions.calls, ["start 120"])
-
-        time.now += 1
-        sessions.stopRecord = StopRecord(reason: .timer, time: Date())
-        sessions.renewError = HelperError.helper(.noSession, "No active session.")
-        await controller.checkTimer()
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The timer ran out."])
-    }
-
-    func testBatteryRefusalShowsError() async {
-        sessions.startError = HelperError.helper(.batteryLimitReached, "The battery is at 12%, at or below the 20% limit.")
-        let controller = makeController()
-
-        do {
-            try await controller.select(.lidClosed)
-            XCTFail("expected an error")
-        } catch {}
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertEqual(controller.message, .couldNotTurnOn("The battery is at 12%, at or below the 20% limit."))
-        XCTAssertEqual(notifier.posts, [])
-    }
-
-    func testUnreadableBatteryRefusalsShowLocalizedText() async {
-        for text in ["The battery level could not be read.", "The power source could not be read."] {
-            sessions.startError = HelperError.helper(.batteryLimitReached, text)
-            let controller = makeController()
-
-            do {
-                try await controller.select(.lidClosed)
-                XCTFail("expected an error")
-            } catch {}
-            XCTAssertEqual(controller.message, .couldNotTurnOn(text))
-        }
-    }
-
-    func testOtherRefusalShowsHelperText() async {
-        sessions.startError = HelperError.helper(.invalidArgument, "Timer must be 0 or 60 to 86400 seconds.")
-        let controller = makeController()
-
-        do {
-            try await controller.select(.lidClosed)
-            XCTFail("expected an error")
-        } catch {}
-        XCTAssertEqual(controller.message, .couldNotTurnOn("Timer must be 0 or 60 to 86400 seconds."))
-    }
-
-    func testRefusalNoticeTranslatesProtectionsOnly() {
-        // Run without the app bundle, the localized text is the English key, so a translated refusal
-        // differs from the helper's text only where the wording differs.
-        XCTAssertEqual(
-            RefusalNotice.text(for: HelperError.helper(.thermalLimitReached, "The Mac is too hot (thermal state critical).")),
-            "The Mac got too hot."
-        )
-        XCTAssertEqual(
-            RefusalNotice.text(for: HelperError.helper(.batteryLimitReached, "The battery is at 18%, at or below the 30% limit.")),
-            String(localized: "The battery is at \(18)%, at or below the \(30)% limit.")
-        )
-        XCTAssertEqual(
-            RefusalNotice.text(for: HelperError.helper(.batteryLimitReached, "Something else.")),
-            "Something else."
-        )
-        XCTAssertEqual(
-            RefusalNotice.text(for: HelperError.helper(.flagReadFailed, "The battery level could not be read.")),
-            "The battery level could not be read."
-        )
-        XCTAssertEqual(RefusalNotice.text(for: HelperError.timeout), HelperError.timeout.localizedDescription)
-    }
-
-    func testLaunchReportsUnclearedReason() async {
-        sessions.stopRecord = StopRecord(reason: .leaseExpired, time: Date())
-        let controller = makeController()
-
         await controller.clearLeftover()
         XCTAssertEqual(sessions.calls, ["clear", "reason", "clear reason"])
-        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: Dead Awake closed unexpectedly, so normal sleep was restored."])
-        XCTAssertNil(sessions.stopRecord)
+        XCTAssertEqual(controller.message, .turnedOff("The Mac got too hot."))
+        XCTAssertEqual(log.records.last?.time, wallTime)
     }
 
-    func testLaunchWithoutReasonStaysQuiet() async {
+    func testDismissMessage() async {
+        sessions.session = .ours
         let controller = makeController()
         await controller.clearLeftover()
-        XCTAssertEqual(sessions.calls, ["clear", "reason"])
-        XCTAssertEqual(notifier.posts, [])
-        XCTAssertNil(controller.message)
-    }
-
-    func testLaunchShowsUnclearedReasonInWindow() async {
-        sessions.stopRecord = StopRecord(reason: .timer, time: Date())
-        let controller = makeController()
-
-        await controller.clearLeftover()
-        XCTAssertEqual(controller.message, .turnedOff("The timer ran out."))
-    }
-
-    func testDismissMessageClearsReason() async throws {
-        preferences.timerEnabled = true
-        preferences.timerSeconds = 1800
-        let controller = makeController()
-        try await controller.select(.keepScreenOn)
-        time.now += 1800
-        await controller.checkTimer()
-        XCTAssertEqual(controller.message, .turnedOff("The timer ran out."))
-
         controller.dismissMessage()
         XCTAssertNil(controller.message)
     }
 
-    func testChoosingModeClearsOldReason() async throws {
-        preferences.timerEnabled = true
-        preferences.timerSeconds = 1800
-        let controller = makeController()
-        try await controller.select(.keepScreenOn)
-        time.now += 1800
-        await controller.checkTimer()
-        XCTAssertNotNil(controller.message)
-
-        try await controller.select(.keepScreenOn)
-        XCTAssertNil(controller.message)
-    }
-
-    func testAuthorizationRequestedOnFirstMode() async throws {
-        let controller = makeController()
-        try await controller.select(.off)
-        XCTAssertEqual(notifier.authorizationRequests, 0)
-
-        try await controller.select(.keepScreenOn)
-        try await controller.select(.lidClosed)
-        try await controller.select(.off)
-        try await controller.select(.keepScreenOn)
-        XCTAssertEqual(notifier.authorizationRequests, 1)
-    }
-
-    func testNoticeTexts() {
-        let time = Date()
-        XCTAssertEqual(StopNotice.title, "Dead Awake turned off")
-        XCTAssertEqual(StopNotice.body(for: StopRecord(reason: .timer, time: time)), "The timer ran out.")
-        XCTAssertEqual(
-            StopNotice.body(for: StopRecord(reason: .battery, time: time, batteryPercent: 9)),
-            "The battery dropped to 9%."
-        )
-        XCTAssertEqual(
-            StopNotice.body(for: StopRecord(reason: .batteryUnreadable, time: time)),
-            "The battery level could not be read."
-        )
-        XCTAssertEqual(
-            StopNotice.body(for: StopRecord(reason: .leaseExpired, time: time)),
-            "Dead Awake closed unexpectedly, so normal sleep was restored."
-        )
-        XCTAssertEqual(StopNotice.body(for: StopRecord(reason: .thermal, time: time)), "The Mac got too hot.")
-        XCTAssertEqual(
-            StopNotice.body(for: StopRecord(reason: .thermalUnreadable, time: time)),
-            "The thermal state could not be read."
-        )
-        XCTAssertEqual(
-            StopNotice.body(for: StopRecord(reason: .powerUnreadable, time: time)),
-            "The power source could not be read."
-        )
-        XCTAssertEqual(
-            StopNotice.body(for: StopRecord(reason: .idle, time: time, idleMinutes: 20)),
-            "Nothing was working for 20 minutes."
-        )
-        XCTAssertEqual(
-            StopNotice.body(for: StopRecord(reason: .idle, time: time)),
-            "Nothing was working for a while."
-        )
-        XCTAssertEqual(PauseNotice.title, "Dead Awake paused")
-        XCTAssertEqual(PauseNotice.body, "Running on battery. It resumes when you plug in.")
-        XCTAssertEqual(
-            PauseNotice.windowText(for: .lidClosed, timerIsOn: false),
-            "Only while charging is on, so Run with Lid Closed waits until power is connected."
-        )
-    }
-
-    // MARK: Charging only
-
-    private let pausedNotice = "Dead Awake paused: Running on battery. It resumes when you plug in."
-
-    func testPowerSourceChangeSendsRenewalThenAsksForStatus() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-        XCTAssertEqual(sessions.statusRequests, [1])
-
-        powerMonitor.change()
-        await settle { sessions.statusRequests.count >= 2 }
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120"])
-        XCTAssertEqual(sessions.statusRequests, [1, 2])
-        XCTAssertEqual(controller.mode, .lidClosed)
-    }
-
-    func testPowerSourceChangeOutsideLidClosedSendsNothing() async throws {
-        let controller = makeController()
-        powerMonitor.change()
-        try await controller.select(.keepScreenOn)
-        powerMonitor.change()
-        for _ in 0..<20 {
-            await Task.yield()
-        }
-        XCTAssertEqual(sessions.calls, [])
-        XCTAssertEqual(sessions.statusRequests, [])
-    }
+    // MARK: Pause
 
     func testPauseNotifiesOnce() async throws {
         let controller = makeController()
-        try await controller.select(.lidClosed)
+        try await controller.select(.on)
         XCTAssertFalse(controller.isPaused)
-        XCTAssertEqual(notifier.posts, [])
 
         sessions.paused = true
         powerMonitor.change()
         await settle { controller.isPaused }
         XCTAssertTrue(controller.isPaused)
-        XCTAssertEqual(controller.mode, .lidClosed)
         XCTAssertEqual(notifier.posts, [pausedNotice])
 
         await controller.renew()
-        powerMonitor.change()
-        await settle { sessions.statusRequests.count >= 4 }
-        XCTAssertEqual(sessions.statusRequests.count, 4)
         XCTAssertEqual(notifier.posts, [pausedNotice])
+        XCTAssertEqual(log.events, [.modeOn(.on), .paused])
     }
 
     func testResumeIsSilent() async throws {
         sessions.paused = true
         let controller = makeController()
-        try await controller.select(.lidClosed)
+        try await controller.select(.on)
         XCTAssertTrue(controller.isPaused)
-        XCTAssertEqual(notifier.posts, [pausedNotice])
 
         sessions.paused = false
         powerMonitor.change()
         await settle { !controller.isPaused }
-        XCTAssertFalse(controller.isPaused)
-        XCTAssertEqual(controller.mode, .lidClosed)
         XCTAssertEqual(notifier.posts, [pausedNotice])
-        XCTAssertNil(controller.message)
+        XCTAssertEqual(log.events.last, .resumed)
     }
 
-    func testLeavingModeClearsPause() async throws {
-        sessions.paused = true
+    func testPowerChangeWithoutAHoldSendsNothing() async throws {
         let controller = makeController()
-        try await controller.select(.lidClosed)
-        XCTAssertTrue(controller.isPaused)
-
-        try await controller.select(.off)
-        XCTAssertFalse(controller.isPaused)
+        try await controller.select(.automatic)
+        powerMonitor.change()
+        await settle { false }
+        XCTAssertEqual(sessions.calls, [])
+        XCTAssertEqual(sessions.statusRequests, [])
     }
 
-    func testChargingOnlySettingChangeSendsRenewal() async throws {
-        preferences.chargingOnlyEnabled = false
+    // MARK: Lid
+
+    func testLidCloseLocksAndSleepsTheDisplayDuringAHold() async throws {
         let controller = makeController()
-        try await controller.select(.lidClosed)
-        XCTAssertEqual(sessions.safety.last?.chargingOnly, false)
-        XCTAssertEqual(sessions.safety.last?.batteryLimitPercent, 20)
-
-        preferences.chargingOnlyEnabled = true
-        await settle { sessions.calls.count >= 2 }
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120"])
-        XCTAssertEqual(
-            sessions.safety.last,
-            SafetySettings(timerSeconds: 0, batteryLimitPercent: 0, thermalProtection: true, chargingOnly: true)
-        )
-        await settle { sessions.statusRequests.count >= 2 }
-        XCTAssertEqual(sessions.statusRequests, [1, 2])
-    }
-
-    func testPowerSourceRefusalShowsError() async {
-        sessions.startError = HelperError.helper(.powerUnreadable, "The power source could not be read.")
-        let controller = makeController()
-
-        do {
-            try await controller.select(.lidClosed)
-            XCTFail("expected an error")
-        } catch {}
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertEqual(controller.message, .couldNotTurnOn("The power source could not be read."))
-        XCTAssertEqual(notifier.posts, [])
-    }
-
-    func testNoSessionAfterUnreadablePowerSourceNotifies() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        sessions.stopRecord = StopRecord(reason: .powerUnreadable, time: Date())
-        sessions.renewError = HelperError.helper(.noSession, "The power source could not be read.")
-        await controller.renew()
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertEqual(notifier.posts, ["Dead Awake turned off: The power source could not be read."])
-    }
-
-    func testLockSettingDefaultsOnAndSendsNothing() async throws {
-        XCTAssertTrue(preferences.lockOnLidCloseEnabled)
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        preferences.lockOnLidCloseEnabled = false
-        XCTAssertFalse(UserDefaults(suiteName: suiteName)!.bool(forKey: "lockOnLidCloseEnabled"))
-        for _ in 0..<20 {
-            await Task.yield()
-        }
-        XCTAssertEqual(sessions.calls, ["start 120"])
-    }
-
-    func testLidCloseLocksAndSleepsTheDisplayInLidClosed() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
+        try await controller.select(.on)
         lidMonitor.change(closed: true)
         XCTAssertEqual(locker.lockCount, 1)
         XCTAssertEqual(displaySleeper.count, 1)
-        XCTAssertEqual(controller.mode, .lidClosed)
     }
 
-    func testLidCloseWithSettingOffDoesNotLockButSleepsTheDisplay() async throws {
+    func testLidCloseWithTheLockOffOnlySleepsTheDisplay() async throws {
         preferences.lockOnLidCloseEnabled = false
         let controller = makeController()
-        try await controller.select(.lidClosed)
-
+        try await controller.select(.on)
         lidMonitor.change(closed: true)
         XCTAssertEqual(locker.lockCount, 0)
         XCTAssertEqual(displaySleeper.count, 1)
     }
 
-    func testLidCloseOutsideLidClosedDoesNothing() async throws {
+    func testLidCloseWithoutAHoldDoesNothing() async throws {
         let controller = makeController()
-        lidMonitor.change(closed: true)
-        lidMonitor.change(closed: false)
-
-        try await controller.select(.keepScreenOn)
+        try await controller.select(.automatic)
         lidMonitor.change(closed: true)
         XCTAssertEqual(locker.lockCount, 0)
         XCTAssertEqual(displaySleeper.count, 0)
@@ -1230,791 +949,103 @@ final class ModeControllerTests: XCTestCase {
     func testLidCloseWithAnExternalDisplayDoesNothing() async throws {
         externalDisplays.connected = true
         let controller = makeController()
-        try await controller.select(.lidClosed)
-
+        try await controller.select(.on)
         lidMonitor.change(closed: true)
         XCTAssertEqual(locker.lockCount, 0)
         XCTAssertEqual(displaySleeper.count, 0)
-
-        lidMonitor.change(closed: false)
-        externalDisplays.connected = false
-        lidMonitor.change(closed: true)
-        XCTAssertEqual(locker.lockCount, 1)
-        XCTAssertEqual(displaySleeper.count, 1)
     }
 
-    func testLidCloseLocksWhilePaused() async throws {
-        sessions.paused = true
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-        XCTAssertTrue(controller.isPaused)
-
-        lidMonitor.change(closed: true)
-        XCTAssertEqual(locker.lockCount, 1)
-    }
-
-    func testLidOpenDoesNotLock() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        lidMonitor.change(closed: false)
-        XCTAssertEqual(locker.lockCount, 0)
-        XCTAssertEqual(displaySleeper.count, 0)
-    }
-
-    func testUnavailableLockShowsNotice() async throws {
+    func testUnavailableLockShowsNotice() {
         locker.isAvailable = false
         let controller = makeController()
         XCTAssertEqual(controller.screenLockNotice, "Screen lock is not available on this macOS version.")
-
-        try await controller.select(.lidClosed)
-        lidMonitor.change(closed: true)
-        XCTAssertEqual(locker.lockCount, 0)
-        XCTAssertEqual(controller.mode, .lidClosed)
-
         preferences.lockOnLidCloseEnabled = false
         XCTAssertNil(controller.screenLockNotice)
     }
 
-    func testAvailableLockShowsNoNotice() {
+    // MARK: Wake at
+
+    func testWakeFromOffHoldsForTheGracePeriodThenReturnsToOff() async {
+        preferences.mainSwitch = .off
         let controller = makeController()
-        XCTAssertNil(controller.screenLockNotice)
-    }
-
-    // MARK: Activity log
-
-    func testLogKeepScreenOnTurnedOnAndOff() async throws {
-        let controller = makeController()
-
-        try await controller.select(.keepScreenOn)
-        try await controller.select(.off)
-        XCTAssertEqual(log.events, [.modeOn(.keepScreenOn), .modeOff(.keepScreenOn, .user)])
-        XCTAssertTrue(log.records.allSatisfy { $0.time == nil })
-    }
-
-    func testLogLidClosedTurnedOnAndOff() async throws {
-        let controller = makeController()
-
-        try await controller.select(.lidClosed)
-        try await controller.select(.off)
-        XCTAssertEqual(log.events, [.modeOn(.lidClosed), .modeOff(.lidClosed, .user)])
-    }
-
-    func testLogOffWhileOffWritesNothing() async throws {
-        let controller = makeController()
-
-        try await controller.select(.off)
-        await controller.checkTimer()
-        XCTAssertEqual(log.events, [])
-    }
-
-    func testLogSwitchingModesWritesOffThenOn() async throws {
-        let controller = makeController()
-        try await controller.select(.keepScreenOn)
-
-        try await controller.select(.lidClosed)
-        XCTAssertEqual(log.events, [.modeOn(.keepScreenOn), .modeOff(.keepScreenOn, .user), .modeOn(.lidClosed)])
-
-        try await controller.select(.keepScreenOn)
-        XCTAssertEqual(Array(log.events.dropFirst(3)), [.modeOff(.lidClosed, .user), .modeOn(.keepScreenOn)])
-    }
-
-    func testLogFailedTurnOnWritesNothing() async throws {
-        assertion.shouldFail = true
-        helper.notReady = .notReady("Install the helper to run with the lid closed.")
-        let controller = makeController()
-
-        try? await controller.select(.keepScreenOn)
-        try? await controller.select(.lidClosed)
-        XCTAssertEqual(log.events, [])
-
-        assertion.shouldFail = false
-        helper.notReady = nil
-        sessions.startError = HelperError.timeout
-        try await controller.select(.keepScreenOn)
-        try? await controller.select(.lidClosed)
-        XCTAssertEqual(controller.mode, .keepScreenOn)
-        XCTAssertEqual(log.events, [.modeOn(.keepScreenOn)])
-    }
-
-    func testLogEveryHelperStopWithItsTimeAndNumbers() async throws {
-        preferences.timerEnabled = true
-        preferences.timerSeconds = 14400
-        let stops: [StopRecord] = [
-            StopRecord(reason: .timer, time: Date(timeIntervalSince1970: 1_800_000_001)),
-            StopRecord(reason: .battery, time: Date(timeIntervalSince1970: 1_800_000_002), batteryPercent: 15),
-            StopRecord(reason: .batteryUnreadable, time: Date(timeIntervalSince1970: 1_800_000_003)),
-            StopRecord(reason: .thermal, time: Date(timeIntervalSince1970: 1_800_000_004)),
-            StopRecord(reason: .thermalUnreadable, time: Date(timeIntervalSince1970: 1_800_000_005)),
-            StopRecord(reason: .powerUnreadable, time: Date(timeIntervalSince1970: 1_800_000_006)),
-            StopRecord(reason: .leaseExpired, time: Date(timeIntervalSince1970: 1_800_000_007)),
-            StopRecord(reason: .idle, time: Date(timeIntervalSince1970: 1_800_000_008), idleMinutes: 20),
-        ]
-        let controller = makeController()
-
-        for stop in stops {
-            sessions.renewError = nil
-            try await controller.select(.lidClosed)
-            sessions.stopRecord = stop
-            sessions.renewError = HelperError.helper(.noSession, "No active session.")
-            await controller.renew()
-
-            XCTAssertEqual(controller.mode, .off)
-            let last = log.records.last
-            XCTAssertEqual(last?.event, .modeOff(.lidClosed, .stopped(
-                stop.reason,
-                batteryPercent: stop.batteryPercent,
-                idleMinutes: stop.idleMinutes,
-                timerSeconds: stop.reason == .timer ? 14400 : nil
-            )))
-            XCTAssertEqual(last?.time, stop.time)
-        }
-        XCTAssertEqual(log.records.count, stops.count * 2)
-    }
-
-    func testLogKeepScreenOnTimerWithItsLength() async throws {
-        preferences.timerEnabled = true
-        preferences.timerSeconds = 3600
-        let controller = makeController()
-        try await controller.select(.keepScreenOn)
-
-        time.now += 3600
-        await controller.checkTimer()
-        XCTAssertEqual(log.events, [
-            .modeOn(.keepScreenOn),
-            .modeOff(.keepScreenOn, .stopped(.timer, timerSeconds: 3600)),
-        ])
-        XCTAssertNotNil(log.records.last?.time)
-    }
-
-    func testLogRenewalErrorWithoutReason() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        sessions.renewError = HelperError.timeout
-        await controller.renew()
-        XCTAssertEqual(log.events, [.modeOn(.lidClosed), .modeOff(.lidClosed, .error(HelperError.timeout.localizedDescription))])
-
-        sessions.renewError = nil
-        try await controller.select(.lidClosed)
-        sessions.renewError = HelperError.helper(.noSession, "No active session.")
-        await controller.renew()
-        XCTAssertEqual(log.events.last, .modeOff(.lidClosed, .error("No active session.")))
-        XCTAssertEqual(log.events.count, 4)
-    }
-
-    func testLogSessionOfEarlierRunAtLaunch() async {
-        sessions.session = .ours
-        let controller = makeController()
-
-        await controller.clearLeftover()
-        XCTAssertEqual(log.events, [.modeOff(.lidClosed, .previousSession)])
-    }
-
-    func testLogReasonFoundAtLaunchWithItsTime() async {
-        let stopped = Date(timeIntervalSince1970: 1_800_000_000)
-        sessions.session = .ours
-        sessions.stopRecord = StopRecord(reason: .idle, time: stopped, idleMinutes: 20)
-        let controller = makeController()
-
-        await controller.clearLeftover()
-        XCTAssertEqual(log.events, [.modeOff(.lidClosed, .stopped(.idle, idleMinutes: 20))])
-        XCTAssertEqual(log.records.first?.time, stopped)
-    }
-
-    func testLogQuietLaunchWritesNothing() async {
-        let controller = makeController()
-
-        await controller.clearLeftover()
-        XCTAssertEqual(log.events, [])
-    }
-
-    func testLogOneStopIsOneEntry() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        sessions.stopRecord = StopRecord(reason: .thermal, time: Date())
-        sessions.renewError = HelperError.helper(.noSession, "No active session.")
-        await controller.renew()
-        await controller.renew()
-        await controller.clearLeftover()
-        XCTAssertEqual(log.events, [.modeOn(.lidClosed), .modeOff(.lidClosed, .stopped(.thermal))])
-    }
-
-    func testLogPauseAndResume() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        sessions.paused = true
-        powerMonitor.change()
-        await settle { controller.isPaused }
-        await controller.renew()
-        sessions.paused = false
-        powerMonitor.change()
-        await settle { !controller.isPaused }
-        XCTAssertEqual(log.events, [.modeOn(.lidClosed), .paused, .resumed])
-    }
-
-    func testLogLeavingModeWhilePausedIsNoResume() async throws {
-        sessions.paused = true
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        try await controller.select(.off)
-        XCTAssertEqual(log.events, [.modeOn(.lidClosed), .paused, .modeOff(.lidClosed, .user)])
-
-        try await controller.select(.lidClosed)
-        sessions.renewError = HelperError.timeout
-        await controller.renew()
-        XCTAssertFalse(log.events.dropFirst(3).contains(.resumed))
-    }
-
-    // MARK: Idle events
-
-    private let eventTime = Date(timeIntervalSince1970: 1_800_000_000)
-
-    func testIdleEventsAreRecordedWithTheirOwnTime() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-        idleEvents.pending = [
-            IdleEvent(time: eventTime, cause: .app("Example")),
-            IdleEvent(time: eventTime + 60, cause: .load(busiest: "example-tool")),
-            IdleEvent(time: eventTime + 120, cause: .load(busiest: nil)),
-            IdleEvent(time: eventTime + 180, cause: .input),
-            IdleEvent(time: eventTime + 240, cause: .idle(minutes: 20)),
-        ]
-
-        await controller.renew()
-        XCTAssertEqual(log.events, [
-            .modeOn(.lidClosed),
-            .keptAwakeByApp("Example"),
-            .keptAwakeByLoad(busiest: "example-tool"),
-            .keptAwakeByLoad(busiest: nil),
-            .keptAwakeByInput,
-            .idleStarted(minutes: 20),
-        ])
-        XCTAssertEqual(log.records.dropFirst().map(\.time), [
-            eventTime, eventTime + 60, eventTime + 120, eventTime + 180, eventTime + 240,
-        ])
-    }
-
-    func testIdleEventsAreTakenAfterEachRenewal() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-        XCTAssertEqual(idleEvents.requests, [])
-
-        await controller.renew()
-        await controller.renew()
-        XCTAssertEqual(idleEvents.requests, [["start 120", "renew 120"], ["start 120", "renew 120", "renew 120"]])
-    }
-
-    func testIdleEventsAreTakenBeforeTheUserEndsTheSession() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-        idleEvents.pending = [IdleEvent(time: eventTime, cause: .idle(minutes: 20))]
-
-        try await controller.select(.off)
-        XCTAssertEqual(idleEvents.requests, [["start 120"]])
-        XCTAssertEqual(log.events, [.modeOn(.lidClosed), .idleStarted(minutes: 20), .modeOff(.lidClosed, .user)])
-
-        try await controller.select(.lidClosed)
-        try await controller.select(.keepScreenOn)
-        XCTAssertEqual(idleEvents.requests.count, 2)
-        XCTAssertEqual(idleEvents.requests.last?.last, "start 120")
-
-        // Leaving another mode has no session to take events from.
-        try await controller.select(.off)
-        XCTAssertEqual(idleEvents.requests.count, 2)
-    }
-
-    func testIdleEventsAreTakenWhenTheHelperStoppedTheSession() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-        idleEvents.pending = [IdleEvent(time: eventTime, cause: .idle(minutes: 20))]
-
-        sessions.stopRecord = StopRecord(reason: .idle, time: eventTime + 1200, idleMinutes: 20)
-        sessions.renewError = HelperError.helper(.noSession, "No active session.")
-        await controller.renew()
-        XCTAssertEqual(idleEvents.requests, [["start 120", "renew 120", "end"]])
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120", "end", "reason", "clear reason"])
-        XCTAssertEqual(log.events, [
-            .modeOn(.lidClosed),
-            .idleStarted(minutes: 20),
-            .modeOff(.lidClosed, .stopped(.idle, idleMinutes: 20)),
-        ])
-    }
-
-    func testIdleEventsAreTakenAtLaunchWithTheReasonOfTheLastRun() async {
-        sessions.session = .ours
-        sessions.stopRecord = StopRecord(reason: .idle, time: eventTime + 600, idleMinutes: 10)
-        idleEvents.pending = [IdleEvent(time: eventTime, cause: .idle(minutes: 10))]
-        let controller = makeController()
-
-        await controller.clearLeftover()
-        XCTAssertEqual(idleEvents.requests, [["end"]])
-        XCTAssertEqual(log.events, [.idleStarted(minutes: 10), .modeOff(.lidClosed, .stopped(.idle, idleMinutes: 10))])
-    }
-
-    func testAFailedIdleEventCallChangesNothing() async throws {
-        idleEvents.error = HelperError.timeout
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        await controller.renew()
-        XCTAssertEqual(controller.mode, .lidClosed)
-        XCTAssertNil(controller.message)
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120"])
-
-        sessions.paused = true
-        await controller.renew()
-        XCTAssertTrue(controller.isPaused)
-
-        try await controller.select(.off)
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120", "renew 120", "end"])
-        XCTAssertNil(controller.message)
-        XCTAssertEqual(log.events, [.modeOn(.lidClosed), .paused, .modeOff(.lidClosed, .user)])
-
-        await controller.clearLeftover()
-        XCTAssertNil(controller.message)
-        XCTAssertEqual(idleEvents.requests.count, 4)
-    }
-
-    // MARK: Sleep when idle lasts one session
-
-    private let noSession = HelperError.helper(.noSession, "No active session.")
-
-    private func turnOnIdleSleep(minutes: Int = 30) {
-        preferences.idleSleepEnabled = true
-        preferences.idleSleepMinutes = minutes
-    }
-
-    private func assertIdleSleepEnded(minutes: Int = 30, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertFalse(preferences.idleSleepEnabled, file: file, line: line)
-        XCTAssertEqual(preferences.idleSleepMinutes, minutes, file: file, line: line)
-    }
-
-    private func assertIdleSleepKept(minutes: Int = 30, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(preferences.idleSleepEnabled, file: file, line: line)
-        XCTAssertEqual(preferences.idleSleepMinutes, minutes, file: file, line: line)
-    }
-
-    func testIdleSleepEndsWhenTheUserTurnsTheModeOff() async throws {
-        let controller = makeController()
-        turnOnIdleSleep()
-        try await controller.select(.lidClosed)
-
-        try await controller.select(.off)
-        assertIdleSleepEnded()
-    }
-
-    func testIdleSleepEndsWhenTheUserSwitchesToKeepScreenOn() async throws {
-        let controller = makeController()
-        turnOnIdleSleep()
-        try await controller.select(.lidClosed)
-
-        try await controller.select(.keepScreenOn)
-        XCTAssertEqual(controller.mode, .keepScreenOn)
-        assertIdleSleepEnded()
-    }
-
-    func testIdleSleepEndsOnEveryHelperStop() async throws {
-        let reasons: [StopReason] = [
-            .idle, .timer, .battery, .batteryUnreadable, .thermal, .thermalUnreadable, .powerUnreadable, .leaseExpired,
-        ]
-        let controller = makeController()
-
-        for reason in reasons {
-            turnOnIdleSleep()
-            sessions.renewError = nil
-            try await controller.select(.lidClosed)
-            sessions.stopRecord = StopRecord(reason: reason, time: Date())
-            sessions.renewError = noSession
-            await controller.renew()
-
-            XCTAssertEqual(controller.mode, .off, "\(reason)")
-            assertIdleSleepEnded()
-        }
-    }
-
-    func testIdleSleepEndsWhenTheLidClosedTimerRunsOut() async throws {
-        preferences.timerEnabled = true
-        preferences.timerSeconds = 3600
-        turnOnIdleSleep()
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        time.now += 3600
-        sessions.stopRecord = StopRecord(reason: .timer, time: Date())
-        sessions.renewError = noSession
-        await controller.checkTimer()
+        await controller.turnOnBySchedule()
+        XCTAssertTrue(controller.isHolding)
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertEqual(controller.sleepsIn(), 300)
+        XCTAssertEqual(log.events, [.modeOnBySchedule(.automatic)])
+
+        time.now += 300
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
         XCTAssertEqual(controller.mode, .off)
-        assertIdleSleepEnded()
+        XCTAssertEqual(preferences.mainSwitch, .off, "Wake at does not store a position")
+        XCTAssertEqual(log.events.last, .modeOff(.automatic, .workDone(minutes: 5)))
     }
 
-    func testIdleSleepEndsWhenRenewalFails() async throws {
+    func testWakeHoldsOnWhileWorkRuns() async throws {
         let controller = makeController()
-        turnOnIdleSleep()
-        try await controller.select(.lidClosed)
-        sessions.renewError = HelperError.timeout
-        await controller.renew()
-        XCTAssertEqual(controller.message, .turnedOffWithError(HelperError.timeout.localizedDescription))
-        assertIdleSleepEnded()
-
-        turnOnIdleSleep()
-        sessions.renewError = nil
-        try await controller.select(.lidClosed)
-        sessions.renewError = noSession
-        await controller.renew()
-        XCTAssertEqual(controller.message, .turnedOffWithError("No active session."))
-        assertIdleSleepEnded()
+        try await controller.select(.automatic)
+        await controller.turnOnBySchedule()
+        controller.registry.begin(id: "a", kind: .agent, name: "Claude Code")
+        time.now += 600
+        await controller.check()
+        XCTAssertTrue(controller.isHolding)
+        XCTAssertNil(controller.sleepsIn())
     }
 
-    func testIdleSleepEndsWithTheSessionOfAnEarlierRun() async {
-        sessions.session = .ours
-        turnOnIdleSleep()
+    func testWakeOnBatteryIsSkipped() async {
+        power.source = .battery
         let controller = makeController()
-
-        await controller.clearLeftover()
-        XCTAssertEqual(controller.message, .restarted)
-        assertIdleSleepEnded()
-    }
-
-    func testIdleSleepEndsWithAReasonFoundAtLaunch() async {
-        sessions.stopRecord = StopRecord(reason: .idle, time: Date(), idleMinutes: 30)
-        turnOnIdleSleep()
-        let controller = makeController()
-
-        await controller.clearLeftover()
-        XCTAssertEqual(sessions.calls, ["clear", "reason", "clear reason"])
-        assertIdleSleepEnded()
-
-        sessions.session = .ours
-        sessions.stopRecord = StopRecord(reason: .leaseExpired, time: Date())
-        turnOnIdleSleep()
-        await controller.clearLeftover()
-        assertIdleSleepEnded()
-    }
-
-    func testIdleSleepStaysThroughPauseAndResume() async throws {
-        let controller = makeController()
-        turnOnIdleSleep()
-        try await controller.select(.lidClosed)
-
-        sessions.paused = true
-        await controller.renew()
-        XCTAssertTrue(controller.isPaused)
-        sessions.paused = false
-        await controller.renew()
-        XCTAssertFalse(controller.isPaused)
-        XCTAssertEqual(controller.mode, .lidClosed)
-        assertIdleSleepKept()
-    }
-
-    func testIdleSleepStaysWhenKeepScreenOnEnds() async throws {
-        preferences.timerEnabled = true
-        preferences.timerSeconds = 3600
-        turnOnIdleSleep()
-        let controller = makeController()
-
-        try await controller.select(.keepScreenOn)
-        try await controller.select(.off)
-        assertIdleSleepKept()
-
-        try await controller.select(.keepScreenOn)
-        time.now += 3600
-        await controller.checkTimer()
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertEqual(controller.message, .turnedOff("The timer ran out."))
-        assertIdleSleepKept()
-    }
-
-    func testIdleSleepStaysWhenTurningOnFails() async throws {
-        turnOnIdleSleep()
-        helper.notReady = .notReady("Install the helper to run with the lid closed.")
-        let controller = makeController()
-        try? await controller.select(.lidClosed)
-        assertIdleSleepKept()
-
-        helper.notReady = nil
-        sessions.startError = HelperError.timeout
-        try? await controller.select(.lidClosed)
-        try await controller.select(.keepScreenOn)
-        try? await controller.select(.lidClosed)
-        XCTAssertEqual(controller.mode, .keepScreenOn)
-        assertIdleSleepKept()
-    }
-
-    func testIdleSleepStaysOnQuietLaunch() async {
-        turnOnIdleSleep()
-        let controller = makeController()
-        await controller.clearLeftover()
-        assertIdleSleepKept()
-
-        sessions.statusError = HelperError.timeout
-        await controller.clearLeftover()
-        assertIdleSleepKept()
-
-        helper.notReady = .notReady("Install the helper to run with the lid closed.")
-        await controller.clearLeftover()
-        assertIdleSleepKept()
-    }
-
-    func testIdleSleepTurnedOnWhileOffLastsUntilTheNextSessionEnds() async throws {
-        let controller = makeController()
-        turnOnIdleSleep()
-        await settle(until: { false })
+        await controller.turnOnBySchedule()
+        XCTAssertFalse(controller.isHolding)
         XCTAssertEqual(sessions.calls, [])
-
-        try await controller.select(.lidClosed)
-        XCTAssertEqual(sessions.safety.last?.idleSleepMinutes, 30)
-        await controller.renew()
-        XCTAssertEqual(sessions.safety.last?.idleSleepMinutes, 30)
-        assertIdleSleepKept()
-
-        try await controller.select(.off)
-        assertIdleSleepEnded()
-
-        try await controller.select(.lidClosed)
-        XCTAssertEqual(sessions.safety.last?.idleSleepMinutes, 0)
+        XCTAssertEqual(log.events, [.modeSkipped(.automatic, .notOnPower)])
     }
 
-    func testIdleSleepTurnedOnDuringASessionLastsUntilItEnds() async throws {
+    func testWakeLeavesOnAndARunningHoldAlone() async throws {
         let controller = makeController()
-        try await controller.select(.lidClosed)
-        XCTAssertEqual(sessions.safety.last?.idleSleepMinutes, 0)
-
-        turnOnIdleSleep()
-        await settle { sessions.safety.last?.idleSleepMinutes == 30 }
-        XCTAssertEqual(sessions.safety.last?.idleSleepMinutes, 30)
-        assertIdleSleepKept()
-
-        try await controller.select(.off)
-        assertIdleSleepEnded()
-    }
-
-    func testIdleSleepEndsOnlyAfterTheSessionHasEnded() async throws {
-        let suiteName = self.suiteName
-        sessions.probeAtEnd = {
-            UserDefaults(suiteName: suiteName)!.bool(forKey: SafetyPreferences.Key.idleSleepEnabled)
-        }
-        let controller = makeController()
-        turnOnIdleSleep()
-
-        try await controller.select(.lidClosed)
-        await controller.renew()
-        try await controller.select(.off)
-        await settle(until: { false })
-        XCTAssertEqual(sessions.calls, ["start 120", "renew 120", "end"])
-        XCTAssertEqual(sessions.safety.map(\.idleSleepMinutes), [30, 30])
-        XCTAssertEqual(sessions.probedAtEnd, [true])
-        assertIdleSleepEnded()
-
-        turnOnIdleSleep()
-        try await controller.select(.lidClosed)
-        sessions.stopRecord = StopRecord(reason: .idle, time: Date(), idleMinutes: 30)
-        sessions.renewError = noSession
-        await controller.renew()
-        await settle(until: { false })
-        XCTAssertEqual(Array(sessions.calls.dropFirst(3)), ["start 120", "renew 120", "end", "reason", "clear reason"])
-        XCTAssertEqual(sessions.safety.map(\.idleSleepMinutes), [30, 30, 30, 30])
-        XCTAssertEqual(sessions.probedAtEnd, [true, true])
-        assertIdleSleepEnded()
-    }
-
-    func testEndingIdleSleepDoesNotTouchOtherProtections() async throws {
-        preferences.timerEnabled = true
-        preferences.batteryLimitPercent = 40
-        preferences.thermalProtectionEnabled = false
-        preferences.chargingOnlyEnabled = true
-        turnOnIdleSleep()
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-
-        try await controller.select(.off)
-        assertIdleSleepEnded()
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.batteryLimitPercent, 40)
-        XCTAssertFalse(preferences.thermalProtectionEnabled)
-        XCTAssertTrue(preferences.chargingOnlyEnabled)
-    }
-
-    // MARK: Wake on schedule
-
-    private let wakeSuiteName = "ModeControllerTests-wake-\(UUID().uuidString)"
-    private let wakeTime = Date(timeIntervalSince1970: 1_800_000_000)
-
-    /// A scheduler that remembers `wakeTime` with the setting on, for a controller made by the test.
-    private func makeScheduler(_ controller: ModeController, wakeService: FakeWakeService) async -> WakeScheduler {
-        let wakePreferences = WakePreferences(defaults: UserDefaults(suiteName: wakeSuiteName)!)
-        wakePreferences.wakeEnabled = true
-        wakeService.wakes = [wakeTime]
-        let scheduler = WakeScheduler(
-            preferences: wakePreferences,
-            helper: helper,
-            service: wakeService,
-            mode: controller,
-            log: log,
-            clockMonitor: FakeClockMonitor(),
-            now: { [wakeTime] in wakeTime.addingTimeInterval(1) }
-        )
-        await scheduler.sync()
-        await settle { wakeService.requests.count >= 2 }
-        UserDefaults().removePersistentDomain(forName: wakeSuiteName)
-        return scheduler
-    }
-
-    func testWakeOnScheduleOnPowerTurnsOnRunWithLidClosedWithSleepWhenIdle() async {
-        preferences.idleSleepMinutes = 30
-        let controller = makeController()
-        let wakeService = FakeWakeService(sessions: sessions)
-        let scheduler = await makeScheduler(controller, wakeService: wakeService)
-        let requestsBefore = wakeService.requests.count
-
-        scheduler.macDidWake()
-        await settle { wakeService.requests.count > requestsBefore }
-
-        XCTAssertEqual(controller.mode, .lidClosed)
-        XCTAssertTrue(preferences.idleSleepEnabled, "Sleep when idle is on for this session")
-        XCTAssertEqual(preferences.idleSleepMinutes, 30, "the saved minutes do not change")
-        XCTAssertEqual(sessions.safety.first?.idleSleepMinutes, 30, "the session starts with Sleep when idle")
-        XCTAssertEqual(helper.prepareCount, 1)
-        XCTAssertEqual(log.events.prefix(2), [.scheduledWake, .modeOnBySchedule(.lidClosed)])
-        XCTAssertFalse(log.events.contains(.modeOn(.lidClosed)))
-        XCTAssertFalse(log.events.contains(.wake))
-        let request = wakeService.requests.last!
-        XCTAssertEqual(request.minute, 480)
-        XCTAssertEqual(request.sessionCalls.first, "start 120", "the helper is asked after the mode is on")
-    }
-
-    func testAfterTheScheduledSessionEndsSleepWhenIdleIsOff() async throws {
-        let controller = makeController()
+        try await controller.select(.on)
         await controller.turnOnBySchedule()
-        XCTAssertEqual(controller.mode, .lidClosed)
-        XCTAssertTrue(preferences.idleSleepEnabled)
-
-        try await controller.select(.off)
-        XCTAssertFalse(preferences.idleSleepEnabled)
-        XCTAssertEqual(preferences.idleSleepMinutes, 20)
-        XCTAssertEqual(log.events, [
-            .modeOnBySchedule(.lidClosed),
-            .modeOff(.lidClosed, .user),
-        ])
-    }
-
-    func testScheduledTurnOnMarksSleepWhenIdleAsTurnedOnByWake() async throws {
-        let controller = makeController()
-        await controller.turnOnBySchedule()
-        XCTAssertTrue(SettingNotice.showsIdleSleepByWake(
-            idleSleepEnabled: preferences.idleSleepEnabled,
-            forSessionOnly: preferences.idleSleepForSessionOnly
-        ))
-
-        try await controller.select(.off)
-        XCTAssertFalse(SettingNotice.showsIdleSleepByWake(
-            idleSleepEnabled: preferences.idleSleepEnabled,
-            forSessionOnly: preferences.idleSleepForSessionOnly
-        ))
-    }
-
-    func testFirstWatchedAppInScheduledSessionLeavesTimerAlone() async throws {
-        let controller = makeController()
-        await controller.turnOnBySchedule()
-        XCTAssertTrue(preferences.idleSleepEnabled)
-
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        XCTAssertFalse(preferences.showsWatchedAppsTimerPendingNote)
-        try await controller.select(.off)
-        XCTAssertFalse(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 7200)
-    }
-
-    func testScheduledTurnOnDoesNotSendTheSettingTwice() async {
-        let controller = makeController()
-        await controller.turnOnBySchedule()
-        await settle { false }
         XCTAssertEqual(sessions.calls, ["start 120"])
+        XCTAssertEqual(log.events, [.modeOn(.on)])
     }
 
-    func testScheduledWakeOnBatteryOrUnknownPowerLeavesTheModeOff() async {
-        for source in [PowerSource.battery, .unknown] {
-            power.source = source
-            let controller = makeController()
-            let wakeService = FakeWakeService(sessions: sessions)
-            let scheduler = await makeScheduler(controller, wakeService: wakeService)
-            let requestsBefore = wakeService.requests.count
-            let eventsBefore = log.events.count
+    func testWakeDoesNotHoldWhileAStopBlocksTheRestart() async throws {
+        let controller = try await holdingForWork()
+        temperature.value = 50
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
+        temperature.value = 30
 
-            scheduler.macDidWake()
-            await settle { wakeService.requests.count > requestsBefore }
+        await controller.turnOnBySchedule()
+        XCTAssertFalse(controller.isHolding)
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(sessions.calls.filter { $0 == "start 120" }.count, 1)
+    }
 
-            XCTAssertEqual(controller.mode, .off, "\(source)")
-            XCTAssertFalse(preferences.idleSleepEnabled, "\(source)")
-            XCTAssertEqual(helper.prepareCount, 0, "\(source)")
-            XCTAssertEqual(sessions.calls, [], "\(source)")
-            XCTAssertEqual(Array(log.events.dropFirst(eventsBefore)), [
-                .scheduledWake,
-                .modeSkipped(.lidClosed, .notOnPower),
-            ], "\(source)")
+    func testWakeFailureIsRecorded() async {
+        sessions.startError = HelperError.timeout
+        let controller = makeController()
+        await controller.turnOnBySchedule()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(controller.mode, .off)
+        XCTAssertEqual(log.events, [.modeSkipped(.automatic, .error(HelperError.timeout.localizedDescription))])
+    }
+}
+
+final class RunStopTests: XCTestCase {
+    func testOnlyStopsTheUserAndTheWorkDidNotCauseBlockARestart() {
+        let time = Date(timeIntervalSince1970: 0)
+        func blocks(_ reason: ModeOffReason) -> Bool {
+            RunStop(mode: .automatic, reason: reason, time: time).blocksRestart
         }
-    }
-
-    func testScheduledTurnOnFailureIsRecordedAndSleepWhenIdleGoesBackOff() async {
-        helper.notReady = .notReady("The helper is not ready.")
-        let controller = makeController()
-        await controller.turnOnBySchedule()
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertFalse(preferences.idleSleepEnabled)
-        XCTAssertEqual(log.events, [.modeSkipped(.lidClosed, .error("The helper is not ready."))])
-
-        helper.notReady = nil
-        sessions.startError = HelperError.helper(.flagWriteFailed, "The sleep setting could not be changed.")
-        await controller.turnOnBySchedule()
-        XCTAssertEqual(controller.mode, .off)
-        XCTAssertFalse(preferences.idleSleepEnabled)
-        XCTAssertEqual(log.events.last, .modeSkipped(.lidClosed, .error("The sleep setting could not be changed.")))
-    }
-
-    func testScheduledTurnOnFailureKeepsSleepWhenIdleThatWasAlreadyOn() async {
-        preferences.idleSleepEnabled = true
-        helper.notReady = .notReady("The helper is not ready.")
-        let controller = makeController()
-        await controller.turnOnBySchedule()
-        XCTAssertTrue(preferences.idleSleepEnabled)
-    }
-
-    func testScheduledWakeLeavesKeepScreenOnAlone() async throws {
-        let controller = makeController()
-        try await controller.select(.keepScreenOn)
-        let wakeService = FakeWakeService(sessions: sessions)
-        let scheduler = await makeScheduler(controller, wakeService: wakeService)
-        let requestsBefore = wakeService.requests.count
-        let eventsBefore = log.events.count
-
-        scheduler.macDidWake()
-        await settle { wakeService.requests.count > requestsBefore }
-
-        XCTAssertEqual(controller.mode, .keepScreenOn)
-        XCTAssertFalse(preferences.idleSleepEnabled)
-        XCTAssertEqual(power.reads, 0)
-        XCTAssertEqual(Array(log.events.dropFirst(eventsBefore)), [.scheduledWake])
-    }
-
-    func testScheduledWakeLeavesARunningSessionAlone() async throws {
-        let controller = makeController()
-        try await controller.select(.lidClosed)
-        let wakeService = FakeWakeService(sessions: sessions)
-        let scheduler = await makeScheduler(controller, wakeService: wakeService)
-        let requestsBefore = wakeService.requests.count
-        let eventsBefore = log.events.count
-        let callsBefore = sessions.calls
-
-        scheduler.macDidWake()
-        await settle { wakeService.requests.count > requestsBefore }
-
-        XCTAssertEqual(controller.mode, .lidClosed)
-        XCTAssertFalse(preferences.idleSleepEnabled)
-        XCTAssertEqual(helper.prepareCount, 1)
-        XCTAssertEqual(sessions.calls, callsBefore)
-        XCTAssertEqual(Array(log.events.dropFirst(eventsBefore)), [.scheduledWake])
+        XCTAssertFalse(blocks(.user))
+        XCTAssertFalse(blocks(.workDone(minutes: 5)))
+        XCTAssertFalse(blocks(.previousSession))
+        XCTAssertTrue(blocks(.stopped(.thermal)))
+        XCTAssertTrue(blocks(.stopped(.timer, timerSeconds: 3600)))
+        XCTAssertTrue(blocks(.batteryHot(celsius: 46)))
+        XCTAssertTrue(blocks(.error("Boom")))
     }
 }

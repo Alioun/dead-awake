@@ -4,24 +4,18 @@ import XCTest
 @testable import LidAwakeCore
 
 final class SleepAndWakeRowTests: XCTestCase {
-    func testWatchedAppsIsTheThirdRowInEveryPosition() {
-        XCTAssertEqual(SleepAndWakeRow.list(mode: .off), [.wakeAt, .sleepWhenIdle(isDimmed: false), .watchedApps])
-        XCTAssertEqual(SleepAndWakeRow.list(mode: .lidClosed), [.wakeAt, .sleepWhenIdle(isDimmed: false), .watchedApps])
-        XCTAssertEqual(SleepAndWakeRow.list(mode: .keepScreenOn), [.wakeAt, .sleepWhenIdle(isDimmed: true), .watchedApps])
+    func testRowsAreWakeAtTheWorkEndAndWatchedApps() {
+        XCTAssertEqual(SleepAndWakeRow.list(), [.wakeAt, .sleepAfterWork, .watchedApps])
     }
 
     func testCollapsedSectionHasNoRows() {
-        for mode in Mode.allCases {
-            XCTAssertEqual(SleepAndWakeRow.list(mode: mode, isExpanded: false), [], "\(mode)")
-            XCTAssertEqual(SleepAndWakeRow.list(mode: mode, isExpanded: true), SleepAndWakeRow.list(mode: mode), "\(mode)")
-        }
+        XCTAssertEqual(SleepAndWakeRow.list(isExpanded: false), [])
+        XCTAssertEqual(SleepAndWakeRow.list(isExpanded: true), SleepAndWakeRow.list())
     }
 
     func testWatchedAppsSitsInTheExpandedSleepAndWakeSection() {
-        for mode in Mode.allCases {
-            XCTAssertTrue(WindowBlock.list(mode: mode, isExpanded: true, showsAppearance: true).contains(.sleepAndWake))
-            XCTAssertFalse(WindowBlock.list(mode: mode, isExpanded: false, showsAppearance: true).contains(.sleepAndWake))
-        }
+        XCTAssertTrue(WindowBlock.list(isExpanded: true, showsAppearance: true).contains(.sleepAndWake))
+        XCTAssertFalse(WindowBlock.list(isExpanded: false, showsAppearance: true).contains(.sleepAndWake))
     }
 }
 
@@ -407,13 +401,13 @@ final class WatchedAppsPreferenceTests: XCTestCase {
         super.tearDown()
     }
 
-    func testChoiceIsSavedAtOnceAndSentToTheHelper() {
+    func testChoiceIsSavedAtOnceAndNotSentToTheHelper() {
         let preferences = SafetyPreferences(defaults: defaults)
         var changes = 0
         let subscription = preferences.changes.sink { changes += 1 }
         preferences.watchedAppPaths = WatchedAppSelection.setting("/Applications/Editor.app", isOn: true, in: preferences.watchedAppPaths)
         preferences.watchedAppPaths = WatchedAppSelection.setting("/Applications/Shell.app", isOn: true, in: preferences.watchedAppPaths)
-        XCTAssertEqual(changes, 2)
+        XCTAssertEqual(changes, 0, "Watched apps do not count as work yet")
         XCTAssertEqual(defaults.stringArray(forKey: "watchedAppPaths"), ["/Applications/Editor.app", "/Applications/Shell.app"])
         XCTAssertEqual(
             SafetyPreferences(defaults: defaults).watchedAppPaths,

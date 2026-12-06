@@ -1,14 +1,9 @@
 /* Modes */
 "Off" = "끔";
-"Keep Screen On" = "화면 켜두기";
-"Run with Lid Closed" = "덮개 닫고 실행";
 "The Mac sleeps as usual." = "Mac이 평소처럼 잠자기 상태로 전환됩니다.";
-"For stepping away from the desk. Closing the lid still puts the Mac to sleep." = "자리를 비울 때 사용합니다. 덮개를 닫으면 Mac은 잠자기 상태로 전환됩니다.";
-"For the road. Keeps working with the lid shut or the screen locked." = "이동 중에 사용합니다. 덮개를 닫거나 화면이 잠겨도 계속 작동합니다.";
 
 /* Status line */
 "%@ left" = "%@ 남음";
-"Screen stays on" = "화면이 계속 켜져 있음";
 "Paused · on battery" = "일시 정지됨 · 배터리 사용 중";
 "Battery %lld%%" = "배터리 %lld%%";
 "Battery unknown" = "배터리 알 수 없음";
@@ -26,8 +21,6 @@
 
 /* Settings */
 "Safety" = "보호";
-"Timer" = "타이머";
-"Safety · lid closed only" = "보호 · 덮개를 닫았을 때만";
 "Sleep and wake" = "잠자기 및 깨우기";
 "General" = "일반";
 "Stop when the Mac gets hot" = "과열 시 중지";
@@ -39,13 +32,9 @@
 "Only while charging" = "전원 연결 시에만";
 "Pauses on battery, resumes on power" = "배터리에서 일시 정지, 전원 연결 시 재개";
 "Turn off after" = "자동 끄기";
-"Counts from the moment you switch on" = "켠 시점부터 계산";
-"Sleep when idle" = "유휴 시 잠자기";
-"After the work is done · for one session" = "작업이 끝나면 · 한 세션 동안";
 "Kept awake by %@" = "‘%@’ 작업으로 깨어 있음";
 "Kept awake by CPU load" = "CPU 부하로 깨어 있음";
 "Kept awake by keyboard or mouse" = "키보드 또는 마우스 입력으로 깨어 있음";
-"Idle for %lld of %lld min" = "유휴 %lld/%lld분";
 "Wake at" = "깨우기 시각";
 "If the Mac is asleep, every day, on power only" = "Mac이 잠자기 상태이면 매일, 전원 연결 시에만";
 "Could not set the wake" = "깨우기를 설정할 수 없음";
@@ -73,7 +62,7 @@
 "Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake가 잠자기 설정을 바꾸는 도구를 설치하려면 관리자 암호가 한 번 필요합니다. 승인하면 바로 모드가 켜집니다.";
 "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings." = "Dead Awake가 업데이트되었습니다. 잠자기 설정을 바꾸는 도구를 업데이트하려면 관리자 암호가 필요합니다.";
 "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake가 업데이트되었습니다. 잠자기 설정을 바꾸는 도구를 업데이트하려면 관리자 암호가 필요합니다. 승인하면 바로 모드가 켜집니다.";
-"%@ needs the app in the Applications folder." = "‘%@’ 모드를 사용하려면 앱이 응용 프로그램 폴더에 있어야 합니다.";
+"Dead Awake needs to be in the Applications folder to keep the Mac awake." = "Mac을 깨어 있게 하려면 Dead Awake가 응용 프로그램 폴더에 있어야 합니다.";
 "Dead Awake must be in /Applications to install the helper." = "도우미를 설치하려면 Dead Awake가 응용 프로그램 폴더에 있어야 합니다.";
 "The helper did not start" = "도우미가 시작되지 않음";
 "Install the helper to run with the lid closed." = "덮개를 닫은 채 실행하려면 도우미를 설치하세요.";
@@ -110,7 +99,6 @@
 "Nothing was working for a while." = "한동안 아무런 작업도 감지되지 않았습니다.";
 "Dead Awake paused" = "Dead Awake 일시 정지됨";
 "Running on battery. It resumes when you plug in." = "배터리로 작동 중입니다. 전원을 연결하면 재개됩니다.";
-"Only while charging is on, so %@ waits until power is connected." = "‘전원 연결 시에만’이 켜져 있어 ‘%@’ 모드는 전원이 연결될 때까지 기다립니다.";
 
 /* Updates */
 "Check for updates" = "업데이트 확인";
@@ -132,10 +120,6 @@
 "Last 200 events · kept only on this Mac" = "최근 200개 이벤트 · 이 Mac에만 보관";
 "Clear" = "지우기";
 "No events yet" = "아직 이벤트 없음";
-"Run with Lid Closed turned on" = "‘덮개 닫고 실행’ 켜짐";
-"Run with Lid Closed turned off" = "‘덮개 닫고 실행’ 꺼짐";
-"Keep Screen On turned on" = "‘화면 켜두기’ 켜짐";
-"Keep Screen On turned off" = "‘화면 켜두기’ 꺼짐";
 "Paused" = "일시 정지됨";
 "Resumed" = "재개됨";
 "Idle" = "유휴";
@@ -143,7 +127,6 @@
 "Mac woke up" = "Mac이 깨어남";
 "By you" = "사용자가 직접";
 "On schedule" = "일정에 따라";
-"Run with Lid Closed not turned on" = "‘덮개 닫고 실행’이 켜지지 않음";
 "Not on power" = "전원에 연결되지 않음";
 "Mac was on battery or turned off" = "Mac이 배터리로 작동 중이었거나 꺼져 있었음";
 "The timer ended after %@." = "%@ 후 타이머가 종료되었습니다.";
@@ -157,9 +140,6 @@
 "Watched apps" = "지켜보는 앱";
 "Watched Apps" = "지켜보는 앱";
 "None" = "없음";
-"While a watched app runs programs it started, such as a coding agent, a build or a script, Sleep when idle keeps counting it as work. Typing in the app and its own windows do not count." = "지켜보는 앱이 직접 시작한 프로그램(코딩 에이전트, 빌드, 스크립트 등)을 실행하는 동안 ‘유휴 시 잠자기’는 이를 유효한 작업으로 간주합니다. 앱 내 입력이나 앱 자체 창의 동작은 작업으로 간주하지 않습니다.";
-"Turn off after is set to 4 hours, so a stuck app can't keep the Mac awake forever. You can change it in Settings." = "멈춘 앱이 Mac을 계속 깨어 있게 하지 않도록 ‘자동 끄기’가 4⁠시간으로 설정되었습니다. 설정에서 변경할 수 있습니다.";
-"Turn off after will be set to 4 hours when Dead Awake stops keeping the Mac awake. You can change it in Settings." = "Dead Awake가 Mac을 깨어 있게 하는 것을 멈추면 ‘자동 끄기’가 4⁠시간으로 설정됩니다. 설정에서 변경할 수 있습니다.";
 "Open now" = "현재 실행 중";
 "Watched, not open" = "지켜보는 중, 실행되지 않음";
 "Started programs are working now" = "앱이 시작한 프로그램이 현재 작업 중";
@@ -177,20 +157,48 @@
 "Six new languages" = "6개의 새로운 언어";
 "New" = "신규";
 "Continue" = "계속";
-"Pick a mode" = "모드 선택";
-"Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "자리를 비울 때는 ‘화면 켜두기’, 덮개를 닫은 채로 Mac이 계속 작업해야 할 때는 ‘덮개 닫고 실행’을 선택하세요. 한 번에 하나의 모드만 켜지며, ‘끔’을 선택하면 일반 잠자기로 돌아갑니다.";
 "Approve the helper once" = "도우미를 한 번 승인하기";
-"The first time you choose Run with Lid Closed, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "처음 ‘덮개 닫고 실행’을 선택하면 Dead Awake가 잠자기 설정을 바꾸는 도구를 설치하기 위해 관리자 암호를 한 번 요청합니다. 업데이트 후에는 다시 요청할 수 있습니다.";
 "Let it end by itself" = "자동으로 종료되도록 두기";
-"In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "설정에서 ‘유휴 시 잠자기’는 작업이 끝나면 Mac을 잠자기 상태로 전환하고, ‘자동 끄기’는 정한 시간이 지나면 모드를 종료합니다. ‘유휴 시 잠자기’가 켜져 있을 때 처음으로 지켜보는 앱을 추가하면, 멈춘 앱이 Mac을 계속 깨어 있게 하지 않도록 ‘자동 끄기’가 4⁠시간으로 설정됩니다. Mac이 과열되거나 배터리가 부족해도 모드가 중지됩니다.";
 "Avoid packing a running Mac in a closed bag" = "작동 중인 Mac을 닫힌 가방에 넣지 마세요";
 "A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use Dead Awake at your own risk." = "가방 속에 넣어 닫아 둔 노트북은 열이 잘 빠져나가지 않습니다. 보호 기능은 위험을 줄여주지만 완전히 없애지는 못합니다. 부득이하게 작동 중인 상태로 이동해야 한다면 사용 시간을 짧게 유지하고 온도를 수시로 확인하세요. Dead Awake 사용에 따른 책임은 사용자 본인에게 있습니다.";
 "Dead Awake is a fork of %@ by Vladimir Podgornyi." = "Dead Awake는 Vladimir Podgornyi의 %@에서 파생된 앱입니다.";
 "Source code" = "소스 코드";
-"Works only with Sleep when idle in Run with Lid Closed." = "‘덮개 닫고 실행’에서 ‘유휴 시 잠자기’가 켜져 있을 때만 작동합니다.";
 "The Mac is on battery, so the wake will not turn the mode on." = "Mac이 배터리로 작동 중이어서 깨어나도 모드가 켜지지 않습니다.";
-"On for this session, turned on by Wake at." = "‘깨우기 시각’에 의해 이번 세션에 켜졌습니다.";
 "This Mac has no battery." = "이 Mac에는 배터리가 없습니다.";
-"Set to 4 hours for watched apps." = "지켜보는 앱 설정에 따라 4⁠시간으로 설정됨.";
-"Will be set to 4 hours for watched apps when the mode ends." = "모드가 끝나면 지켜보는 앱 설정에 따라 4⁠시간으로 설정됩니다.";
 "%@ The timer keeps counting." = "%@ 타이머가 계속 작동합니다.";
+
+/* Main switch and sessions */
+"%@ · %@: %@" = "%@ · %@: %@";
+"%@: %@" = "%@: %@";
+"%lld °C" = "%lld°C";
+"A session started working" = "세션이 작업을 시작함";
+"At or above the limit" = "온도가 한도 이상일 때";
+"Automatic" = "자동";
+"On" = "켬";
+"Battery temperature limit" = "배터리 온도 한도";
+"Counts from the start of each run" = "실행이 시작될 때마다 계산";
+"In Automatic, with the lid closed" = "‘자동’에서 덮개를 닫았을 때";
+"Keep the screen on while the lid is open" = "덮개가 열려 있을 때 화면 켜두기";
+"Kept awake by the switch" = "스위치로 깨어 있음";
+"Kept awake for running work" = "실행 중인 작업으로 깨어 있음";
+"No session worked for %lld min, so the Mac may sleep." = "%lld분 동안 작업 중인 세션이 없어 Mac이 잠자기에 들어갈 수 있습니다.";
+"Normal sleep restored" = "일반 잠자기 복원됨";
+"Not counted as work yet." = "아직 작업으로 계산되지 않습니다.";
+"Only while charging is on, so the Mac sleeps as usual until power is connected." = "‘전원 연결 시에만’이 켜져 있어 전원이 연결될 때까지 Mac이 평소처럼 잠자기에 들어갑니다.";
+"Running" = "실행 중";
+"Sleep after the work ends" = "작업이 끝나면 잠자기";
+"Sleeps in %@" = "%@ 후 잠자기";
+"Stays awake with the lid closed until you turn it off." = "끌 때까지 덮개를 닫아도 깨어 있습니다.";
+"Stays awake with the lid closed while work runs, then sleeps." = "작업이 실행되는 동안 덮개를 닫아도 깨어 있다가 끝나면 잠자기에 들어갑니다.";
+"Stop when the battery gets hot" = "배터리 과열 시 중지";
+"The battery reached %lld °C." = "배터리 온도가 %lld°C에 도달했습니다.";
+"Waiting for work" = "작업 대기 중";
+"Wake at did not keep the Mac awake" = "‘깨우기 시각’이 Mac을 깨어 있게 하지 못함";
+"working" = "작업 중";
+"waiting" = "대기 중";
+"finished" = "완료";
+"Set the switch" = "스위치 설정";
+"Automatic keeps the Mac awake with the lid closed while work runs, then lets it sleep. On keeps it awake until you turn it off. Off brings normal sleep back." = "‘자동’은 작업이 실행되는 동안 덮개를 닫아도 Mac을 깨어 있게 하고, 끝나면 잠자기에 들어가게 합니다. ‘켬’은 끌 때까지 깨어 있게 합니다. ‘끔’은 일반 잠자기로 되돌립니다.";
+"The first time you choose Automatic or On, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "처음 ‘자동’이나 ‘켬’을 선택하면 Dead Awake가 잠자기 설정을 바꾸는 도구를 설치하기 위해 관리자 암호를 한 번 요청합니다. 업데이트 후에는 다시 요청할 수 있습니다.";
+"In Automatic, the Mac sleeps 5 minutes after the work ends, and Settings can change the wait. Turn off after caps every run. A run also stops when the Mac or its battery gets hot or the battery runs low." = "‘자동’에서는 작업이 끝나고 5분 후 Mac이 잠자기에 들어가며, 대기 시간은 설정에서 바꿀 수 있습니다. ‘자동 끄기’는 모든 실행의 상한입니다. Mac이나 배터리가 과열되거나 배터리가 부족할 때도 실행이 중지됩니다.";
+"These apps do not count as work yet. Dead Awake keeps the list for detecting builds." = "이 앱들은 아직 작업으로 계산되지 않습니다. Dead Awake는 빌드 감지를 위해 목록을 보관합니다.";

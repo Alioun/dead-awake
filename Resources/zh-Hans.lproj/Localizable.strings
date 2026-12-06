@@ -1,14 +1,9 @@
 /* Modes */
 "Off" = "关闭";
-"Keep Screen On" = "保持屏幕常亮";
-"Run with Lid Closed" = "合盖运行";
 "The Mac sleeps as usual." = "Mac 按正常设置进入睡眠。";
-"For stepping away from the desk. Closing the lid still puts the Mac to sleep." = "适合暂时离开时使用。合上屏幕后，Mac 仍会进入睡眠。";
-"For the road. Keeps working with the lid shut or the screen locked." = "适合外出时使用。合上屏幕或锁屏后，Mac 仍会继续运行。";
 
 /* Status line */
 "%@ left" = "剩余 %@";
-"Screen stays on" = "屏幕保持常亮";
 "Paused · on battery" = "已暂停 · 电池供电";
 "Battery %lld%%" = "电量 %lld%%";
 "Battery unknown" = "电量未知";
@@ -26,8 +21,6 @@
 
 /* Settings */
 "Safety" = "安全保护";
-"Timer" = "定时器";
-"Safety · lid closed only" = "安全保护 · 仅用于合盖运行";
 "Sleep and wake" = "睡眠与唤醒";
 "General" = "通用";
 "Stop when the Mac gets hot" = "过热时停止";
@@ -39,13 +32,9 @@
 "Only while charging" = "仅在接通电源时运行";
 "Pauses on battery, resumes on power" = "电池供电时暂停，接通电源后恢复";
 "Turn off after" = "定时关闭";
-"Counts from the moment you switch on" = "从开启模式时开始计时";
-"Sleep when idle" = "空闲时睡眠";
-"After the work is done · for one session" = "任务完成后 · 仅限一次会话";
 "Kept awake by %@" = "%@ 正在阻止睡眠";
 "Kept awake by CPU load" = "CPU 负载正在阻止睡眠";
 "Kept awake by keyboard or mouse" = "键盘或鼠标操作正在阻止睡眠";
-"Idle for %lld of %lld min" = "已空闲 %lld / %lld 分钟";
 "Wake at" = "唤醒时间";
 "If the Mac is asleep, every day, on power only" = "如果 Mac 处于睡眠，每天，仅在接通电源时";
 "Could not set the wake" = "无法设置唤醒";
@@ -73,7 +62,7 @@
 "Dead Awake needs your administrator password once to install the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake 需要你输入一次管理员密码，以安装更改睡眠设置的工具。批准后模式会立即开启。";
 "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings." = "Dead Awake 已更新，需要你输入管理员密码，以更新更改睡眠设置的工具。";
 "Dead Awake was updated and needs your administrator password to update the tool that changes sleep settings. The mode turns on as soon as you approve." = "Dead Awake 已更新，需要你输入管理员密码，以更新更改睡眠设置的工具。批准后模式会立即开启。";
-"%@ needs the app in the Applications folder." = "使用“%@”前，请将应用移至“应用程序”文件夹。";
+"Dead Awake needs to be in the Applications folder to keep the Mac awake." = "请将 Dead Awake 移至“应用程序”文件夹，才能让 Mac 保持唤醒。";
 "Dead Awake must be in /Applications to install the helper." = "安装辅助程序前，请将 Dead Awake 移至 /Applications。";
 "The helper did not start" = "辅助程序未启动";
 "Install the helper to run with the lid closed." = "请先安装辅助程序，再使用合盖运行。";
@@ -110,7 +99,6 @@
 "Nothing was working for a while." = "已有一段时间没有任务在运行。";
 "Dead Awake paused" = "Dead Awake 已暂停";
 "Running on battery. It resumes when you plug in." = "当前使用电池供电，接通电源后将恢复运行。";
-"Only while charging is on, so %@ waits until power is connected." = "已开启“仅在接通电源时运行”，因此“%@”会等到接通电源后再开始。";
 
 /* Updates */
 "Check for updates" = "检查更新";
@@ -132,10 +120,6 @@
 "Last 200 events · kept only on this Mac" = "最近 200 条记录 · 仅保存在这台 Mac 上";
 "Clear" = "清除";
 "No events yet" = "暂无记录";
-"Run with Lid Closed turned on" = "已开启“合盖运行”";
-"Run with Lid Closed turned off" = "已关闭“合盖运行”";
-"Keep Screen On turned on" = "已开启“保持屏幕常亮”";
-"Keep Screen On turned off" = "已关闭“保持屏幕常亮”";
 "Paused" = "已暂停";
 "Resumed" = "已恢复";
 "Idle" = "空闲";
@@ -143,7 +127,6 @@
 "Mac woke up" = "Mac 已唤醒";
 "By you" = "手动";
 "On schedule" = "按计划";
-"Run with Lid Closed not turned on" = "未开启“合盖运行”";
 "Not on power" = "未接通电源";
 "Mac was on battery or turned off" = "Mac 使用电池供电或已关机";
 "The timer ended after %@." = "定时器在 %@后结束。";
@@ -157,9 +140,6 @@
 "Watched apps" = "监视的应用";
 "Watched Apps" = "监视的应用";
 "None" = "无";
-"While a watched app runs programs it started, such as a coding agent, a build or a script, Sleep when idle keeps counting it as work. Typing in the app and its own windows do not count." = "当被监视的应用正在运行由它启动的程序（例如编程助手、构建或脚本）时，“空闲时睡眠”会将其视为工作。在应用中打字以及应用自身的窗口不计入。";
-"Turn off after is set to 4 hours, so a stuck app can't keep the Mac awake forever. You can change it in Settings." = "“定时关闭”已设为 4 小时，以免卡住的应用让 Mac 一直保持唤醒。你可以在设置中更改。";
-"Turn off after will be set to 4 hours when Dead Awake stops keeping the Mac awake. You can change it in Settings." = "Dead Awake 停止让 Mac 保持唤醒后，“定时关闭”将设为 4 小时。你可以在设置中更改。";
 "Open now" = "当前打开";
 "Watched, not open" = "已监视，未打开";
 "Started programs are working now" = "已启动的程序正在运行";
@@ -177,20 +157,48 @@
 "Six new languages" = "新增六种语言";
 "New" = "新";
 "Continue" = "继续";
-"Pick a mode" = "选择模式";
-"Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back." = "暂时离开时选“保持屏幕常亮”。需要 Mac 合盖继续工作时选“合盖运行”。同一时间只能开启一种模式；选“关闭”即恢复正常睡眠。";
 "Approve the helper once" = "批准辅助程序（仅需一次）";
-"The first time you choose Run with Lid Closed, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "首次选择“合盖运行”时，Dead Awake 会请你输入一次管理员密码，以安装更改睡眠设置的工具。更新后可能会再次请求。";
 "Let it end by itself" = "让它自动结束";
-"In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low." = "在设置中，“空闲时睡眠”会在工作完成后让 Mac 睡眠，“定时关闭”会在设定时间后结束模式。开启“空闲时睡眠”后，添加第一个监视的应用会将“定时关闭”设为 4 小时，以免卡住的应用让 Mac 一直保持唤醒。Mac 过热或电量不足时，模式也会停止。";
 "Avoid packing a running Mac in a closed bag" = "不要把运行中的 Mac 放进封闭的包里";
 "A closed laptop in a bag cools poorly. The protections reduce the risk; they do not remove it. If you must carry it running, prefer a short session and keep an eye on the temperature. You use Dead Awake at your own risk." = "合上的笔记本放在包里散热很差。保护功能可以降低风险，但无法消除风险。如果必须在运行状态下携带，请尽量缩短时间并留意温度。使用 Dead Awake 的风险由你自行承担。";
 "Dead Awake is a fork of %@ by Vladimir Podgornyi." = "Dead Awake 派生自 Vladimir Podgornyi 的 %@。";
 "Source code" = "源代码";
-"Works only with Sleep when idle in Run with Lid Closed." = "仅在“合盖运行”中开启“空闲时睡眠”时生效。";
 "The Mac is on battery, so the wake will not turn the mode on." = "Mac 正在使用电池，唤醒后不会开启该模式。";
-"On for this session, turned on by Wake at." = "已由“唤醒时间”为本次会话开启。";
 "This Mac has no battery." = "此 Mac 没有电池。";
-"Set to 4 hours for watched apps." = "已因监视的应用设为 4 小时。";
-"Will be set to 4 hours for watched apps when the mode ends." = "模式结束后，将因监视的应用设为 4 小时。";
 "%@ The timer keeps counting." = "%@计时器会继续计时。";
+
+/* Main switch and sessions */
+"%@ · %@: %@" = "%@ · %@：%@";
+"%@: %@" = "%@：%@";
+"%lld °C" = "%lld °C";
+"A session started working" = "有会话开始工作";
+"At or above the limit" = "温度达到或超过上限时结束运行";
+"Automatic" = "自动";
+"On" = "开启";
+"Battery temperature limit" = "电池温度上限";
+"Counts from the start of each run" = "每次运行开始时计时";
+"In Automatic, with the lid closed" = "在“自动”模式下合盖时";
+"Keep the screen on while the lid is open" = "开盖时保持屏幕常亮";
+"Kept awake by the switch" = "开关正在阻止睡眠";
+"Kept awake for running work" = "运行中的工作正在阻止睡眠";
+"No session worked for %lld min, so the Mac may sleep." = "已有 %lld 分钟没有会话在工作，因此 Mac 可以进入睡眠。";
+"Normal sleep restored" = "已恢复正常睡眠";
+"Not counted as work yet." = "暂不计为工作。";
+"Only while charging is on, so the Mac sleeps as usual until power is connected." = "已开启“仅在接通电源时运行”，因此在接通电源前 Mac 会照常睡眠。";
+"Running" = "正在运行";
+"Sleep after the work ends" = "工作结束后睡眠";
+"Sleeps in %@" = "%@ 后睡眠";
+"Stays awake with the lid closed until you turn it off." = "合盖时保持唤醒，直到你将其关闭。";
+"Stays awake with the lid closed while work runs, then sleeps." = "有工作运行时合盖保持唤醒，之后进入睡眠。";
+"Stop when the battery gets hot" = "电池过热时停止";
+"The battery reached %lld °C." = "电池温度已达 %lld °C。";
+"Waiting for work" = "等待工作";
+"Wake at did not keep the Mac awake" = "“唤醒时间”未能让 Mac 保持唤醒";
+"working" = "工作中";
+"waiting" = "等待中";
+"finished" = "已完成";
+"Set the switch" = "设置开关";
+"Automatic keeps the Mac awake with the lid closed while work runs, then lets it sleep. On keeps it awake until you turn it off. Off brings normal sleep back." = "“自动”会在有工作运行时让合盖的 Mac 保持唤醒，之后允许其睡眠。“开启”会一直保持唤醒，直到你将其关闭。“关闭”会恢复正常睡眠。";
+"The first time you choose Automatic or On, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "首次选择“自动”或“开启”时，Dead Awake 会请你输入一次管理员密码，以安装更改睡眠设置的工具。更新后可能会再次请求。";
+"In Automatic, the Mac sleeps 5 minutes after the work ends, and Settings can change the wait. Turn off after caps every run. A run also stops when the Mac or its battery gets hot or the battery runs low." = "在“自动”模式下，工作结束 5 分钟后 Mac 会进入睡眠，可在设置中更改等待时间。“定时关闭”会限制每次运行的时长。Mac 或电池过热、电量过低时，运行也会停止。";
+"These apps do not count as work yet. Dead Awake keeps the list for detecting builds." = "这些应用暂不计为工作。Dead Awake 会保留此列表，用于识别构建任务。";

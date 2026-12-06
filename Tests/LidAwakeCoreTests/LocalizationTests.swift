@@ -203,17 +203,17 @@ final class LocalizationTests: XCTestCase {
     func testGlossaryTerms() throws {
         let glossary: [(String, String, String)] = [
             ("Off", "Aus", "Выкл."),
-            ("Keep Screen On", "Bildschirm anlassen", "Не гасить экран"),
-            ("Run with Lid Closed", "Mit geschlossenem Deckel", "С закрытой крышкой"),
+            ("Automatic", "Automatisch", "Авто"),
+            ("On", "An", "Вкл."),
             ("Safety", "Schutz", "Защита"),
-            ("Timer", "Timer", "Таймер"),
-            ("Safety · lid closed only", "Schutz · nur bei geschlossenem Deckel", "Защита · только с закрытой крышкой"),
             ("Stop when the Mac gets hot", "Bei Überhitzung beenden", "Стоп при перегреве"),
             ("Ends the session under thermal pressure", "Wenn der Mac zu heiß wird", "Если Mac перегрелся"),
             ("Stop on low battery", "Bei schwachem Akku beenden", "Стоп при низком заряде"),
             ("When the charge drops below the limit", "Unter der eingestellten Grenze", "Когда заряд ниже порога"),
             ("Pauses on battery, resumes on power", "Pause im Akkubetrieb, weiter am Netzteil", "Пауза на батарее, работа от сети"),
-            ("Counts from the moment you switch on", "Ab dem Einschalten", "Отсчёт с момента включения"),
+            ("Counts from the start of each run", "Ab dem Start jedes Laufs", "Отсчёт с начала каждого запуска"),
+            ("Stop when the battery gets hot", "Bei heißem Akku beenden", "Стоп при нагреве батареи"),
+            ("Sleep after the work ends", "Schlafen nach Arbeitsende", "Сон после окончания работы"),
             ("Only while charging", "Nur am Netzteil", "Только от зарядки"),
             ("Turn off after", "Ausschalten nach", "Выключить через"),
             ("Lock screen when the lid closes", "Beim Zuklappen sperren", "Блокировать при закрытии крышки"),
@@ -248,17 +248,17 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
-    func testSleepWhenIdleStrings() throws {
+    func testKeptAwakeStrings() throws {
         let expected: [String: [String: String]] = [
-            "Sleep when idle": [
-                "de": "Ruhezustand bei Leerlauf",
-                "ru": "Сон после простоя",
-                "zh-Hans": "空闲时睡眠",
+            "Sleep after the work ends": [
+                "de": "Schlafen nach Arbeitsende",
+                "ru": "Сон после окончания работы",
+                "zh-Hans": "工作结束后睡眠",
             ],
-            "After the work is done · for one session": [
-                "de": "Wenn die Arbeit erledigt ist · für eine Sitzung",
-                "ru": "Когда работа закончена · на один сеанс",
-                "zh-Hans": "任务完成后 · 仅限一次会话",
+            "No session worked for %lld min, so the Mac may sleep.": [
+                "de": "Seit %lld\u{00A0}Min. arbeitet keine Sitzung mehr, daher darf der Mac schlafen.",
+                "ru": "%lld\u{00A0}мин ни один сеанс не работал, поэтому Mac может уснуть.",
+                "zh-Hans": "已有 %lld 分钟没有会话在工作，因此 Mac 可以进入睡眠。",
             ],
             "Kept awake by %@": [
                 "de": "Wach gehalten von %@",
@@ -275,10 +275,10 @@ final class LocalizationTests: XCTestCase {
                 "ru": "Не даёт уснуть: клавиатура или мышь",
                 "zh-Hans": "键盘或鼠标操作正在阻止睡眠",
             ],
-            "Idle for %lld of %lld min": [
-                "de": "Leerlauf: %lld von %lld\u{00A0}Min.",
-                "ru": "Простой: %lld из %lld\u{00A0}мин",
-                "zh-Hans": "已空闲 %lld / %lld 分钟",
+            "The battery reached %lld °C.": [
+                "de": "Der Akku hat %lld\u{00A0}°C erreicht.",
+                "ru": "Батарея нагрелась до %lld\u{00A0}°C.",
+                "zh-Hans": "电池温度已达 %lld °C。",
             ],
         ]
         let english = try table("en")
@@ -316,25 +316,25 @@ final class LocalizationTests: XCTestCase {
             ],
             "Clear": ["de": "Löschen", "ru": "Очистить", "zh-Hans": "清除"],
             "No events yet": ["de": "Noch keine Ereignisse", "ru": "Событий пока нет", "zh-Hans": "暂无记录"],
-            "Run with Lid Closed turned on": [
-                "de": "„Mit geschlossenem Deckel“ eingeschaltet",
-                "ru": "Режим «С закрытой крышкой» включён",
-                "zh-Hans": "已开启“合盖运行”",
+            "Kept awake for running work": [
+                "de": "Für laufende Arbeit wach gehalten",
+                "ru": "Не даёт уснуть: идёт работа",
+                "zh-Hans": "运行中的工作正在阻止睡眠",
             ],
-            "Run with Lid Closed turned off": [
-                "de": "„Mit geschlossenem Deckel“ ausgeschaltet",
-                "ru": "Режим «С закрытой крышкой» выключен",
-                "zh-Hans": "已关闭“合盖运行”",
+            "Kept awake by the switch": [
+                "de": "Vom Schalter wach gehalten",
+                "ru": "Не даёт уснуть: переключатель",
+                "zh-Hans": "开关正在阻止睡眠",
             ],
-            "Keep Screen On turned on": [
-                "de": "„Bildschirm anlassen“ eingeschaltet",
-                "ru": "Режим «Не гасить экран» включён",
-                "zh-Hans": "已开启“保持屏幕常亮”",
+            "Normal sleep restored": [
+                "de": "Normaler Ruhezustand wiederhergestellt",
+                "ru": "Обычный сон восстановлен",
+                "zh-Hans": "已恢复正常睡眠",
             ],
-            "Keep Screen On turned off": [
-                "de": "„Bildschirm anlassen“ ausgeschaltet",
-                "ru": "Режим «Не гасить экран» выключен",
-                "zh-Hans": "已关闭“保持屏幕常亮”",
+            "Wake at did not keep the Mac awake": [
+                "de": "„Aufwachen um“ hat den Mac nicht wach gehalten",
+                "ru": "«Проснуться в» не удержало Mac от сна",
+                "zh-Hans": "“唤醒时间”未能让 Mac 保持唤醒",
             ],
             "Paused": ["de": "Pausiert", "ru": "Пауза", "zh-Hans": "已暂停"],
             "Resumed": ["de": "Fortgesetzt", "ru": "Режим продолжен", "zh-Hans": "已恢复"],
@@ -379,10 +379,10 @@ final class LocalizationTests: XCTestCase {
 
     func testSettingNoticeStrings() throws {
         let expected: [String: [String: String]] = [
-            "Works only with Sleep when idle in Run with Lid Closed.": [
-                "de": "Wirkt nur mit „Ruhezustand bei Leerlauf“ in „Mit geschlossenem Deckel“.",
-                "ru": "Действует только при «Сон после простоя» в режиме «С закрытой крышкой».",
-                "zh-Hans": "仅在“合盖运行”中开启“空闲时睡眠”时生效。",
+            "Not counted as work yet.": [
+                "de": "Zählt noch nicht als Arbeit.",
+                "ru": "Пока не считается работой.",
+                "zh-Hans": "暂不计为工作。",
             ],
             "The Mac is on battery, so the wake will not turn the mode on.": [
                 "de": "Der Mac läuft mit Akku, daher schaltet das Aufwachen den Modus nicht ein.",
@@ -394,25 +394,10 @@ final class LocalizationTests: XCTestCase {
                 "ru": "Если Mac спит, каждый день, только от сети",
                 "zh-Hans": "如果 Mac 处于睡眠，每天，仅在接通电源时",
             ],
-            "On for this session, turned on by Wake at.": [
-                "de": "Für diese Sitzung an, eingeschaltet durch „Aufwachen um“.",
-                "ru": "Включён на этот сеанс через «Проснуться в».",
-                "zh-Hans": "已由“唤醒时间”为本次会话开启。",
-            ],
             "%@ The timer keeps counting.": [
                 "de": "%@ Der Timer läuft weiter.",
                 "ru": "%@ Таймер продолжает считать.",
                 "zh-Hans": "%@计时器会继续计时。",
-            ],
-            "Set to 4 hours for watched apps.": [
-                "de": "Für beobachtete Apps auf 4\u{00A0}Stunden gestellt.",
-                "ru": "Стоит на 4\u{00A0}часа для программ под наблюдением.",
-                "zh-Hans": "已因监视的应用设为 4 小时。",
-            ],
-            "Will be set to 4 hours for watched apps when the mode ends.": [
-                "de": "Wird für beobachtete Apps auf 4\u{00A0}Stunden gestellt, wenn der Modus endet.",
-                "ru": "Встанет на 4\u{00A0}часа для программ под наблюдением, когда режим выключится.",
-                "zh-Hans": "模式结束后，将因监视的应用设为 4 小时。",
             ],
             "This Mac has no battery.": [
                 "de": "Dieser Mac hat keinen Akku.",
@@ -429,6 +414,8 @@ final class LocalizationTests: XCTestCase {
         }
         XCTAssertNil(english["Every day, on power only"])
         XCTAssertNil(english["After the work is done"])
+        XCTAssertNil(english["Run with Lid Closed"])
+        XCTAssertNil(english["Keep Screen On"])
     }
 
     func testBatteryLimitNoticeWithOnlyWhileCharging() throws {
@@ -509,21 +496,15 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
-    /// Mode names and the main settings in the languages added with 1.2. Login Items, General,
+    /// Switch positions and the main settings in the languages added with 1.2. Login Items, General,
     /// System Settings, Appearance and Open at Login are the names System Settings uses.
     func testGlossaryTermsInTheNewLanguages() throws {
         let glossary: [String: [String]] = [
             //                       ja, fr, es, pt-BR, ko, it
             "Off": ["オフ", "Désactivé", "Desactivado", "Desativado", "끔", "Disattivato"],
-            "Keep Screen On": [
-                "画面を消さない", "Garder l’écran allumé", "Mantener la pantalla encendida",
-                "Manter a tela ligada", "화면 켜두기", "Schermo sempre acceso",
-            ],
-            "Run with Lid Closed": [
-                "蓋を閉じたまま", "Capot fermé", "Con la tapa cerrada", "Com a tampa fechada", "덮개 닫고 실행", "A\u{00A0}coperchio chiuso",
-            ],
+            "Automatic": ["自動", "Automatique", "Automático", "Automático", "자동", "Automatico"],
+            "On": ["オン", "Activé", "Activado", "Ativado", "켬", "Attivato"],
             "Safety": ["保護", "Protections", "Protecciones", "Proteções", "보호", "Protezioni"],
-            "Timer": ["タイマー", "Minuteur", "Temporizador", "Timer", "타이머", "Timer"],
             "Sleep and wake": [
                 "スリープとスリープ解除", "Suspension et réactivation", "Reposo y activación", "Repouso e despertar",
                 "잠자기 및 깨우기", "Standby e riattivazione",
@@ -533,8 +514,9 @@ final class LocalizationTests: XCTestCase {
                 "電源接続時のみ", "Sur secteur uniquement", "Solo con corriente", "Só na tomada", "전원 연결 시에만", "Solo con alimentatore",
             ],
             "Turn off after": ["自動オフ", "Désactiver après", "Desactivar tras", "Desativar após", "자동 끄기", "Disattiva dopo"],
-            "Sleep when idle": [
-                "アイドル時にスリープ", "Suspendre si inactif", "Reposo por inactividad", "Repousar se ocioso", "유휴 시 잠자기", "Standby se inattivo",
+            "Sleep after the work ends": [
+                "作業終了後にスリープ", "Suspendre après la fin du travail", "Reposo al terminar el trabajo", "Repousar ao fim do trabalho",
+                "작업이 끝나면 잠자기", "Standby a fine lavoro",
             ],
             "Wake at": ["スリープ解除時刻", "Réactiver à", "Activar a las", "Despertar às", "깨우기 시각", "Riattiva alle"],
             "Launch at login": [

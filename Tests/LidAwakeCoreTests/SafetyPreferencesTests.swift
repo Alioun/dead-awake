@@ -1,3 +1,4 @@
+import Combine
 import LidAwakeShared
 import XCTest
 @testable import LidAwakeCore
@@ -18,34 +19,95 @@ final class SafetyPreferencesTests: XCTestCase {
         super.tearDown()
     }
 
+    func testDefaults() {
+        let preferences = SafetyPreferences(defaults: defaults)
+        XCTAssertEqual(preferences.mainSwitch, .automatic, "A fresh install starts in Automatic")
+        XCTAssertEqual(preferences.workEndGraceMinutes, 5)
+        XCTAssertEqual(preferences.workEndGraceSeconds, 300)
+        XCTAssertFalse(preferences.timerEnabled)
+        XCTAssertNil(preferences.timerLimit)
+        XCTAssertEqual(preferences.timerSeconds, 7200)
+        XCTAssertTrue(preferences.batteryLimitEnabled)
+        XCTAssertEqual(preferences.batteryLimitPercent, 20)
+        XCTAssertTrue(preferences.thermalProtectionEnabled)
+        XCTAssertTrue(preferences.batteryTemperatureLimitEnabled)
+        XCTAssertEqual(preferences.batteryTemperatureLimitCelsius, 45)
+        XCTAssertEqual(preferences.batteryTemperatureLimit, 45)
+        XCTAssertTrue(preferences.chargingOnlyEnabled)
+        XCTAssertTrue(preferences.lockOnLidCloseEnabled)
+        XCTAssertFalse(preferences.keepScreenOnEnabled)
+        XCTAssertEqual(preferences.watchedAppPaths, [])
+    }
+
+    func testEverySettingIsStored() {
+        let preferences = SafetyPreferences(defaults: defaults)
+        preferences.mainSwitch = .on
+        preferences.workEndGraceMinutes = 15
+        preferences.batteryTemperatureLimitEnabled = false
+        preferences.batteryTemperatureLimitCelsius = 50
+        preferences.keepScreenOnEnabled = true
+        preferences.watchedAppPaths = ["/Applications/Editor.app"]
+
+        let reloaded = SafetyPreferences(defaults: defaults)
+        XCTAssertEqual(reloaded.mainSwitch, .on)
+        XCTAssertEqual(reloaded.workEndGraceMinutes, 15)
+        XCTAssertFalse(reloaded.batteryTemperatureLimitEnabled)
+        XCTAssertNil(reloaded.batteryTemperatureLimit)
+        XCTAssertEqual(reloaded.batteryTemperatureLimitCelsius, 50)
+        XCTAssertTrue(reloaded.keepScreenOnEnabled)
+        XCTAssertEqual(reloaded.watchedAppPaths, ["/Applications/Editor.app"])
+    }
+
+    func testUnknownSwitchPositionReadsAsAutomatic() {
+        defaults.set("lid-closed", forKey: SafetyPreferences.Key.mainSwitch)
+        XCTAssertEqual(SafetyPreferences(defaults: defaults).mainSwitch, .automatic)
+    }
+
     func testValuesBelowRangeReadAsLowest() {
         defaults.set(0, forKey: SafetyPreferences.Key.timerSeconds)
         defaults.set(-5, forKey: SafetyPreferences.Key.batteryLimitPercent)
-        defaults.set(0, forKey: SafetyPreferences.Key.idleSleepMinutes)
+        defaults.set(0, forKey: SafetyPreferences.Key.workEndGraceMinutes)
+        defaults.set(10, forKey: SafetyPreferences.Key.batteryTemperatureLimitCelsius)
         let preferences = SafetyPreferences(defaults: defaults)
         XCTAssertEqual(preferences.timerSeconds, 60)
         XCTAssertEqual(preferences.batteryLimitPercent, 1)
-        XCTAssertEqual(preferences.idleSleepMinutes, 1)
+        XCTAssertEqual(preferences.workEndGraceMinutes, 1)
+        XCTAssertEqual(preferences.batteryTemperatureLimitCelsius, 30)
     }
 
     func testValuesAboveRangeReadAsHighest() {
         defaults.set(100_000, forKey: SafetyPreferences.Key.timerSeconds)
         defaults.set(150, forKey: SafetyPreferences.Key.batteryLimitPercent)
-        defaults.set(1000, forKey: SafetyPreferences.Key.idleSleepMinutes)
+        defaults.set(1000, forKey: SafetyPreferences.Key.workEndGraceMinutes)
+        defaults.set(90, forKey: SafetyPreferences.Key.batteryTemperatureLimitCelsius)
         let preferences = SafetyPreferences(defaults: defaults)
         XCTAssertEqual(preferences.timerSeconds, 86_400)
         XCTAssertEqual(preferences.batteryLimitPercent, 100)
-        XCTAssertEqual(preferences.idleSleepMinutes, 240)
+        XCTAssertEqual(preferences.workEndGraceMinutes, 240)
+        XCTAssertEqual(preferences.batteryTemperatureLimitCelsius, 60)
     }
 
     func testValuesInRangeAreKept() {
         defaults.set(5400, forKey: SafetyPreferences.Key.timerSeconds)
         defaults.set(35, forKey: SafetyPreferences.Key.batteryLimitPercent)
-        defaults.set(45, forKey: SafetyPreferences.Key.idleSleepMinutes)
+        defaults.set(12, forKey: SafetyPreferences.Key.workEndGraceMinutes)
+        defaults.set(42, forKey: SafetyPreferences.Key.batteryTemperatureLimitCelsius)
         let preferences = SafetyPreferences(defaults: defaults)
         XCTAssertEqual(preferences.timerSeconds, 5400)
         XCTAssertEqual(preferences.batteryLimitPercent, 35)
-        XCTAssertEqual(preferences.idleSleepMinutes, 45)
+        XCTAssertEqual(preferences.workEndGraceMinutes, 12)
+        XCTAssertEqual(preferences.batteryTemperatureLimitCelsius, 42)
+    }
+
+    func testChoicesSitInTheirRanges() {
+        for minutes in SafetyPreferences.workEndGraceChoices {
+            XCTAssertTrue(SafetyPreferences.workEndGraceRange.contains(minutes), "\(minutes)")
+        }
+        for celsius in SafetyPreferences.batteryTemperatureChoices {
+            XCTAssertTrue(SafetyPreferences.batteryTemperatureRange.contains(celsius), "\(celsius)")
+        }
+        XCTAssertTrue(SafetyPreferences.workEndGraceChoices.contains(5))
+        XCTAssertTrue(SafetyPreferences.batteryTemperatureChoices.contains(45))
     }
 
     func testClampedValuesAreAcceptedByTheHelper() {
@@ -53,9 +115,25 @@ final class SafetyPreferencesTests: XCTestCase {
         defaults.set(true, forKey: SafetyPreferences.Key.timerEnabled)
         defaults.set(0, forKey: SafetyPreferences.Key.batteryLimitPercent)
         defaults.set(true, forKey: SafetyPreferences.Key.batteryLimitEnabled)
-        defaults.set(0, forKey: SafetyPreferences.Key.idleSleepMinutes)
-        defaults.set(true, forKey: SafetyPreferences.Key.idleSleepEnabled)
+        defaults.set(false, forKey: SafetyPreferences.Key.chargingOnlyEnabled)
         XCTAssertTrue(SafetyPreferences(defaults: defaults).helperSettings.isValid)
+    }
+
+    func testTheHelperNeverCountsIdleTimeOrWatchedApps() {
+        let preferences = SafetyPreferences(defaults: defaults)
+        preferences.watchedAppPaths = ["/Applications/Editor.app"]
+        preferences.workEndGraceMinutes = 30
+        XCTAssertEqual(preferences.helperSettings.idleSleepMinutes, 0)
+        XCTAssertEqual(preferences.helperSettings.watchedAppPaths, [])
+    }
+
+    func testTimerCapIsSentOnlyWhenOn() {
+        let preferences = SafetyPreferences(defaults: defaults)
+        preferences.timerSeconds = 3600
+        XCTAssertEqual(preferences.helperSettings.timerSeconds, 0)
+        preferences.timerEnabled = true
+        XCTAssertEqual(preferences.timerLimit, 3600)
+        XCTAssertEqual(preferences.helperSettings.timerSeconds, 3600)
     }
 
     func testThermalStopAtFairIsNeverSent() {
@@ -65,417 +143,28 @@ final class SafetyPreferencesTests: XCTestCase {
         XCTAssertFalse(preferences.helperSettings.thermalStopAtFair)
     }
 
-    func testIdleSleepIsSentOnlyWhenOn() {
+    func testOnlyHelperSettingsFireChanges() {
         let preferences = SafetyPreferences(defaults: defaults)
-        XCTAssertFalse(preferences.idleSleepEnabled)
-        XCTAssertEqual(preferences.helperSettings.idleSleepMinutes, 0)
+        var fired = 0
+        let subscription = preferences.changes.sink { fired += 1 }
+        defer { subscription.cancel() }
 
-        preferences.idleSleepEnabled = true
-        preferences.idleSleepMinutes = 30
-        XCTAssertEqual(preferences.helperSettings.idleSleepMinutes, 30)
-
-        preferences.idleSleepEnabled = false
-        XCTAssertEqual(preferences.helperSettings.idleSleepMinutes, 0)
-        XCTAssertEqual(preferences.idleSleepMinutes, 30)
-    }
-
-    func testFirstWatchedAppTurnsTimerOnForFourHours() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
-        XCTAssertFalse(preferences.timerEnabled)
-
+        preferences.mainSwitch = .on
+        preferences.workEndGraceMinutes = 10
+        preferences.batteryTemperatureLimitEnabled = false
+        preferences.batteryTemperatureLimitCelsius = 50
+        preferences.lockOnLidCloseEnabled = false
+        preferences.keepScreenOnEnabled = true
         preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 14_400)
-        XCTAssertTrue(preferences.showsWatchedAppsTimerNote)
-        XCTAssertEqual(preferences.helperSettings.timerSeconds, 14_400)
+        XCTAssertEqual(fired, 0)
 
-        let reread = SafetyPreferences(defaults: defaults)
-        XCTAssertTrue(reread.timerEnabled)
-        XCTAssertEqual(reread.timerSeconds, 14_400)
-        XCTAssertTrue(reread.showsWatchedAppsTimerNote)
-    }
-
-    func testFirstWatchedAppKeepsTimerThatIsAlreadyOn() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
         preferences.timerEnabled = true
         preferences.timerSeconds = 3600
-
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 3600)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerNote)
-    }
-
-    func testTimerTurnedOffByUserStaysOffWhenMoreAppsAreAdded() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        preferences.timerEnabled = false
-        XCTAssertFalse(preferences.showsWatchedAppsTimerNote)
-
-        preferences.watchedAppPaths = ["/Applications/Editor.app", "/Applications/Utilities/Terminal.app"]
-        XCTAssertFalse(preferences.timerEnabled)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerNote)
-
-        preferences.watchedAppPaths = ["/Applications/Utilities/Terminal.app"]
-        XCTAssertFalse(preferences.timerEnabled)
-    }
-
-    func testEmptiedListTurnsTimerOnAgainForTheNextFirstApp() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        preferences.timerEnabled = false
-        preferences.timerSeconds = 1800
-
-        preferences.watchedAppPaths = []
-        XCTAssertFalse(preferences.timerEnabled)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerNote)
-
-        preferences.watchedAppPaths = ["/Applications/Utilities/Terminal.app"]
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 14_400)
-        XCTAssertTrue(preferences.showsWatchedAppsTimerNote)
-
-        preferences.watchedAppPaths = []
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerNote)
-    }
-
-    func testFirstWatchedAppDuringModeWaitsForModeToEnd() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
-        var changeCount = 0
-        let subscription = preferences.changes.sink { changeCount += 1 }
-        preferences.modeIsOn = true
-
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        XCTAssertFalse(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 7200)
-        XCTAssertEqual(preferences.helperSettings.timerSeconds, 0)
-        XCTAssertTrue(preferences.showsWatchedAppsTimerPendingNote)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerNote)
-        XCTAssertEqual(changeCount, 1)
-
-        preferences.watchedAppPaths = ["/Applications/Editor.app", "/Applications/Utilities/Terminal.app"]
-        XCTAssertFalse(preferences.timerEnabled)
-        XCTAssertTrue(preferences.showsWatchedAppsTimerPendingNote)
-
-        preferences.modeIsOn = false
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 14_400)
-        XCTAssertTrue(preferences.showsWatchedAppsTimerNote)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerPendingNote)
-        subscription.cancel()
-    }
-
-    func testTimerTurnedOnByUserDuringModeIsKept() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
-        preferences.modeIsOn = true
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-
-        preferences.timerSeconds = 3600
-        preferences.timerEnabled = true
-        XCTAssertFalse(preferences.showsWatchedAppsTimerPendingNote)
-        preferences.modeIsOn = false
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 3600)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerNote)
-
-        preferences.timerEnabled = false
-        preferences.modeIsOn = true
-        preferences.modeIsOn = false
-        XCTAssertFalse(preferences.timerEnabled)
-    }
-
-    func testTimerTurnedOnAndOffByUserDuringModeStaysOff() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
-        preferences.modeIsOn = true
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-
-        preferences.timerEnabled = true
-        preferences.timerEnabled = false
-        preferences.modeIsOn = false
-        XCTAssertFalse(preferences.timerEnabled)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerNote)
-    }
-
-    func testListEmptiedDuringModeLeavesTimerOff() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
-        preferences.modeIsOn = true
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-
-        preferences.watchedAppPaths = []
-        XCTAssertFalse(preferences.showsWatchedAppsTimerPendingNote)
-        preferences.modeIsOn = false
-        XCTAssertFalse(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 7200)
-
-        preferences.modeIsOn = true
-        preferences.watchedAppPaths = ["/Applications/Utilities/Terminal.app"]
-        preferences.modeIsOn = false
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 14_400)
-    }
-
-    func testPendingTimerIsSetAtNextLaunch() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
-        preferences.modeIsOn = true
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-
-        let relaunched = SafetyPreferences(defaults: defaults)
-        XCTAssertTrue(relaunched.timerEnabled)
-        XCTAssertEqual(relaunched.timerSeconds, 14_400)
-        XCTAssertTrue(relaunched.showsWatchedAppsTimerNote)
-        XCTAssertFalse(relaunched.showsWatchedAppsTimerPendingNote)
-    }
-
-    func testWatchedAppsWithSleepWhenIdleOffLeaveTimerAlone() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        XCTAssertFalse(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 7200)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerNote)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerPendingNote)
-
-        preferences.modeIsOn = true
-        preferences.watchedAppPaths = []
-        preferences.watchedAppPaths = ["/Applications/Utilities/Terminal.app"]
-        XCTAssertFalse(preferences.showsWatchedAppsTimerPendingNote)
-        preferences.modeIsOn = false
-        XCTAssertFalse(preferences.timerEnabled)
-    }
-
-    func testTurningSleepWhenIdleOnWithWatchedAppsTurnsTimerOnForFourHours() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        var changeCount = 0
-        let subscription = preferences.changes.sink { changeCount += 1 }
-
-        preferences.idleSleepEnabled = true
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 14_400)
-        XCTAssertTrue(preferences.showsWatchedAppsTimerNote)
-        XCTAssertEqual(changeCount, 1)
-        XCTAssertEqual(preferences.helperSettings.timerSeconds, 14_400)
-        subscription.cancel()
-    }
-
-    func testTurningSleepWhenIdleOnKeepsTimerThatIsAlreadyOn() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.timerEnabled = true
-        preferences.timerSeconds = 3600
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-
-        preferences.idleSleepEnabled = true
-        XCTAssertEqual(preferences.timerSeconds, 3600)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerNote)
-
-        preferences.timerEnabled = false
-        preferences.idleSleepEnabled = false
-        preferences.idleSleepEnabled = true
-        XCTAssertFalse(preferences.timerEnabled, "Offered once, when the two first met")
-    }
-
-    func testTimerIsOfferedOnceWhileTheListStaysFilled() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        preferences.idleSleepEnabled = true
-        preferences.timerEnabled = false
-
-        preferences.idleSleepEnabled = false
-        preferences.idleSleepEnabled = true
-        XCTAssertFalse(preferences.timerEnabled)
-
-        let relaunched = SafetyPreferences(defaults: defaults)
-        relaunched.idleSleepEnabled = false
-        relaunched.idleSleepEnabled = true
-        XCTAssertFalse(relaunched.timerEnabled)
-
-        relaunched.watchedAppPaths = []
-        relaunched.watchedAppPaths = ["/Applications/Utilities/Terminal.app"]
-        XCTAssertTrue(relaunched.timerEnabled)
-        XCTAssertEqual(relaunched.timerSeconds, 14_400)
-    }
-
-    func testTurningSleepWhenIdleOnDuringModeWaitsForModeToEnd() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        preferences.modeIsOn = true
-
-        preferences.idleSleepEnabled = true
-        XCTAssertFalse(preferences.timerEnabled)
-        XCTAssertTrue(preferences.showsWatchedAppsTimerPendingNote)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerNote)
-
-        preferences.modeIsOn = false
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 14_400)
-        XCTAssertTrue(preferences.showsWatchedAppsTimerNote)
-    }
-
-    func testTurningSleepWhenIdleOffDropsTheWaitingTimer() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
-        preferences.modeIsOn = true
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        XCTAssertTrue(preferences.showsWatchedAppsTimerPendingNote)
-
-        preferences.idleSleepEnabled = false
-        XCTAssertFalse(preferences.showsWatchedAppsTimerPendingNote)
-        preferences.modeIsOn = false
-        XCTAssertFalse(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 7200)
-    }
-
-    func testSleepWhenIdleEndedWithTheSessionKeepsTheWaitingTimer() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
-        preferences.modeIsOn = true
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-
-        preferences.endIdleSleepSession()
-        preferences.modeIsOn = false
-        XCTAssertFalse(preferences.idleSleepEnabled)
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 14_400)
-    }
-
-    func testSleepWhenIdleForOneSessionLeavesTimerAlone() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-
-        preferences.beginIdleSleepSession()
-        XCTAssertTrue(preferences.idleSleepEnabled)
-        XCTAssertFalse(preferences.timerEnabled)
-        preferences.modeIsOn = true
-        preferences.watchedAppPaths = []
-        preferences.watchedAppPaths = ["/Applications/Utilities/Terminal.app"]
-        XCTAssertFalse(preferences.showsWatchedAppsTimerPendingNote)
-        preferences.endIdleSleepSession()
-        preferences.modeIsOn = false
-        XCTAssertFalse(preferences.timerEnabled)
-
-        preferences.idleSleepEnabled = true
-        XCTAssertTrue(preferences.timerEnabled, "Turned on by the user, it counts")
-        XCTAssertEqual(preferences.timerSeconds, 14_400)
-    }
-
-    func testListKeptFromAnOlderVersionNeverGetsTheTimer() {
-        defaults.set(["/Applications/Editor.app"], forKey: "watchedAppPaths")
-        let preferences = SafetyPreferences(defaults: defaults)
-
-        preferences.idleSleepEnabled = true
-        XCTAssertFalse(preferences.timerEnabled)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerNote)
-        XCTAssertFalse(preferences.showsWatchedAppsTimerPendingNote)
-
-        preferences.watchedAppPaths = ["/Applications/Editor.app", "/Applications/Utilities/Terminal.app"]
-        preferences.idleSleepEnabled = false
-        preferences.modeIsOn = true
-        preferences.idleSleepEnabled = true
-        XCTAssertFalse(preferences.showsWatchedAppsTimerPendingNote)
-        preferences.modeIsOn = false
-        XCTAssertFalse(preferences.timerEnabled)
-
-        let relaunched = SafetyPreferences(defaults: defaults)
-        relaunched.idleSleepEnabled = false
-        relaunched.idleSleepEnabled = true
-        XCTAssertFalse(relaunched.timerEnabled)
-        XCTAssertEqual(relaunched.timerSeconds, 7200)
-    }
-
-    func testListKeptFromAnOlderVersionWithSleepWhenIdleOnNeverGetsTheTimer() {
-        defaults.set(["/Applications/Editor.app"], forKey: "watchedAppPaths")
-        defaults.set(true, forKey: "idleSleepEnabled")
-        let preferences = SafetyPreferences(defaults: defaults)
-        XCTAssertFalse(preferences.timerEnabled)
-
-        let relaunched = SafetyPreferences(defaults: defaults)
-        relaunched.idleSleepEnabled = false
-        relaunched.idleSleepEnabled = true
-        XCTAssertFalse(relaunched.timerEnabled)
-    }
-
-    func testEmptyListFromAnOlderVersionFollowsTheUsualRule() {
-        defaults.set([String](), forKey: "watchedAppPaths")
-        defaults.set(true, forKey: "idleSleepEnabled")
-        let preferences = SafetyPreferences(defaults: defaults)
-
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 14_400)
-        XCTAssertTrue(preferences.showsWatchedAppsTimerNote)
-    }
-
-    func testListKeptFromAnOlderVersionThenRefilledFollowsTheUsualRule() {
-        defaults.set(["/Applications/Editor.app"], forKey: "watchedAppPaths")
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
-        XCTAssertFalse(preferences.timerEnabled)
-
-        preferences.watchedAppPaths = []
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        XCTAssertTrue(preferences.timerEnabled)
-        XCTAssertEqual(preferences.timerSeconds, 14_400)
-        XCTAssertTrue(preferences.showsWatchedAppsTimerNote)
-    }
-
-    func testListFilledAfterTheFirstLaunchIsNotTakenForAnOldOne() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.watchedAppPaths = ["/Applications/Editor.app"]
-        XCTAssertFalse(preferences.timerEnabled, "Sleep when idle is off")
-
-        let relaunched = SafetyPreferences(defaults: defaults)
-        relaunched.idleSleepEnabled = true
-        XCTAssertTrue(relaunched.timerEnabled)
-        XCTAssertEqual(relaunched.timerSeconds, 14_400)
-    }
-
-    func testWatchedAppsAreStoredAndSentOnlyWithIdleSleep() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        XCTAssertEqual(preferences.watchedAppPaths, [])
-        XCTAssertEqual(preferences.helperSettings.watchedAppPaths, [])
-
-        preferences.watchedAppPaths = ["/Applications/Editor.app", "/Applications/Utilities/Console.app"]
-        XCTAssertEqual(defaults.stringArray(forKey: "watchedAppPaths"), preferences.watchedAppPaths)
-        XCTAssertEqual(preferences.helperSettings.watchedAppPaths, [], "Sleep when idle is off")
-
-        preferences.idleSleepEnabled = true
-        XCTAssertEqual(preferences.helperSettings.watchedAppPaths, ["/Applications/Editor.app", "/Applications/Utilities/Console.app"])
-        XCTAssertEqual(SafetyPreferences(defaults: defaults).watchedAppPaths, preferences.watchedAppPaths)
-    }
-
-    func testWatchedAppsTheHelperWouldRefuseAreLeftOut() {
-        defaults.set(
-            ["/Applications/Editor.app", "Editor.app", "/Applications/Editor", "/Applications/Editor.app"]
-                + (1...25).map { "/Applications/App\($0).app" },
-            forKey: "watchedAppPaths"
-        )
-        defaults.set(true, forKey: "idleSleepEnabled")
-        let settings = SafetyPreferences(defaults: defaults).helperSettings
-        XCTAssertEqual(settings.watchedAppPaths.count, WatchedApps.maximumCount)
-        XCTAssertEqual(settings.watchedAppPaths.first, "/Applications/Editor.app")
-        XCTAssertEqual(settings.watchedAppPaths[1], "/Applications/App1.app")
-        XCTAssertTrue(settings.isValid)
-
-        defaults.set("not a list", forKey: "watchedAppPaths")
-        XCTAssertEqual(SafetyPreferences(defaults: defaults).watchedAppPaths, [])
-    }
-
-    func testIdleSleepChoicesAreAcceptedByTheHelper() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
-        for minutes in SafetyPreferences.idleSleepChoices {
-            preferences.idleSleepMinutes = minutes
-            XCTAssertTrue(preferences.helperSettings.isValid, "\(minutes)")
-        }
+        preferences.batteryLimitEnabled = false
+        preferences.batteryLimitPercent = 30
+        preferences.thermalProtectionEnabled = false
+        preferences.chargingOnlyEnabled = false
+        XCTAssertEqual(fired, 6)
     }
 
     func testOnlyWhileChargingSendsNoBatteryLimit() {
@@ -519,45 +208,5 @@ final class SafetyPreferencesTests: XCTestCase {
         let reloaded = SafetyPreferences(defaults: defaults)
         XCTAssertTrue(reloaded.batteryLimitEnabled)
         XCTAssertEqual(reloaded.batteryLimitPercent, 40)
-    }
-
-    func testDefaults() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        XCTAssertEqual(preferences.timerSeconds, 7200)
-        XCTAssertEqual(preferences.batteryLimitPercent, 20)
-        XCTAssertFalse(preferences.idleSleepEnabled)
-        XCTAssertEqual(preferences.idleSleepMinutes, 20)
-    }
-
-    func testEndingIdleSleepSessionKeepsMinutesAndSendsNothing() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.idleSleepEnabled = true
-        preferences.idleSleepMinutes = 30
-        var fired = 0
-        let subscription = preferences.changes.sink { fired += 1 }
-
-        preferences.endIdleSleepSession()
-        subscription.cancel()
-        XCTAssertFalse(preferences.idleSleepEnabled)
-        XCTAssertEqual(preferences.idleSleepMinutes, 30)
-        XCTAssertEqual(preferences.helperSettings.idleSleepMinutes, 0)
-        XCTAssertEqual(fired, 0)
-
-        let reloaded = SafetyPreferences(defaults: defaults)
-        XCTAssertFalse(reloaded.idleSleepEnabled)
-        XCTAssertEqual(reloaded.idleSleepMinutes, 30)
-    }
-
-    func testChangesFireAgainAfterEndingIdleSleepSession() {
-        let preferences = SafetyPreferences(defaults: defaults)
-        preferences.endIdleSleepSession()
-        var fired = 0
-        let subscription = preferences.changes.sink { fired += 1 }
-
-        preferences.idleSleepEnabled = true
-        preferences.endIdleSleepSession()
-        preferences.idleSleepEnabled = true
-        subscription.cancel()
-        XCTAssertEqual(fired, 2)
     }
 }

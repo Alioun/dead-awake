@@ -5,62 +5,52 @@ import XCTest
 final class StatusLineTests: XCTestCase {
     private let eightyMinutes: TimeInterval = 80 * 60
 
+    private func line(
+        _ mode: MainSwitch,
+        holding: Bool = true,
+        paused: Bool = false,
+        sleepsIn: TimeInterval? = nil,
+        timer: TimeInterval? = nil,
+        battery: BatteryLevel = .percent(82)
+    ) -> String? {
+        StatusLine.text(mode: mode, isHolding: holding, isPaused: paused, sleepsIn: sleepsIn, timerRemaining: timer, battery: battery)
+    }
+
     func testOffShowsNothing() {
-        XCTAssertNil(StatusLine.text(mode: .off, isPaused: false, timerRemaining: nil, battery: .percent(82)))
+        XCTAssertNil(line(.off))
+        XCTAssertNil(line(.off, holding: false))
     }
 
-    func testKeepScreenOnWithoutTimer() {
-        XCTAssertEqual(
-            StatusLine.text(mode: .keepScreenOn, isPaused: false, timerRemaining: nil, battery: .percent(82)),
-            "Screen stays on"
-        )
+    func testAutomaticWithoutWorkWaits() {
+        XCTAssertEqual(line(.automatic, holding: false), "Waiting for work")
     }
 
-    func testKeepScreenOnWithTimer() {
-        XCTAssertEqual(
-            StatusLine.text(mode: .keepScreenOn, isPaused: false, timerRemaining: eightyMinutes, battery: .percent(82)),
-            "1 h 20 min left"
-        )
+    func testHoldingShowsTheBattery() {
+        XCTAssertEqual(line(.automatic), "Battery 82%")
+        XCTAssertEqual(line(.on), "Battery 82%")
     }
 
-    func testLidClosedWithTimer() {
-        XCTAssertEqual(
-            StatusLine.text(mode: .lidClosed, isPaused: false, timerRemaining: eightyMinutes, battery: .percent(82)),
-            "1 h 20 min left · Battery 82%"
-        )
+    func testHoldingWithTimer() {
+        XCTAssertEqual(line(.on, timer: eightyMinutes), "1 h 20 min left · Battery 82%")
     }
 
-    func testLidClosedWithoutTimer() {
-        XCTAssertEqual(
-            StatusLine.text(mode: .lidClosed, isPaused: false, timerRemaining: nil, battery: .percent(82)),
-            "Battery 82%"
-        )
+    func testGraceAfterTheWorkComesFirst() {
+        XCTAssertEqual(line(.automatic, sleepsIn: 4 * 60 + 10, timer: eightyMinutes), "Sleeps in 5 min · 1 h 20 min left · Battery 82%")
     }
 
-    func testLidClosedPaused() {
-        XCTAssertEqual(
-            StatusLine.text(mode: .lidClosed, isPaused: true, timerRemaining: eightyMinutes, battery: .percent(82)),
-            "Paused · on battery"
-        )
+    func testPausedOnBattery() {
+        XCTAssertEqual(line(.automatic, paused: true, timer: eightyMinutes), "Paused · on battery")
+        XCTAssertEqual(line(.on, holding: false, paused: true), "Paused · on battery")
     }
 
     func testUnreadableBattery() {
-        XCTAssertEqual(
-            StatusLine.text(mode: .lidClosed, isPaused: false, timerRemaining: eightyMinutes, battery: .unknown),
-            "1 h 20 min left · Battery unknown"
-        )
-        XCTAssertEqual(
-            StatusLine.text(mode: .lidClosed, isPaused: false, timerRemaining: nil, battery: .unknown),
-            "Battery unknown"
-        )
+        XCTAssertEqual(line(.on, timer: eightyMinutes, battery: .unknown), "1 h 20 min left · Battery unknown")
+        XCTAssertEqual(line(.on, battery: .unknown), "Battery unknown")
     }
 
     func testMacWithoutBattery() {
-        XCTAssertEqual(
-            StatusLine.text(mode: .lidClosed, isPaused: false, timerRemaining: eightyMinutes, battery: .none),
-            "1 h 20 min left"
-        )
-        XCTAssertNil(StatusLine.text(mode: .lidClosed, isPaused: false, timerRemaining: nil, battery: .none))
+        XCTAssertEqual(line(.on, timer: eightyMinutes, battery: .none), "1 h 20 min left")
+        XCTAssertNil(line(.on, battery: .none))
     }
 
     func testRemainingTimeRoundsUpToMinutes() {
@@ -69,13 +59,44 @@ final class StatusLineTests: XCTestCase {
         XCTAssertEqual(DurationFormat.remaining(7200), "2 h")
         XCTAssertEqual(DurationFormat.remaining(4741), "1 h 20 min")
     }
+
+    func testCelsius() {
+        XCTAssertEqual(DurationFormat.celsius(45), "45 °C")
+    }
 }
 
-final class SafetyLayoutTests: XCTestCase {
-    func testLayoutFollowsMode() {
-        XCTAssertEqual(SafetyLayout(mode: .off), .all)
-        XCTAssertEqual(SafetyLayout(mode: .lidClosed), .all)
-        XCTAssertEqual(SafetyLayout(mode: .keepScreenOn), .timerOnly)
+final class SessionLineTests: XCTestCase {
+    private let start = Date(timeIntervalSince1970: 1_000_000)
+
+    func testNameAndState() {
+        let session = WorkSession(id: "a", kind: .agent, name: "Claude Code", startedAt: start)
+        XCTAssertEqual(SessionLine.text(for: session), "Claude Code: working")
+    }
+
+    func testProjectFolderShowsItsLastComponent() {
+        let session = WorkSession(
+            id: "a", kind: .build, name: "swift build", projectFolder: "/Users/me/projects/atlas", state: .waiting, startedAt: start
+        )
+        XCTAssertEqual(SessionLine.text(for: session), "swift build · atlas: waiting")
+    }
+
+    func testStates() {
+        XCTAssertEqual(SessionLine.stateText(.working), "working")
+        XCTAssertEqual(SessionLine.stateText(.waiting), "waiting")
+        XCTAssertEqual(SessionLine.stateText(.finished), "finished")
+    }
+}
+
+final class MainSwitchTests: XCTestCase {
+    func testPositionsInOrder() {
+        XCTAssertEqual(MainSwitch.allCases, [.off, .automatic, .on])
+        XCTAssertEqual(MainSwitch.allCases.map(\.name), ["Off", "Automatic", "On"])
+    }
+
+    func testOnIsNeverRestoredAtLaunch() {
+        XCTAssertEqual(MainSwitch.off.atLaunch, .off)
+        XCTAssertEqual(MainSwitch.automatic.atLaunch, .automatic)
+        XCTAssertEqual(MainSwitch.on.atLaunch, .automatic)
     }
 }
 
@@ -97,7 +118,7 @@ final class WindowMessageTests: XCTestCase {
         XCTAssertEqual(messages.last?.title, "Dead Awake paused")
         XCTAssertEqual(
             messages.last?.text,
-            "Only while charging is on, so Run with Lid Closed waits until power is connected."
+            "Only while charging is on, so the Mac sleeps as usual until power is connected."
         )
         XCTAssertNil(messages.last?.actionTitle)
         XCTAssertFalse(messages.last?.isDismissible ?? true)
@@ -141,7 +162,7 @@ final class WindowMessageTests: XCTestCase {
         let message = only(helper: .moveToApplications)
         XCTAssertEqual(message?.kind, .actionNeeded)
         XCTAssertEqual(message?.title, "Move Dead Awake to Applications")
-        XCTAssertEqual(message?.text, "Run with Lid Closed needs the app in the Applications folder.")
+        XCTAssertEqual(message?.text, "Dead Awake needs to be in the Applications folder to keep the Mac awake.")
         XCTAssertNil(message?.action)
         XCTAssertNil(message?.actionTitle)
     }
@@ -210,53 +231,53 @@ final class OpeningFocusTests: XCTestCase {
         XCTAssertEqual(OpeningFocus.card(selected: .off), .off)
     }
 
-    func testKeepScreenOnFocusesKeepScreenOn() {
-        XCTAssertEqual(OpeningFocus.card(selected: .keepScreenOn), .keepScreenOn)
+    func testOnFocusesOn() {
+        XCTAssertEqual(OpeningFocus.card(selected: .on), .on)
     }
 
-    func testLidClosedFocusesLidClosed() {
-        XCTAssertEqual(OpeningFocus.card(selected: .lidClosed), .lidClosed)
+    func testAutomaticFocusesAutomatic() {
+        XCTAssertEqual(OpeningFocus.card(selected: .automatic), .automatic)
     }
 
     func testFocusOnSelectedCardFollowsNewSelection() {
-        XCTAssertEqual(OpeningFocus.card(focused: .keepScreenOn, previous: .keepScreenOn, selected: .lidClosed), .lidClosed)
+        XCTAssertEqual(OpeningFocus.card(focused: .on, previous: .on, selected: .automatic), .automatic)
     }
 
     func testFocusOnOtherCardMovesToNewSelection() {
-        XCTAssertEqual(OpeningFocus.card(focused: .off, previous: .keepScreenOn, selected: .lidClosed), .lidClosed)
+        XCTAssertEqual(OpeningFocus.card(focused: .off, previous: .on, selected: .automatic), .automatic)
     }
 
     func testFocusOnCardMovesToOffWhenModeEndsOnItsOwn() {
-        XCTAssertEqual(OpeningFocus.card(focused: .lidClosed, previous: .lidClosed, selected: .off), .off)
+        XCTAssertEqual(OpeningFocus.card(focused: .automatic, previous: .automatic, selected: .off), .off)
     }
 
     func testFocusOnCardThatBecomesSelectedStaysOnIt() {
-        XCTAssertEqual(OpeningFocus.card(focused: .lidClosed, previous: .off, selected: .lidClosed), .lidClosed)
+        XCTAssertEqual(OpeningFocus.card(focused: .automatic, previous: .off, selected: .automatic), .automatic)
     }
 
     func testNoFocusOnCardsStaysAsIs() {
-        XCTAssertNil(OpeningFocus.card(focused: nil, previous: .off, selected: .lidClosed))
-        XCTAssertNil(OpeningFocus.card(focused: nil, previous: .lidClosed, selected: .off))
+        XCTAssertNil(OpeningFocus.card(focused: nil, previous: .off, selected: .automatic))
+        XCTAssertNil(OpeningFocus.card(focused: nil, previous: .automatic, selected: .off))
     }
 
     func testUnchangedModeKeepsFocus() {
-        XCTAssertEqual(OpeningFocus.card(focused: .off, previous: .keepScreenOn, selected: .keepScreenOn), .off)
-        XCTAssertEqual(OpeningFocus.card(focused: .lidClosed, previous: .lidClosed, selected: .lidClosed), .lidClosed)
-        XCTAssertNil(OpeningFocus.card(focused: nil, previous: .keepScreenOn, selected: .keepScreenOn))
+        XCTAssertEqual(OpeningFocus.card(focused: .off, previous: .on, selected: .on), .off)
+        XCTAssertEqual(OpeningFocus.card(focused: .automatic, previous: .automatic, selected: .automatic), .automatic)
+        XCTAssertNil(OpeningFocus.card(focused: nil, previous: .on, selected: .on))
     }
 }
 
 final class CardFocusRingTests: XCTestCase {
     func testSelectedCardWithFocusHasNoRingOfItsOwn() {
-        XCTAssertFalse(CardFocusRing.isShown(card: .lidClosed, focused: .lidClosed, selected: .lidClosed))
+        XCTAssertFalse(CardFocusRing.isShown(card: .automatic, focused: .automatic, selected: .automatic))
     }
 
     func testOtherCardWithFocusHasRing() {
-        XCTAssertTrue(CardFocusRing.isShown(card: .lidClosed, focused: .lidClosed, selected: .off))
+        XCTAssertTrue(CardFocusRing.isShown(card: .automatic, focused: .automatic, selected: .off))
     }
 
     func testCardWithoutFocusHasNoRing() {
-        XCTAssertFalse(CardFocusRing.isShown(card: .lidClosed, focused: .off, selected: .keepScreenOn))
-        XCTAssertFalse(CardFocusRing.isShown(card: .lidClosed, focused: nil, selected: .off))
+        XCTAssertFalse(CardFocusRing.isShown(card: .automatic, focused: .off, selected: .on))
+        XCTAssertFalse(CardFocusRing.isShown(card: .automatic, focused: nil, selected: .off))
     }
 }

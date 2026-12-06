@@ -4,12 +4,12 @@ import LidAwakeShared
 
 /// What happened, without any text: the log window words it in the language of the interface.
 public enum ActivityEvent: Equatable {
-    case modeOn(Mode)
+    case modeOn(MainSwitch)
     /// Turned on after the Mac woke on schedule.
-    case modeOnBySchedule(Mode)
+    case modeOnBySchedule(MainSwitch)
     /// Not turned on after the Mac woke on schedule.
-    case modeSkipped(Mode, ModeSkipReason)
-    case modeOff(Mode, ModeOffReason)
+    case modeSkipped(MainSwitch, ModeSkipReason)
+    case modeOff(MainSwitch, ModeOffReason)
     case paused
     case resumed
     case sleep
@@ -41,12 +41,16 @@ extension ActivityEvent {
 
 public enum ModeOffReason: Equatable {
     case user
-    /// Set by the helper, or by the app for the Keep Screen On timer. `timerSeconds` is the length
+    /// Set by the helper. `timerSeconds` is the length
     /// of the timer when it fired.
     case stopped(StopReason, batteryPercent: Int? = nil, idleMinutes: Int? = nil, timerSeconds: Int? = nil)
     case error(String)
     /// A session of an earlier run, ended when the app started.
     case previousSession
+    /// No session worked for the grace period of `minutes`, so Automatic let the Mac sleep.
+    case workDone(minutes: Int)
+    /// The battery reached `celsius`, at or above the battery temperature limit.
+    case batteryHot(celsius: Int)
 }
 
 public enum ModeSkipReason: Equatable {
@@ -183,7 +187,7 @@ struct StoredEntry: Codable {
     }
 
     private enum Key: String, CodingKey {
-        case kind, time, mode, reason, battery, idle, timer, message, name, busiest, minutes, by
+        case kind, time, mode, reason, battery, idle, timer, message, name, busiest, minutes, by, celsius
     }
 
     // A damaged entry is skipped like an unknown one, so it does not cost the rest of the log.
@@ -242,6 +246,10 @@ struct StoredEntry: Codable {
             reason = .error(try container.decodeIfPresent(String.self, forKey: .message) ?? "")
         case ActivityToken.previousSession:
             reason = .previousSession
+        case ActivityToken.workDone:
+            reason = .workDone(minutes: try container.decode(Int.self, forKey: .minutes))
+        case ActivityToken.batteryHot:
+            reason = .batteryHot(celsius: try container.decode(Int.self, forKey: .celsius))
         default:
             guard let stop = ActivityToken.stopReason(token) else { return nil }
             reason = .stopped(
@@ -295,6 +303,10 @@ struct StoredEntry: Codable {
                 break
             case .error(let message):
                 try container.encode(message, forKey: .message)
+            case .workDone(let minutes):
+                try container.encode(minutes, forKey: .minutes)
+            case .batteryHot(let celsius):
+                try container.encode(celsius, forKey: .celsius)
             case .stopped(_, let battery, let idle, let timer):
                 try container.encodeIfPresent(battery, forKey: .battery)
                 try container.encodeIfPresent(idle, forKey: .idle)
@@ -329,6 +341,8 @@ public enum ActivityToken {
     static let user = "user"
     static let error = "error"
     static let previousSession = "previous-session"
+    static let workDone = "work-done"
+    static let batteryHot = "battery-hot"
     static let notOnPower = "not-on-power"
     static let missed = "missed"
     static let schedule = "schedule"
@@ -361,19 +375,25 @@ public enum ActivityToken {
         }
     }
 
-    static func mode(_ mode: Mode) -> String {
+    static func mode(_ mode: MainSwitch) -> String {
         switch mode {
         case .off: return "off"
-        case .keepScreenOn: return "keep-screen-on"
-        case .lidClosed: return "lid-closed"
+        case .automatic: return "automatic"
+        case .on: return "on"
         }
     }
+
+    /// Run with Lid Closed, written by versions before the main switch, kept the Mac awake as On does.
+    static let legacyLidClosed = "lid-closed"
+    static let legacyKeepScreenOn = "keep-screen-on"
 
     static func reason(_ reason: ModeOffReason) -> String {
         switch reason {
         case .user: return user
         case .error: return error
         case .previousSession: return previousSession
+        case .workDone: return workDone
+        case .batteryHot: return batteryHot
         case .stopped(let stop, _, _, _): return stopReason(stop)
         }
     }
@@ -421,6 +441,10 @@ public enum ActivityToken {
                 break
             case .error(let message):
                 parts.append("message=\(quoted(message))")
+            case .workDone(let minutes):
+                parts.append("minutes=\(minutes)")
+            case .batteryHot(let celsius):
+                parts.append("celsius=\(celsius)")
             case .stopped(_, let battery, let idle, let timer):
                 if let battery { parts.append("battery=\(battery)") }
                 if let idle { parts.append("idle=\(idle)") }
@@ -448,8 +472,13 @@ public enum ActivityToken {
 }
 
 private extension String {
-    var modeFromToken: Mode? {
-        Mode.allCases.first { $0 != .off && ActivityToken.mode($0) == self }
+    /// Both modes of earlier versions held the Mac awake whatever ran, as On does, so their entries
+    /// read as On and stay in the log when it is written again.
+    var modeFromToken: MainSwitch? {
+        if self == ActivityToken.legacyLidClosed || self == ActivityToken.legacyKeepScreenOn {
+            return .on
+        }
+        return MainSwitch.allCases.first { $0 != .off && ActivityToken.mode($0) == self }
     }
 }
 

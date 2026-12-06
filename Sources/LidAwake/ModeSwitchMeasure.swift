@@ -3,8 +3,8 @@ import LidAwakeCore
 import SwiftUI
 
 /// `--measure-mode-switch`: opens the menu bar window, as a click on the icon does, with
-/// everything outside the window inert, as the shots draw it, and switches Off → Keep Screen On →
-/// Run with Lid Closed → Keep Screen On → Off. While each switch runs, it prints the window's height and top edge
+/// everything outside the window inert, as the shots draw it, and switches Off → Automatic →
+/// On → Automatic → Off. While each switch runs, it prints the window's height and top edge
 /// and the height of every mode card each time one of them changes; after the window opens and
 /// after each switch, the system focus rings on the cards. Then it quits. With
 /// `--reduced-motion` the window switches as with Reduce motion on; with `--expanded` the
@@ -20,14 +20,14 @@ enum ModeSwitchMeasure {
     }
 
     @MainActor
-    private static var cardHeights: [Mode: CGFloat] = [:]
+    private static var cardHeights: [MainSwitch: CGFloat] = [:]
 
     private struct Sample: Equatable {
         var windowHeight: CGFloat
         var windowTop: CGFloat
         var cards: [CGFloat]
-        var mode: Mode
-        var shownMode: Mode
+        var mode: MainSwitch
+        var shownMode: MainSwitch
     }
 
     @MainActor
@@ -56,7 +56,7 @@ enum ModeSwitchMeasure {
         let controller = Self.window.controller
         print(focusRings(in: window, controller: controller))
         var failed = false
-        for mode in [Mode.keepScreenOn, .lidClosed, .keepScreenOn, .off] {
+        for mode in [MainSwitch.automatic, .on, .automatic, .off] {
             failed = await measure(switchingTo: mode, in: window, controller: controller) || failed
             print(focusRings(in: window, controller: controller))
         }
@@ -66,11 +66,11 @@ enum ModeSwitchMeasure {
 
     /// Returns true when a card could not be measured.
     @MainActor
-    private static func measure(switchingTo mode: Mode, in window: NSWindow, controller: ModeController) async -> Bool {
+    private static func measure(switchingTo mode: MainSwitch, in window: NSWindow, controller: ModeController) async -> Bool {
         let from = controller.shownMode
         print("")
         print("\(from) → \(mode)")
-        print("    ms  window   top     cards (Off, Keep Screen On, Run with Lid Closed)   mode → shown")
+        print("    ms  window   top     cards (Off, Automatic, On)   mode → shown")
         let start = Date()
         var samples: [(ms: Int, sample: Sample)] = []
         var last: Sample?
@@ -98,7 +98,7 @@ enum ModeSwitchMeasure {
         await settle(0.9)
         timer.invalidate()
         print("samples taken: \(ticks) in 900 ms, longest gap \(Int(longestGap * 1000)) ms")
-        guard let first = samples.first?.sample, let end = samples.last?.sample, first.cards.count == Mode.allCases.count else {
+        guard let first = samples.first?.sample, let end = samples.last?.sample, first.cards.count == MainSwitch.allCases.count else {
             print("cards not found")
             return true
         }
@@ -118,8 +118,8 @@ enum ModeSwitchMeasure {
 
     @MainActor
     private static func sample(_ window: NSWindow, controller: ModeController) -> Sample? {
-        let cards = Mode.allCases.compactMap { cardHeights[$0] }
-        guard cards.count == Mode.allCases.count else { return nil }
+        let cards = MainSwitch.allCases.compactMap { cardHeights[$0] }
+        guard cards.count == MainSwitch.allCases.count else { return nil }
         return Sample(
             windowHeight: window.frame.height,
             windowTop: window.frame.maxY,
@@ -147,13 +147,13 @@ enum ModeSwitchMeasure {
             view.subviews.forEach(collect)
         }
         collect(content)
-        let cardsBottom = 14 + 16 + 12 + cardHeights.values.reduce(0, +) + 8 * CGFloat(Mode.allCases.count - 1) + 4
+        let cardsBottom = 14 + 16 + 12 + cardHeights.values.reduce(0, +) + 8 * CGFloat(MainSwitch.allCases.count - 1) + 4
         let onCards = rings.filter { $0.frame.minY < cardsBottom }
         let list = onCards.map { "y \(Int($0.frame.minY)) h \(Int($0.frame.height))\($0.isHidden ? " hidden" : " visible")" }
         return "system focus rings on the mode cards (selected \(controller.shownMode)): \(list.isEmpty ? "none" : list.joined(separator: ", ")); elsewhere: \(rings.count - onCards.count)"
     }
 
-    private static func dedup(_ modes: [Mode]) -> [Mode] {
+    private static func dedup(_ modes: [MainSwitch]) -> [MainSwitch] {
         modes.reduce(into: []) { result, mode in
             if result.last != mode { result.append(mode) }
         }

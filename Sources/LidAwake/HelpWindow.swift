@@ -31,22 +31,22 @@ struct HelpContent: View {
             VStack(alignment: .leading, spacing: 16) {
                 HelpStep(
                     number: 1,
-                    title: "Pick a mode",
-                    text: "Keep Screen On when you step away from the desk. Run with Lid Closed when the Mac should keep working with the lid shut. Only one mode is on at a time; Off brings normal sleep back.",
+                    title: "Set the switch",
+                    text: "Automatic keeps the Mac awake with the lid closed while work runs, then lets it sleep. On keeps it awake until you turn it off. Off brings normal sleep back.",
                     accent: accent,
                     onAccent: onAccent
                 )
                 HelpStep(
                     number: 2,
                     title: "Approve the helper once",
-                    text: "The first time you choose Run with Lid Closed, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again.",
+                    text: "The first time you choose Automatic or On, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again.",
                     accent: accent,
                     onAccent: onAccent
                 )
                 HelpStep(
                     number: 3,
                     title: "Let it end by itself",
-                    text: "In Settings, Sleep when idle lets the Mac sleep once the work is done, and Turn off after ends the mode after a set time. With Sleep when idle on, adding the first watched app sets Turn off after to 4 hours, so a stuck app can't keep the Mac awake forever. The mode also stops when the Mac gets hot or the battery runs low.",
+                    text: "In Automatic, the Mac sleeps 5 minutes after the work ends, and Settings can change the wait. Turn off after caps every run. A run also stops when the Mac or its battery gets hot or the battery runs low.",
                     accent: accent,
                     onAccent: onAccent
                 )
