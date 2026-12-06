@@ -12,6 +12,7 @@ struct SettingsModels {
     let wake: WakeScheduler
     let powerStatus: PowerStatus
     let commandLineTool: CommandLineToolInstaller
+    let alerts: AlertCenter
 
     var preferences: SafetyPreferences { controller.preferences }
     var wakePreferences: WakePreferences { wake.preferences }
@@ -161,8 +162,10 @@ final class SettingsWindowController {
             forName: NSWindow.willCloseNotification,
             object: window,
             queue: .main
-        ) { [weak self] _ in
+        ) { [weak self] notification in
             MainActor.assumeIsolated {
+                // Ends editing, so a field that saves when it loses focus saves what was typed.
+                (notification.object as? NSWindow)?.makeFirstResponder(nil)
                 self?.apps.monitor.stop()
                 self?.apps.resetKeys()
                 self?.apps.turnedOff.rows.reset()
@@ -198,6 +201,8 @@ final class SettingsWindowController {
                 icon: appIcon,
                 addOtherApp: { [weak self] in self?.addOtherApp() }
             ))
+        case .alerts:
+            view = AnyView(AlertsSettingsPane(preferences: models.alerts.preferences, alerts: models.alerts))
         }
         return AnyView(view.frame(width: Self.width, height: pane.height).tint(Palette.accent))
     }
@@ -229,6 +234,7 @@ extension SettingsPane {
         case .general: return 330
         case .protections: return 374
         case .agents: return 500
+        case .alerts: return 520
         }
     }
 }

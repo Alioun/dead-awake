@@ -36,3 +36,22 @@ public struct PmsetDisplaySleep: DisplaySleeping {
         try? process.run()
     }
 }
+
+public protocol SystemSleeping {
+    func sleepNow()
+}
+
+/// `pmset sleepnow` needs no root from the logged-in user. The app starts it and does not wait for it.
+public struct PmsetSystemSleep: SystemSleeping {
+    public init() {}
+
+    public func sleepNow() {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+        process.arguments = ["sleepnow"]
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try? process.run()
+    }
+}

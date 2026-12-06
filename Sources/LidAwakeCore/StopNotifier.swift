@@ -2,10 +2,24 @@ import Foundation
 import LidAwakeShared
 import UserNotifications
 
+/// Where the mode controller sends what it has to tell the user.
 @MainActor
 public protocol StopNotifying: AnyObject {
     func requestAuthorization()
     func post(title: String, body: String)
+    /// A protection, the timer cap or an error ended the hold.
+    func postStop(title: String, body: String)
+    /// The last working session stopped during a hold; the Mac sleeps in `seconds` unless new
+    /// work starts.
+    func workEnded(sleepsIn seconds: TimeInterval)
+}
+
+extension StopNotifying {
+    public func postStop(title: String, body: String) {
+        post(title: title, body: body)
+    }
+
+    public func workEnded(sleepsIn seconds: TimeInterval) {}
 }
 
 public enum StopNotice {
@@ -109,7 +123,12 @@ public enum ScreenLockNotice {
 }
 
 @MainActor
-public final class UserNotificationNotifier: NSObject, StopNotifying, UNUserNotificationCenterDelegate {
+public final class UserNotificationNotifier: NSObject, StopNotifying, LocalNotifying, UNUserNotificationCenterDelegate {
+    /// The category of notifications that carry Keep awake 30 min and Sleep now.
+    static let choicesCategory = "alert-choices"
+
+    public var onCommand: ((AlertCommand) -> Void)?
+
     override public init() {
         super.init()
     }
@@ -117,17 +136,37 @@ public final class UserNotificationNotifier: NSObject, StopNotifying, UNUserNoti
     public func requestAuthorization() {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
+        center.setNotificationCategories([Self.categoryWithChoices()])
         center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
     public func post(title: String, body: String) {
+        post(title: title, body: body, offersChoices: false)
+    }
+
+    public func post(title: String, body: String, offersChoices: Bool) {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
+        if offersChoices {
+            center.setNotificationCategories([Self.categoryWithChoices()])
+            content.categoryIdentifier = Self.choicesCategory
+        }
         center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+    }
+
+    private static func categoryWithChoices() -> UNNotificationCategory {
+        UNNotificationCategory(
+            identifier: choicesCategory,
+            actions: AlertCommand.allCases.map {
+                UNNotificationAction(identifier: $0.rawValue, title: $0.label, options: [])
+            },
+            intentIdentifiers: [],
+            options: []
+        )
     }
 
     // A menu bar app counts as frontmost while its window is open; show the banner anyway.
@@ -137,5 +176,21 @@ public final class UserNotificationNotifier: NSObject, StopNotifying, UNUserNoti
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         completionHandler([.banner, .sound, .list])
+    }
+
+    nonisolated public func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let action = response.actionIdentifier
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                if let command = AlertCommand(rawValue: action) {
+                    self.onCommand?(command)
+                }
+            }
+        }
+        completionHandler()
     }
 }

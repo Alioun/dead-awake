@@ -51,6 +51,8 @@ public enum ModeOffReason: Equatable {
     case workDone(minutes: Int)
     /// The battery reached `celsius`, at or above the battery temperature limit.
     case batteryHot(celsius: Int)
+    /// The user chose Sleep now on an alert.
+    case sleepNow
 }
 
 public enum ModeSkipReason: Equatable {
@@ -246,6 +248,8 @@ struct StoredEntry: Codable {
             reason = .error(try container.decodeIfPresent(String.self, forKey: .message) ?? "")
         case ActivityToken.previousSession:
             reason = .previousSession
+        case ActivityToken.sleepNow:
+            reason = .sleepNow
         case ActivityToken.workDone:
             reason = .workDone(minutes: try container.decode(Int.self, forKey: .minutes))
         case ActivityToken.batteryHot:
@@ -299,7 +303,7 @@ struct StoredEntry: Codable {
             try container.encode(ActivityToken.mode(mode), forKey: .mode)
             try container.encode(ActivityToken.reason(reason), forKey: .reason)
             switch reason {
-            case .user, .previousSession:
+            case .user, .previousSession, .sleepNow:
                 break
             case .error(let message):
                 try container.encode(message, forKey: .message)
@@ -343,6 +347,7 @@ public enum ActivityToken {
     static let previousSession = "previous-session"
     static let workDone = "work-done"
     static let batteryHot = "battery-hot"
+    static let sleepNow = "sleep-now"
     static let notOnPower = "not-on-power"
     static let missed = "missed"
     static let schedule = "schedule"
@@ -394,6 +399,7 @@ public enum ActivityToken {
         case .previousSession: return previousSession
         case .workDone: return workDone
         case .batteryHot: return batteryHot
+        case .sleepNow: return sleepNow
         case .stopped(let stop, _, _, _): return stopReason(stop)
         }
     }
@@ -437,7 +443,7 @@ public enum ActivityToken {
             parts.append("mode=\(self.mode(mode))")
             parts.append("reason=\(self.reason(reason))")
             switch reason {
-            case .user, .previousSession:
+            case .user, .previousSession, .sleepNow:
                 break
             case .error(let message):
                 parts.append("message=\(quoted(message))")

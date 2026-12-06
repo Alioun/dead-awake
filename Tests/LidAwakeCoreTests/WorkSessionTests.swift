@@ -147,7 +147,8 @@ final class KeepAwakeDecisionTests: XCTestCase {
         working: Bool = false,
         blocked: Bool = false,
         idleSince: TimeInterval? = nil,
-        now: TimeInterval = 1000
+        now: TimeInterval = 1000,
+        keepAwakeUntil: TimeInterval? = nil
     ) -> KeepAwakeDecision {
         KeepAwakeDecision.decide(
             position: position,
@@ -156,7 +157,8 @@ final class KeepAwakeDecisionTests: XCTestCase {
             restartBlocked: blocked,
             idleSince: idleSince,
             now: now,
-            graceSeconds: 300
+            graceSeconds: 300,
+            keepAwakeUntil: keepAwakeUntil
         )
     }
 
@@ -191,6 +193,21 @@ final class KeepAwakeDecisionTests: XCTestCase {
 
     func testAutomaticCountsTheGraceFromNowWhenTheEndWasNotSeen() {
         XCTAssertEqual(decide(.automatic, holding: true, now: 1000), .holdUntil(1300))
+    }
+
+    func testKeepAwakeStartsAHoldWithoutWork() {
+        XCTAssertEqual(decide(.automatic, keepAwakeUntil: 2800), .hold)
+        XCTAssertEqual(decide(.automatic, keepAwakeUntil: 1000), .release, "A keep awake that ran out holds nothing")
+    }
+
+    func testKeepAwakeDoesNotOverrideABlockingStop() {
+        XCTAssertEqual(decide(.automatic, blocked: true, keepAwakeUntil: 2800), .release)
+    }
+
+    func testTheMacSleepsAtTheLaterOfKeepAwakeAndTheGracePeriod() {
+        XCTAssertEqual(decide(.automatic, holding: true, idleSince: 900, keepAwakeUntil: 2800), .holdUntil(2800))
+        XCTAssertEqual(decide(.automatic, holding: true, idleSince: 900, keepAwakeUntil: 1100), .holdUntil(1200))
+        XCTAssertEqual(decide(.automatic, holding: true, idleSince: 900, now: 2800, keepAwakeUntil: 2800), .releaseWorkDone)
     }
 }
 

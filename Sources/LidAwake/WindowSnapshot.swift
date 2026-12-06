@@ -301,6 +301,11 @@ enum WindowSnapshot {
         shotArguments[WakePreferences.Key.wakeEnabled] = shot.wakeOn
         shotArguments[WakePreferences.Key.wakeMinuteOfDay] = WakePreferences.defaultMinuteOfDay
         shotArguments[SafetyPreferences.Key.watchedAppPaths] = WatchedAppsShot.watched
+        shotArguments[AlertPreferences.Key.pushesEnabled] = shot.pushesOn
+        if shot.pushesOn {
+            shotArguments[AlertPreferences.Key.topic] = "q7m2xk4bnd9vtw3hfz6rcp8yje5sga2l"
+            shotArguments[AlertPreferences.Key.commandTopic] = "w4ne8tbk2cr7vmz5hxq3fjd6pya9lgs2"
+        }
         UserDefaults.standard.setVolatileDomain(shotArguments, forName: UserDefaults.argumentDomain)
         defer { UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain) }
         let inert = Inert(paused: false)
@@ -335,7 +340,14 @@ enum WindowSnapshot {
             updates: UpdateChecker(defaults: defaults, source: ReleaseOnlyUpdateSource(inert)),
             wake: wake,
             powerStatus: PowerStatus(source: FixedPower(reading: shot.power), monitor: inert),
-            commandLineTool: CommandLineToolInstaller(linkDestination: { nil }, runAdminShell: { _ in .cancelled })
+            commandLineTool: CommandLineToolInstaller(linkDestination: { nil }, runAdminShell: { _ in .cancelled }),
+            alerts: AlertCenter(
+                preferences: AlertPreferences(defaults: defaults, makeTopic: { AlertTopic.make(bytes: Array(repeating: 0x5A, count: 20)) }),
+                local: InertAlerts(),
+                publisher: InertAlerts(),
+                listener: InertAlerts(),
+                tokens: InertAlerts()
+            )
         )
         let settings = SettingsWindowController(
             models: models,
@@ -467,6 +479,7 @@ private struct SettingsShot {
     let pane: SettingsPane
     let isDark: Bool
     var wakeOn = false
+    var pushesOn = false
     var power = PowerReading(battery: .percent(82), source: .ac)
     var name: String?
 
@@ -488,6 +501,8 @@ private struct SettingsShot {
             power: PowerReading(battery: .none, source: .ac),
             name: "settings-protections-no-battery-light.png"
         ),
+        SettingsShot(pane: .alerts, isDark: false, pushesOn: true, name: "settings-alerts-phone-light.png"),
+        SettingsShot(pane: .alerts, isDark: true, pushesOn: true, name: "settings-alerts-phone-dark.png"),
     ]
 }
 
@@ -598,6 +613,19 @@ private final class Inert: PowerAssertion, HelperPreparing, HelperInstalling, Li
         get { true }
         set {}
     }
+}
+
+/// Stands in for notifications, ntfy and the Keychain, so drawing the Alerts pane sends nothing.
+@MainActor
+private final class InertAlerts: LocalNotifying, NtfyPublishing, NtfyCommandListening, TokenStoring {
+    var onCommand: ((AlertCommand) -> Void)?
+    func requestAuthorization() {}
+    func post(title: String, body: String, offersChoices: Bool) {}
+    nonisolated func publish(_ push: NtfyPush, to server: URL, token: String?) async throws {}
+    func start(server: URL, topic: String, token: String?, onCommand: @escaping (AlertCommand) -> Void) {}
+    func stop() {}
+    func read() -> String? { nil }
+    func write(_ token: String?) {}
 }
 
 /// What's new and How to use Dead Awake. The screen is as tall as a 14-inch MacBook Pro's, or

@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let sleepRecorder: SystemSleepRecorder
     let wakeScheduler: WakeScheduler
     let workDetector: WorkDetector
+    let alerts: AlertCenter
     private(set) lazy var activityLogWindow = ActivityLogWindowController(log: activityLog)
     private(set) lazy var settingsWindow = SettingsWindowController(models: SettingsModels(
         controller: modeController,
@@ -24,7 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updates: updates,
         wake: wakeScheduler,
         powerStatus: powerStatus,
-        commandLineTool: commandLineTool
+        commandLineTool: commandLineTool,
+        alerts: alerts
     ))
     private(set) lazy var whatsNewWindow = InfoWindowController.whatsNew(choice: whatsNewChoice)
     private(set) lazy var helpWindow = InfoWindowController.help()
@@ -33,11 +35,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     override init() {
         helperClient = HelperClient()
+        let alerts = AlertCenter(preferences: AlertPreferences(), local: UserNotificationNotifier())
+        self.alerts = alerts
         let controller = ModeController(
             helper: helperClient,
             sessions: XPCHelperConnection(),
             preferences: SafetyPreferences(),
-            notifier: UserNotificationNotifier(),
+            notifier: alerts,
             activityLog: activityLog,
             idleEvents: XPCHelperConnection()
         )
@@ -68,6 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         launchAtLogin.enableOnFirstLaunch()
         sleepRecorder.start()
+        alerts.attach(modeController)
         wakeScheduler.start()
         workDetector.start()
         updates.start()
@@ -98,11 +103,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Answers the dead-awake tool once `restore` has set the switch. Alerts for `run --notify`
-    /// arrive with ticket 07 through `runFinished`.
+    /// Answers the dead-awake tool once `restore` has set the switch. A `run --notify` that ends is
+    /// announced through the alerts.
     private func startCommandLineServer(after restore: Task<Void, Never>) {
         let controller = modeController
         let setup = helperSetup
+        let alerts = self.alerts
         let service = CommandLineService(
             registry: controller.registry,
             snapshot: { controller.statusSnapshot() },
@@ -114,6 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
                 return controller.message?.text ?? String(localized: "Open Dead Awake to finish the change.")
             },
+            runFinished: { alerts.runFinished($0) },
             waitUntilReady: { await restore.value }
         )
         let server = CommandLineServer(
@@ -139,6 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         commandLineServer?.stop()
+        alerts.stop()
         wakeScheduler.appWillTerminate()
     }
 }

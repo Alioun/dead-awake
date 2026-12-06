@@ -115,6 +115,24 @@ private final class FakeNotifier: StopNotifying {
     func post(title: String, body: String) {
         posts.append("\(title): \(body)")
     }
+
+    private(set) var stops: [String] = []
+    private(set) var workEnds: [TimeInterval] = []
+
+    func postStop(title: String, body: String) {
+        stops.append(body)
+        post(title: title, body: body)
+    }
+
+    func workEnded(sleepsIn seconds: TimeInterval) {
+        workEnds.append(seconds)
+    }
+}
+
+private final class FakeSystemSleeper: SystemSleeping {
+    private(set) var count = 0
+
+    func sleepNow() { count += 1 }
 }
 
 private final class FakePowerSourceMonitor: PowerSourceMonitoring {
@@ -236,6 +254,7 @@ final class ModeControllerTests: XCTestCase {
     private let locker = FakeScreenLocker()
     private let externalDisplays = FakeExternalDisplays()
     private let displaySleeper = FakeDisplaySleeper()
+    private let systemSleeper = FakeSystemSleeper()
     private let time = FakeTime()
     private let log = FakeActivityLog()
     private let wallTime = Date(timeIntervalSince1970: 1_800_000_000)
@@ -266,6 +285,7 @@ final class ModeControllerTests: XCTestCase {
             screenLocker: locker,
             externalDisplays: externalDisplays,
             displaySleeper: displaySleeper,
+            systemSleeper: systemSleeper,
             activityLog: log,
             idleEvents: idleEvents,
             leaseSeconds: 120,
@@ -1047,5 +1067,110 @@ final class RunStopTests: XCTestCase {
         XCTAssertTrue(blocks(.stopped(.timer, timerSeconds: 3600)))
         XCTAssertTrue(blocks(.batteryHot(celsius: 46)))
         XCTAssertTrue(blocks(.error("Boom")))
+    }
+}
+
+extension ModeControllerTests {
+    // MARK: Alerts
+
+    func testTheEndOfTheWorkIsAnnouncedOnce() async throws {
+        let controller = try await holdingForWork()
+        controller.registry.update(id: "a", state: .waiting)
+        await controller.reconcile()
+        time.now += 60
+        await controller.check()
+        XCTAssertEqual(notifier.workEnds, [300])
+    }
+
+    func testAHoldWithoutWorkAnnouncesNoEnd() async throws {
+        let controller = makeController()
+        try await controller.select(.automatic)
+        let kept1 = await controller.keepAwake(minutes: 30)
+        XCTAssertTrue(kept1)
+        XCTAssertTrue(controller.isHolding)
+        await controller.reconcile()
+        XCTAssertEqual(controller.sleepsIn(), 1800)
+        XCTAssertEqual(notifier.workEnds, [], "Keep awake started this hold, so no work ended")
+    }
+
+    func testKeepAwakeHoldsPastTheGracePeriod() async throws {
+        let controller = try await holdingForWork()
+        controller.registry.finish(id: "a")
+        await controller.reconcile()
+        XCTAssertEqual(controller.sleepsIn(), 300)
+
+        let kept2 = await controller.keepAwake(minutes: 30)
+        XCTAssertTrue(kept2)
+        XCTAssertEqual(controller.sleepsIn(), 1800)
+        time.now += 1799
+        await controller.check()
+        XCTAssertTrue(controller.isHolding)
+        time.now += 1
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(notifier.workEnds, [300], "Keep awake during the grace period announces nothing new")
+    }
+
+    func testKeepAwakeChangesNothingWhileOff() async {
+        let controller = makeController()
+        let kept3 = await controller.keepAwake(minutes: 30)
+        XCTAssertFalse(kept3)
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(sessions.calls, [])
+    }
+
+    func testKeepAwakeChangesNothingAfterAProtectionStoppedWork() async throws {
+        let controller = try await holdingForWork()
+        temperature.value = 50
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
+        let kept4 = await controller.keepAwake(minutes: 30)
+        XCTAssertFalse(kept4)
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(notifier.stops, ["The battery reached 50 °C."])
+    }
+
+    func testARefusedKeepAwakeIsNotRetried() async throws {
+        sessions.startError = HelperError.timeout
+        let controller = makeController()
+        try await controller.select(.automatic)
+        let kept5 = await controller.keepAwake(minutes: 30)
+        XCTAssertFalse(kept5)
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(sessions.calls, ["start 120"])
+
+        sessions.startError = nil
+        time.now += 10
+        await controller.check()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(sessions.calls, ["start 120"], "No session works, so nothing asks for the hold again")
+    }
+
+    func testSleepNowEndsTheHoldAndSleeps() async throws {
+        let controller = try await holdingForWork()
+        await controller.sleepNow()
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(systemSleeper.count, 1)
+        XCTAssertEqual(controller.lastStop?.reason, .sleepNow)
+        XCTAssertEqual(log.events.last, .modeOff(.automatic, .sleepNow))
+
+        await controller.reconcile()
+        XCTAssertFalse(controller.isHolding, "The agent still works, but Sleep now keeps Automatic from holding again")
+    }
+
+    func testSleepNowInOnFallsBackToAutomatic() async throws {
+        let controller = makeController()
+        try await controller.select(.on)
+        await controller.sleepNow()
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertFalse(controller.isHolding)
+        XCTAssertEqual(systemSleeper.count, 1)
+    }
+
+    func testSleepNowWithoutAHoldStillSleeps() async {
+        let controller = makeController()
+        await controller.sleepNow()
+        XCTAssertEqual(systemSleeper.count, 1)
+        XCTAssertNil(controller.lastStop)
     }
 }

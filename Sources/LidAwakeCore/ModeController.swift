@@ -20,7 +20,8 @@ public struct RunStop: Equatable {
     public var blocksRestart: Bool {
         switch reason {
         case .user, .workDone, .previousSession: return false
-        case .stopped, .batteryHot, .error: return true
+        // Sleep now overrides the running work, so Automatic waits until no session works.
+        case .stopped, .batteryHot, .error, .sleepNow: return true
         }
     }
 }
@@ -73,6 +74,7 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
     private let screenLocker: ScreenLocking
     private let externalDisplays: ExternalDisplayReading
     private let displaySleeper: DisplaySleeping
+    private let systemSleeper: SystemSleeping
     private let activityLog: ActivityLogging
     private let idleEvents: IdleEventFetching
     private let leaseSeconds: Int
@@ -95,6 +97,11 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
     /// When the current hold started on the wall clock, so a stop the helper recorded earlier is not
     /// reported as its end.
     private var holdStartedWall: Date?
+    /// Keep awake on an alert holds the Mac until this monotonic time; nil when it was not chosen.
+    private var keepAwakeUntil: TimeInterval?
+    /// A session worked during the current hold since the last grace period began, so the end of
+    /// that work is announced once and a hold started without work is not.
+    private var workedDuringHold = false
 
     public init(
         displayAssertion: PowerAssertion = DisplaySleepAssertion(),
@@ -111,6 +118,7 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
         screenLocker: ScreenLocking = LoginScreenLocker(),
         externalDisplays: ExternalDisplayReading = CGExternalDisplays(),
         displaySleeper: DisplaySleeping = PmsetDisplaySleep(),
+        systemSleeper: SystemSleeping = PmsetSystemSleep(),
         activityLog: ActivityLogging = NoActivityLog(),
         idleEvents: IdleEventFetching = NoIdleEvents(),
         leaseSeconds: Int = 120,
@@ -133,6 +141,7 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
         self.screenLocker = screenLocker
         self.externalDisplays = externalDisplays
         self.displaySleeper = displaySleeper
+        self.systemSleeper = systemSleeper
         self.activityLog = activityLog
         self.idleEvents = idleEvents
         self.leaseSeconds = leaseSeconds
@@ -271,6 +280,30 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
     }
 
     /// Removes the current message; choosing a position does this so an old reason does not stay.
+    /// Keep awake on an alert: holds the Mac for `minutes` from now, even when no work runs. The
+    /// timer cap and the protections still end the hold. Returns false, changing nothing, while the
+    /// switch is Off or after a protection, the timer cap or an error ended a hold while work runs,
+    /// and false when the hold could not start.
+    @discardableResult
+    public func keepAwake(minutes: Int) async -> Bool {
+        guard mode != .off, !restartBlocked else { return false }
+        keepAwakeUntil = now() + TimeInterval(minutes * 60)
+        await reconcile()
+        return isHolding
+    }
+
+    /// Sleep now on an alert: ends the hold and puts the Mac to sleep. Like a protection, it keeps
+    /// Automatic from holding again until no session works, and On falls back to Automatic.
+    public func sleepNow() async {
+        guard !isBusy else { return }
+        if isHolding {
+            await busy {
+                await endHold(reason: .sleepNow)
+            }
+        }
+        systemSleeper.sleepNow()
+    }
+
     public func dismissMessage() {
         message = nil
     }
@@ -326,25 +359,37 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
             restartBlocked: restartBlocked,
             idleSince: idleSince,
             now: now(),
-            graceSeconds: preferences.workEndGraceSeconds
+            graceSeconds: preferences.workEndGraceSeconds,
+            keepAwakeUntil: keepAwakeUntil
         )
         switch decision {
         case .release:
             graceEndsAt = nil
         case .hold:
             graceEndsAt = nil
-            guard !isHolding else { return }
+            if isHolding {
+                workedDuringHold = workedDuringHold || working
+                return
+            }
             await busy {
                 do {
                     try await startHold(as: mode, bySchedule: false)
+                    workedDuringHold = working
                 } catch {
                     // Tried again once no session works, so a refusal is not repeated every few seconds.
                     message = .couldNotTurnOn(RefusalNotice.text(for: error))
                     restartBlocked = true
+                    // A refused Keep awake is dropped too; otherwise it asks again on every check.
+                    keepAwakeUntil = nil
                 }
             }
         case .holdUntil(let end):
+            let begins = graceEndsAt == nil
             graceEndsAt = end
+            if begins, workedDuringHold {
+                workedDuringHold = false
+                notifier.workEnded(sleepsIn: max(0, end - now()))
+            }
         case .releaseWorkDone:
             await busy {
                 await endHold(reason: .workDone(minutes: preferences.workEndGraceMinutes))
@@ -396,7 +441,7 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
         await busy {
             guard await endHold(reason: .batteryHot(celsius: celsius)) else { return }
             let body = RunStopNotice.batteryHot(celsius: celsius)
-            notifier.post(title: StopNotice.title, body: body)
+            notifier.postStop(title: StopNotice.title, body: body)
             message = .turnedOff(body)
         }
     }
@@ -494,6 +539,8 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
         holdStartedWall = nil
         graceEndsAt = nil
         idleSince = nil
+        keepAwakeUntil = nil
+        workedDuringHold = false
         displayAssertion.release()
         activity.end()
     }
@@ -577,7 +624,7 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
     // The window shows the text too, so it is seen even without notification permission.
     private func report(_ record: StopRecord, mode: MainSwitch) {
         let body = StopNotice.body(for: record)
-        notifier.post(title: StopNotice.title, body: body)
+        notifier.postStop(title: StopNotice.title, body: body)
         message = .turnedOff(body)
         let reason = ModeOffReason.stopped(
             record.reason,

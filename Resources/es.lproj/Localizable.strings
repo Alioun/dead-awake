@@ -232,3 +232,32 @@
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "Con dead-awake, los scripts y hooks pueden iniciar una ejecución, leer el estado y cambiar el interruptor.";
 "Settings in their own window" = "Ajustes en su propia ventana";
 "General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "General, Protecciones y Agentes están en una ventana de Ajustes estándar. La app sigue el aspecto del sistema.";
+
+/* Alerts */
+"%@ is waiting for you" = "%@ te está esperando";
+"All work is done" = "Todo el trabajo ha terminado";
+"The Mac sleeps in %lld min." = "El Mac entrará en reposo en %lld min.";
+"%@ finished" = "%@ ha terminado";
+"%@ failed with exit code %lld" = "%@ ha fallado con el código de salida %lld";
+"Keep awake 30 min" = "Mantener despierto 30 min";
+"Sleep now" = "Reposo ahora";
+"By you, with Sleep now on an alert." = "Por ti, con «Reposo ahora» en un aviso.";
+"Alerts" = "Avisos";
+"An agent is waiting for you" = "Un agente te está esperando";
+"While the Mac waits to sleep" = "Mientras el Mac espera para entrar en reposo";
+"A protection stopped the session" = "Una protección detuvo la sesión";
+"Each agent that finishes" = "Cada agente que termina";
+"Send alerts to my phone" = "Enviar avisos a mi teléfono";
+"With the lid closed, as ntfy pushes" = "Con la tapa cerrada, como notificaciones de ntfy";
+"Server" = "Servidor";
+"Enter an address such as %@" = "Introduce una dirección como %@";
+"Access token" = "Token de acceso";
+"For a self-hosted server. Kept in the Keychain." = "Para un servidor propio. Se guarda en el llavero.";
+"Make new topics?" = "¿Crear temas nuevos?";
+"Make new topics" = "Crear temas nuevos";
+"The phone stops getting alerts until it scans the new code." = "El teléfono dejará de recibir avisos hasta que escanee el código nuevo.";
+"QR code for the alert topic" = "Código QR del tema de avisos";
+"Scan the code with the phone's camera, then subscribe in the ntfy app." = "Escanea el código con la cámara del teléfono y suscríbete en la app ntfy.";
+"Copy link" = "Copiar enlace";
+"New topics…" = "Temas nuevos…";
+"None" = "Ninguno";

@@ -232,3 +232,32 @@
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "Con dead-awake, script e hook possono avviare un’esecuzione, leggere lo stato e cambiare l’interruttore.";
 "Settings in their own window" = "Le impostazioni in una finestra propria";
 "General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "Generali, Protezioni e Agenti si trovano in una finestra di impostazioni standard. L’app segue l’aspetto del sistema.";
+
+/* Alerts */
+"%@ is waiting for you" = "%@ ti sta aspettando";
+"All work is done" = "Tutto il lavoro è finito";
+"The Mac sleeps in %lld min." = "Il Mac va in stop tra %lld min.";
+"%@ finished" = "%@ ha finito";
+"%@ failed with exit code %lld" = "%@ non è riuscito, codice di uscita %lld";
+"Keep awake 30 min" = "Tieni sveglio 30 min";
+"Sleep now" = "Stop ora";
+"By you, with Sleep now on an alert." = "Da te, con «Stop ora» in un avviso.";
+"Alerts" = "Avvisi";
+"An agent is waiting for you" = "Un agente ti sta aspettando";
+"While the Mac waits to sleep" = "Mentre il Mac attende di andare in stop";
+"A protection stopped the session" = "Una protezione ha fermato la sessione";
+"Each agent that finishes" = "Ogni agente che finisce";
+"Send alerts to my phone" = "Invia avvisi al mio telefono";
+"With the lid closed, as ntfy pushes" = "A coperchio chiuso, come notifiche ntfy";
+"Server" = "Server";
+"Enter an address such as %@" = "Inserisci un indirizzo come %@";
+"Access token" = "Token di accesso";
+"For a self-hosted server. Kept in the Keychain." = "Per un server personale. Conservato nel portachiavi.";
+"Make new topics?" = "Creare nuovi argomenti?";
+"Make new topics" = "Crea nuovi argomenti";
+"The phone stops getting alerts until it scans the new code." = "Il telefono non riceve più avvisi finché non scansiona il nuovo codice.";
+"QR code for the alert topic" = "Codice QR dell’argomento degli avvisi";
+"Scan the code with the phone's camera, then subscribe in the ntfy app." = "Scansiona il codice con la fotocamera del telefono, poi iscriviti nell’app ntfy.";
+"Copy link" = "Copia link";
+"New topics…" = "Nuovi argomenti…";
+"None" = "Nessuno";

@@ -139,6 +139,8 @@ public struct ActivityRow: Equatable {
             return RunStopNotice.workDone(minutes: minutes)
         case .batteryHot(let celsius):
             return RunStopNotice.batteryHot(celsius: celsius)
+        case .sleepNow:
+            return String(localized: "By you, with Sleep now on an alert.")
         }
     }
 

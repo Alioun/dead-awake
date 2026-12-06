@@ -8,6 +8,8 @@ public enum SettingsPane: String, CaseIterable {
     case protections
     /// Apps that count as work while they are open.
     case agents
+    /// Which alerts go out, and the phone that gets ntfy pushes.
+    case alerts
 
     public static let storedKey = "settingsPane"
 
@@ -26,6 +28,7 @@ public enum SettingsPane: String, CaseIterable {
         case .general: return "gearshape"
         case .protections: return "shield.lefthalf.filled"
         case .agents: return "terminal"
+        case .alerts: return "bell.badge"
         }
     }
 
@@ -34,6 +37,7 @@ public enum SettingsPane: String, CaseIterable {
         case .general: return String(localized: "General")
         case .protections: return String(localized: "Protections")
         case .agents: return String(localized: "Agents")
+        case .alerts: return String(localized: "Alerts")
         }
     }
 }

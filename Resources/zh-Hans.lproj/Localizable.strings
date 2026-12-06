@@ -232,3 +232,32 @@
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "脚本和钩子可以通过 dead-awake 开始运行、读取状态和切换开关。";
 "Settings in their own window" = "设置有了独立窗口";
 "General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "通用、保护和代理位于标准设置窗口中。App 跟随系统外观。";
+
+/* Alerts */
+"%@ is waiting for you" = "%@ 正在等你";
+"All work is done" = "所有工作已完成";
+"The Mac sleeps in %lld min." = "Mac 将在 %lld 分钟后睡眠。";
+"%@ finished" = "%@ 已完成";
+"%@ failed with exit code %lld" = "%@ 失败，退出代码 %lld";
+"Keep awake 30 min" = "保持唤醒 30 分钟";
+"Sleep now" = "立即睡眠";
+"By you, with Sleep now on an alert." = "手动，通过提醒中的“立即睡眠”。";
+"Alerts" = "提醒";
+"An agent is waiting for you" = "有代理在等你";
+"While the Mac waits to sleep" = "在 Mac 等待睡眠期间";
+"A protection stopped the session" = "保护功能停止了会话";
+"Each agent that finishes" = "每个完成的代理";
+"Send alerts to my phone" = "将提醒发送到我的手机";
+"With the lid closed, as ntfy pushes" = "合上盖子时，以 ntfy 推送发送";
+"Server" = "服务器";
+"Enter an address such as %@" = "请输入地址，例如 %@";
+"Access token" = "访问令牌";
+"For a self-hosted server. Kept in the Keychain." = "用于自建服务器。保存在钥匙串中。";
+"Make new topics?" = "要创建新主题吗？";
+"Make new topics" = "创建新主题";
+"The phone stops getting alerts until it scans the new code." = "手机扫描新二维码之前将收不到提醒。";
+"QR code for the alert topic" = "提醒主题的二维码";
+"Scan the code with the phone's camera, then subscribe in the ntfy app." = "用手机相机扫描二维码，然后在 ntfy App 中订阅。";
+"Copy link" = "拷贝链接";
+"New topics…" = "新主题…";
+"None" = "无";

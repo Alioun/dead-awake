@@ -31,7 +31,7 @@ final class SettingsPaneTests: XCTestCase {
     }
 
     func testToolbarOrder() {
-        XCTAssertEqual(SettingsPane.allCases, [.general, .protections, .agents])
+        XCTAssertEqual(SettingsPane.allCases, [.general, .protections, .agents, .alerts])
     }
 
     func testGeneralWithoutStoredPane() {

@@ -232,3 +232,32 @@
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "スクリプトやフックから dead-awake で実行の開始、状態の確認、スイッチの切り替えができます。";
 "Settings in their own window" = "設定を専用のウインドウに";
 "General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "一般、保護、エージェントは標準の設定ウインドウにあります。アプリはシステムの外観に従います。";
+
+/* Alerts */
+"%@ is waiting for you" = "%@があなたを待っています";
+"All work is done" = "すべての作業が完了しました";
+"The Mac sleeps in %lld min." = "Macは%lld分後にスリープします。";
+"%@ finished" = "%@が完了しました";
+"%@ failed with exit code %lld" = "%@が終了コード%lldで失敗しました";
+"Keep awake 30 min" = "30分間スリープしない";
+"Sleep now" = "今すぐスリープ";
+"By you, with Sleep now on an alert." = "手動（通知の「今すぐスリープ」）";
+"Alerts" = "通知";
+"An agent is waiting for you" = "エージェントが入力を待っているとき";
+"While the Mac waits to sleep" = "Macがスリープを待っている間";
+"A protection stopped the session" = "保護機能がセッションを停止したとき";
+"Each agent that finishes" = "エージェントが完了するたび";
+"Send alerts to my phone" = "通知をスマートフォンに送信";
+"With the lid closed, as ntfy pushes" = "蓋を閉じている間、ntfyのプッシュ通知で";
+"Server" = "サーバ";
+"Enter an address such as %@" = "%@ のようなアドレスを入力してください";
+"Access token" = "アクセストークン";
+"For a self-hosted server. Kept in the Keychain." = "自前のサーバ用。キーチェーンに保存されます。";
+"Make new topics?" = "新しいトピックを作成しますか？";
+"Make new topics" = "新しいトピックを作成";
+"The phone stops getting alerts until it scans the new code." = "新しいコードをスキャンするまで、スマートフォンに通知は届きません。";
+"QR code for the alert topic" = "通知トピックのQRコード";
+"Scan the code with the phone's camera, then subscribe in the ntfy app." = "スマートフォンのカメラでコードをスキャンし、ntfyアプリで購読してください。";
+"Copy link" = "リンクをコピー";
+"New topics…" = "新しいトピック…";
+"None" = "なし";

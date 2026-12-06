@@ -232,3 +232,32 @@
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "Com dead-awake, scripts e hooks podem iniciar uma execução, ler o estado e mudar a chave.";
 "Settings in their own window" = "Ajustes em uma janela própria";
 "General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "Geral, Proteções e Agentes ficam em uma janela de Ajustes padrão. O app segue a aparência do sistema.";
+
+/* Alerts */
+"%@ is waiting for you" = "%@ está esperando por você";
+"All work is done" = "Todo o trabalho terminou";
+"The Mac sleeps in %lld min." = "O Mac repousa em %lld min.";
+"%@ finished" = "%@ terminou";
+"%@ failed with exit code %lld" = "%@ falhou com o código de saída %lld";
+"Keep awake 30 min" = "Manter acordado 30 min";
+"Sleep now" = "Repousar agora";
+"By you, with Sleep now on an alert." = "Por você, com “Repousar agora” em um alerta.";
+"Alerts" = "Alertas";
+"An agent is waiting for you" = "Um agente está esperando por você";
+"While the Mac waits to sleep" = "Enquanto o Mac espera para repousar";
+"A protection stopped the session" = "Uma proteção parou a sessão";
+"Each agent that finishes" = "Cada agente que termina";
+"Send alerts to my phone" = "Enviar alertas para o meu celular";
+"With the lid closed, as ntfy pushes" = "Com a tampa fechada, como notificações do ntfy";
+"Server" = "Servidor";
+"Enter an address such as %@" = "Digite um endereço como %@";
+"Access token" = "Token de acesso";
+"For a self-hosted server. Kept in the Keychain." = "Para um servidor próprio. Guardado nas Chaves.";
+"Make new topics?" = "Criar novos tópicos?";
+"Make new topics" = "Criar novos tópicos";
+"The phone stops getting alerts until it scans the new code." = "O celular deixa de receber alertas até escanear o novo código.";
+"QR code for the alert topic" = "Código QR do tópico de alertas";
+"Scan the code with the phone's camera, then subscribe in the ntfy app." = "Escaneie o código com a câmera do celular e assine no app ntfy.";
+"Copy link" = "Copiar link";
+"New topics…" = "Novos tópicos…";
+"None" = "Nenhum";

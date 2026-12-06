@@ -232,3 +232,32 @@
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "스크립트와 후크에서 dead-awake로 실행을 시작하고, 상태를 읽고, 스위치를 바꿀 수 있습니다.";
 "Settings in their own window" = "설정을 별도 윈도우로";
 "General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "일반, 보호, 에이전트가 표준 설정 윈도우에 있습니다. 앱은 시스템 화면 모드를 따릅니다.";
+
+/* Alerts */
+"%@ is waiting for you" = "%@이(가) 기다리고 있습니다";
+"All work is done" = "모든 작업 완료";
+"The Mac sleeps in %lld min." = "Mac이 %lld분 후 잠자기에 들어갑니다.";
+"%@ finished" = "%@ 완료";
+"%@ failed with exit code %lld" = "%@ 실패, 종료 코드 %lld";
+"Keep awake 30 min" = "30분 동안 깨어 있기";
+"Sleep now" = "지금 잠자기";
+"By you, with Sleep now on an alert." = "사용자가 직접, 알림의 “지금 잠자기”로";
+"Alerts" = "알림";
+"An agent is waiting for you" = "에이전트가 기다릴 때";
+"While the Mac waits to sleep" = "Mac이 잠자기를 기다리는 동안";
+"A protection stopped the session" = "보호 기능이 세션을 중지했을 때";
+"Each agent that finishes" = "에이전트가 끝날 때마다";
+"Send alerts to my phone" = "휴대폰으로 알림 보내기";
+"With the lid closed, as ntfy pushes" = "덮개를 닫은 동안 ntfy 푸시로";
+"Server" = "서버";
+"Enter an address such as %@" = "%@ 같은 주소를 입력하세요";
+"Access token" = "액세스 토큰";
+"For a self-hosted server. Kept in the Keychain." = "직접 운영하는 서버용. 키체인에 보관됩니다.";
+"Make new topics?" = "새 토픽을 만드시겠습니까?";
+"Make new topics" = "새 토픽 만들기";
+"The phone stops getting alerts until it scans the new code." = "새 코드를 스캔할 때까지 휴대폰에 알림이 오지 않습니다.";
+"QR code for the alert topic" = "알림 토픽 QR 코드";
+"Scan the code with the phone's camera, then subscribe in the ntfy app." = "휴대폰 카메라로 코드를 스캔한 다음 ntfy 앱에서 구독하세요.";
+"Copy link" = "링크 복사";
+"New topics…" = "새 토픽…";
+"None" = "없음";

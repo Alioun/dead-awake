@@ -232,3 +232,32 @@
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "Через dead-awake скрипты и хуки запускают задачу, читают состояние и переключают режим.";
 "Settings in their own window" = "Настройки в отдельном окне";
 "General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "Общие, Защита и Агенты находятся в стандартном окне настроек. Приложение следует оформлению системы.";
+
+/* Alerts */
+"%@ is waiting for you" = "%@ ждёт вас";
+"All work is done" = "Вся работа завершена";
+"The Mac sleeps in %lld min." = "Mac уйдёт в сон через %lld мин.";
+"%@ finished" = "%@ завершил работу";
+"%@ failed with exit code %lld" = "%@ завершился с ошибкой, код выхода %lld";
+"Keep awake 30 min" = "Не спать 30 мин";
+"Sleep now" = "Спать сейчас";
+"By you, with Sleep now on an alert." = "Вручную, кнопкой «Спать сейчас» в уведомлении.";
+"Alerts" = "Уведомления";
+"An agent is waiting for you" = "Агент ждёт вас";
+"While the Mac waits to sleep" = "Пока Mac ждёт перехода в сон";
+"A protection stopped the session" = "Защита остановила сеанс";
+"Each agent that finishes" = "Каждый завершённый агент";
+"Send alerts to my phone" = "Отправлять уведомления на телефон";
+"With the lid closed, as ntfy pushes" = "При закрытой крышке, через ntfy";
+"Server" = "Сервер";
+"Enter an address such as %@" = "Введите адрес, например %@";
+"Access token" = "Токен доступа";
+"For a self-hosted server. Kept in the Keychain." = "Для своего сервера. Хранится в связке ключей.";
+"Make new topics?" = "Создать новые темы?";
+"Make new topics" = "Создать новые темы";
+"The phone stops getting alerts until it scans the new code." = "Телефон перестанет получать уведомления, пока не отсканирует новый код.";
+"QR code for the alert topic" = "QR-код темы уведомлений";
+"Scan the code with the phone's camera, then subscribe in the ntfy app." = "Отсканируйте код камерой телефона, затем подпишитесь в приложении ntfy.";
+"Copy link" = "Скопировать ссылку";
+"New topics…" = "Новые темы…";
+"None" = "Нет";

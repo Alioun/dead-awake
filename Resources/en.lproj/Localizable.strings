@@ -232,3 +232,32 @@
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "Scripts and hooks can start a run, read the status and change the switch with dead-awake.";
 "Settings in their own window" = "Settings in their own window";
 "General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "General, Protections and Agents sit in a standard Settings window. The app follows the system appearance.";
+
+/* Alerts */
+"%@ is waiting for you" = "%@ is waiting for you";
+"All work is done" = "All work is done";
+"The Mac sleeps in %lld min." = "The Mac sleeps in %lld min.";
+"%@ finished" = "%@ finished";
+"%@ failed with exit code %lld" = "%@ failed with exit code %lld";
+"Keep awake 30 min" = "Keep awake 30 min";
+"Sleep now" = "Sleep now";
+"By you, with Sleep now on an alert." = "By you, with Sleep now on an alert.";
+"Alerts" = "Alerts";
+"An agent is waiting for you" = "An agent is waiting for you";
+"While the Mac waits to sleep" = "While the Mac waits to sleep";
+"A protection stopped the session" = "A protection stopped the session";
+"Each agent that finishes" = "Each agent that finishes";
+"Send alerts to my phone" = "Send alerts to my phone";
+"With the lid closed, as ntfy pushes" = "With the lid closed, as ntfy pushes";
+"Server" = "Server";
+"Enter an address such as %@" = "Enter an address such as %@";
+"Access token" = "Access token";
+"For a self-hosted server. Kept in the Keychain." = "For a self-hosted server. Kept in the Keychain.";
+"Make new topics?" = "Make new topics?";
+"Make new topics" = "Make new topics";
+"The phone stops getting alerts until it scans the new code." = "The phone stops getting alerts until it scans the new code.";
+"QR code for the alert topic" = "QR code for the alert topic";
+"Scan the code with the phone's camera, then subscribe in the ntfy app." = "Scan the code with the phone's camera, then subscribe in the ntfy app.";
+"Copy link" = "Copy link";
+"New topics…" = "New topics…";
+"None" = "None";
