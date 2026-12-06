@@ -1,6 +1,6 @@
 # 02: Detect agent sessions, builds and other sleep assertions as work
 
-Status: ready-for-agent
+Status: claimed
 Type: AFK task
 Blocked by: 01
 Sources: [How coding agents and long jobs show they are working](https://github.com/Alioun/dead-awake/issues/2), [Agent awareness: what counts as an agent at work](https://github.com/Alioun/dead-awake/issues/6)
