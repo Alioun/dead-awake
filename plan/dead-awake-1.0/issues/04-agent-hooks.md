@@ -1,6 +1,6 @@
 # 04: Connect Claude Code and Codex hooks that report working, waiting and done
 
-Status: ready-for-agent
+Status: claimed
 Type: AFK task
 Blocked by: 02, 03, 06
 Sources: [How coding agents and long jobs show they are working](https://github.com/Alioun/dead-awake/issues/2), [Agent awareness: what counts as an agent at work](https://github.com/Alioun/dead-awake/issues/6)
