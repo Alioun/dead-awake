@@ -20,8 +20,6 @@
 "%lld%%" = "%lld%%";
 
 /* Settings */
-"Safety" = "保護";
-"Sleep and wake" = "スリープとスリープ解除";
 "General" = "一般";
 "Stop when the Mac gets hot" = "熱くなったら停止";
 "Ends the session under thermal pressure" = "Macの温度が高くなったとき";
@@ -43,16 +41,6 @@
 "Launch at login" = "ログイン時に開く";
 "Turn it on in System Settings > General > Login Items & Extensions." = "「システム設定」＞「一般」＞「ログイン項目と機能拡張」でオンにしてください。";
 "Move Dead Awake to the Applications folder to launch it at login." = "ログイン時に開くには、Dead Awakeを「アプリケーション」フォルダに移動してください。";
-"Appearance" = "外観";
-"Glass" = "ガラス";
-"Solid" = "不透明";
-"Accent" = "アクセント";
-"Blue" = "ブルー";
-"System" = "システム";
-"Amber" = "アンバー";
-"Settings" = "設定";
-"Collapsed" = "折りたたみ";
-"Expanded" = "展開";
 "Quit Dead Awake" = "Dead Awakeを終了";
 
 /* Helper messages */
@@ -137,9 +125,6 @@
 "Started programs are working" = "起動したプログラムが動作中";
 "No work detected, counting %lld minutes" = "作業が検出されないため、%lld分のカウントを開始";
 "Dead Awake was restarted." = "Dead Awakeが再起動しました。";
-"Watched apps" = "監視するアプリ";
-"Watched Apps" = "監視するアプリ";
-"None" = "なし";
 "Open now" = "開いているアプリ";
 "Watched, not open" = "監視中、開いていない";
 "Not open" = "開いていません";
@@ -152,7 +137,6 @@
 "What's new in %@" = "%@の新機能";
 "Version %@" = "バージョン%@";
 "and %lld earlier updates" = "ほか以前のアップデート%lld件";
-"Six new languages" = "6つの新しい言語";
 "New" = "新着";
 "Continue" = "続ける";
 "Approve the helper once" = "ヘルパーを一度だけ承認";
@@ -235,3 +219,16 @@
 "No run is open on this connection." = "この接続で開いている実行はありません。";
 "The report needs a name." = "報告には名前が必要です。";
 "Dead Awake did not understand the request. The tool and the app may come from different builds." = "Dead Awakeはリクエストを理解できませんでした。ツールとアプリのビルドが異なる可能性があります。";
+
+/* Settings window and What's new in 1.0 */
+"Settings…" = "設定…";
+"Protections" = "保護";
+"Agents" = "エージェント";
+"Automatic keeps the Mac awake while work runs" = "自動モードは作業中だけMacを起こしておきます";
+"With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends." = "蓋を閉じていても、エージェントやビルドが動いている間はMacはスリープしません。作業が終わって数分後にスリープします。";
+"Sees agents and builds" = "エージェントとビルドを検出";
+"Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder." = "Claude Code、Codex、スリープを防いでいるプログラムが、プロジェクトフォルダとともにメニューに表示されます。";
+"A command line tool" = "コマンドラインツール";
+"Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "スクリプトやフックから dead-awake で実行の開始、状態の確認、スイッチの切り替えができます。";
+"Settings in their own window" = "設定を専用のウインドウに";
+"General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "一般、保護、エージェントは標準の設定ウインドウにあります。アプリはシステムの外観に従います。";

@@ -11,13 +11,11 @@ final class ActivityLogWindowController {
     nonisolated static let minimumHeight: CGFloat = 240
 
     private let log: ActivityLog
-    private let accent: AccentPreference
     private var window: NSWindow?
     private var activation: NSObjectProtocol?
 
-    init(log: ActivityLog, accent: AccentPreference) {
+    init(log: ActivityLog) {
         self.log = log
-        self.accent = accent
     }
 
     func show() {
@@ -83,7 +81,7 @@ final class ActivityLogWindowController {
         window.isReleasedWhenClosed = false
         window.contentMinSize = NSSize(width: Self.width, height: Self.minimumHeight)
         window.contentMaxSize = NSSize(width: Self.width, height: .greatestFiniteMagnitude)
-        let host = NSHostingView(rootView: ActivityLogScreen(log: log, accent: accent))
+        let host = NSHostingView(rootView: ActivityLogScreen(log: log))
         // The window sets the size; the content only fills it.
         host.sizingOptions = []
         window.contentView = host
@@ -109,14 +107,13 @@ private final class ActivityLogNSWindow: NSWindow {
 /// Today and Yesterday headings past midnight.
 struct ActivityLogScreen: View {
     @ObservedObject var log: ActivityLog
-    @ObservedObject var accent: AccentPreference
 
     var body: some View {
         TimelineView(.everyMinute) { context in
             ActivityLogContent(
                 entries: log.entries,
                 now: context.date,
-                accent: Palette.accent(accent.theme),
+                accent: Palette.accent,
                 clear: { log.clear() }
             )
         }

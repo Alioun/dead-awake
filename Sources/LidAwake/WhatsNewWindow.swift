@@ -2,20 +2,42 @@ import AppKit
 import LidAwakeCore
 import SwiftUI
 
-/// A feature the What's new window shows, with its moving picture.
+/// A feature the What's new window shows, with its picture.
 enum WhatsNewFeature: Hashable {
-    case languages
+    case automatic
+    case sessions
+    case commandLine
+    case settings
 
     var title: Text {
         switch self {
-        case .languages: return Text("Six new languages")
+        case .automatic: return Text("Automatic keeps the Mac awake while work runs")
+        case .sessions: return Text("Sees agents and builds")
+        case .commandLine: return Text("A command line tool")
+        case .settings: return Text("Settings in their own window")
         }
     }
 
     var detail: Text {
         switch self {
-        // Each language under its own name.
-        case .languages: return Text(verbatim: "日本語, Français, Español, Português (Brasil), 한국어, Italiano.")
+        case .automatic:
+            return Text("With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends.")
+        case .sessions:
+            return Text("Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder.")
+        case .commandLine:
+            return Text("Scripts and hooks can start a run, read the status and change the switch with dead-awake.")
+        case .settings:
+            return Text("General, Protections and Agents sit in a standard Settings window. The app follows the system appearance.")
+        }
+    }
+
+    /// The SF Symbol of the picture.
+    var symbol: String {
+        switch self {
+        case .automatic: return "laptopcomputer"
+        case .sessions: return "terminal"
+        case .commandLine: return "chevron.left.forwardslash.chevron.right"
+        case .settings: return "gearshape"
         }
     }
 }
@@ -28,8 +50,9 @@ struct WhatsNewRelease {
 
     /// The news of every version, newest first. When a version is added on top, the window opens
     /// by itself once, on the first launch of the new build, with every version missed since.
+    /// Each ticket of Dead Awake 1.0 adds its own line here.
     static let history: [WhatsNewRelease] = [
-        WhatsNewRelease(version: "1.2.0", features: [.languages]),
+        WhatsNewRelease(version: "1.0", features: [.automatic, .sessions, .commandLine, .settings]),
     ]
 
     /// The news marked New in the list.
@@ -65,7 +88,6 @@ final class WhatsNewChoice: ObservableObject {
 
 /// The What's new window: the news of the versions chosen.
 struct WhatsNewScreen: View {
-    @ObservedObject var accent: AccentPreference
     @ObservedObject var choice: WhatsNewChoice
     let close: () -> Void
 
@@ -73,7 +95,7 @@ struct WhatsNewScreen: View {
         WhatsNewContent(
             releases: WhatsNewChoice.releases(choice.selection),
             earlierCount: choice.selection.earlierCount,
-            accent: Palette.accent(accent.theme),
+            accent: Palette.accent,
             close: close
         )
     }
@@ -84,8 +106,6 @@ struct WhatsNewContent: View {
     let releases: [WhatsNewRelease]
     var earlierCount = 0
     let accent: Color
-    /// Every picture on its last frame, as with Reduce motion.
-    var isStill = false
     let close: () -> Void
 
     var body: some View {
@@ -107,7 +127,7 @@ struct WhatsNewContent: View {
                 }
                 VStack(alignment: .leading, spacing: 16) {
                     ForEach(release.features, id: \.self) { feature in
-                        WhatsNewRow(feature: feature, accent: accent, isStill: isStill)
+                        WhatsNewRow(feature: feature, accent: accent)
                     }
                 }
             }
@@ -135,11 +155,10 @@ struct WhatsNewContent: View {
 private struct WhatsNewRow: View {
     let feature: WhatsNewFeature
     let accent: Color
-    let isStill: Bool
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
-            FeaturePicture(feature: feature, accent: accent, isStill: isStill)
+            FeaturePicture(feature: feature, accent: accent)
                 .frame(width: 96, height: 64)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.pictureBackground))
             VStack(alignment: .leading, spacing: 3) {
@@ -166,108 +185,15 @@ private struct WhatsNewRow: View {
     }
 }
 
-/// The moving picture of a feature, looping for ever. With Reduce motion on it stands still on
-/// its last frame.
+/// The picture of a feature: its symbol in the accent.
 struct FeaturePicture: View {
     let feature: WhatsNewFeature
     let accent: Color
-    var isStill = false
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let still = isStill || reduceMotion
-        let loop = FeatureLoop(feature)
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { context in
-            let time = still
-                ? loop.stillTime
-                : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: loop.period)
-            picture(at: time)
-                .opacity(loop.fade(at: time))
-        }
-        .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private func picture(at time: Double) -> some View {
-        switch feature {
-        case .languages: GreetingPicture(time: time)
-        }
-    }
-}
-
-/// How long one round of a picture lasts, and where it stands when it does not move.
-private struct FeatureLoop {
-    let period: Double
-    let stillTime: Double
-    /// The words fade out and in themselves; the other pictures fade out at the end of a round
-    /// and in at the start of the next, so they do not jump back.
-    let fadesAround: Bool
-
-    init(_ feature: WhatsNewFeature) {
-        switch feature {
-        case .languages:
-            period = Double(GreetingPicture.words.count)
-            stillTime = period - 0.5
-            fadesAround = false
-        }
-    }
-
-    func fade(at time: Double) -> Double {
-        guard fadesAround else { return 1 }
-        return Ease.step(time, from: 0, to: 0.3) * (1 - Ease.step(time, from: period - 0.4, to: period))
-    }
-}
-
-private enum Ease {
-    /// 0 before `from`, 1 after `to`, smooth in between.
-    static func step(_ time: Double, from: Double, to: Double) -> Double {
-        let x = min(max((time - from) / (to - from), 0), 1)
-        return x * x * (3 - 2 * x)
-    }
-}
-
-/// One word a second: each fades out before the next fades in, so two are never seen at once.
-private struct GreetingPicture: View {
-    static let words = ["Hello", "こんにちは", "Bonjour", "Hola", "Olá", "안녕하세요", "Ciao"]
-
-    let time: Double
-
-    var body: some View {
-        let index = Int(time) % Self.words.count
-        let part = time - floor(time)
-        word(Self.words[index])
-            .opacity(Ease.step(part, from: 0, to: 0.15) * (1 - Ease.step(part, from: 0.85, to: 1)))
-    }
-
-    private func word(_ text: String) -> some View {
-        Text(verbatim: text)
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.primary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .padding(.horizontal, 6)
-    }
-}
-
-/// A laptop seen from the front; the screen shrinks down to the hinge as the lid closes.
-private struct LaptopShape: View {
-    /// 1 open, 0 shut.
-    let open: Double
-    var width: CGFloat = 46
-
-    var body: some View {
-        let screenHeight = width * 0.56
-        VStack(spacing: 0) {
-            RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                .strokeBorder(Color.primary, lineWidth: 1.5)
-                .background(RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Palette.deviceScreen))
-                .frame(width: width * 0.82, height: screenHeight)
-                .scaleEffect(x: 1, y: max(open, 0.07), anchor: .bottom)
-                .frame(height: screenHeight, alignment: .bottom)
-            Capsule()
-                .fill(Color.primary)
-                .frame(width: width, height: 3)
-        }
+        Image(systemName: feature.symbol)
+            .font(.system(size: 24, weight: .regular))
+            .foregroundStyle(accent)
+            .accessibilityHidden(true)
     }
 }

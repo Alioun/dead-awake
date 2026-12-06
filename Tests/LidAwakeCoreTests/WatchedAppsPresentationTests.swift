@@ -3,50 +3,6 @@ import LidAwakeShared
 import XCTest
 @testable import LidAwakeCore
 
-final class SleepAndWakeRowTests: XCTestCase {
-    func testRowsAreWakeAtTheWorkEndAndWatchedApps() {
-        XCTAssertEqual(SleepAndWakeRow.list(), [.wakeAt, .sleepAfterWork, .watchedApps])
-    }
-
-    func testCollapsedSectionHasNoRows() {
-        XCTAssertEqual(SleepAndWakeRow.list(isExpanded: false), [])
-        XCTAssertEqual(SleepAndWakeRow.list(isExpanded: true), SleepAndWakeRow.list())
-    }
-
-    func testWatchedAppsSitsInTheExpandedSleepAndWakeSection() {
-        XCTAssertTrue(WindowBlock.list(isExpanded: true, showsAppearance: true).contains(.sleepAndWake))
-        XCTAssertFalse(WindowBlock.list(isExpanded: false, showsAppearance: true).contains(.sleepAndWake))
-    }
-}
-
-final class WatchedAppsSummaryTests: XCTestCase {
-    private func name(_ path: String) -> String {
-        WatchedApps.name(ofAppAt: path)
-    }
-
-    func testNoneWhenNothingIsChosen() {
-        XCTAssertEqual(WatchedAppsSummary.text(paths: [], name: name), "None")
-    }
-
-    func testOneApp() {
-        XCTAssertEqual(WatchedAppsSummary.text(paths: ["/Applications/Editor.app"], name: name), "Editor")
-    }
-
-    func testSeveralAppsInTheChosenOrder() {
-        XCTAssertEqual(
-            WatchedAppsSummary.text(paths: ["/Applications/Shell.app", "/Applications/Editor.app", "/Users/me/Apps/Builder.app"], name: name),
-            "Shell, Editor, Builder"
-        )
-    }
-
-    func testTheNameComesFromTheGivenFunction() {
-        XCTAssertEqual(
-            WatchedAppsSummary.text(paths: ["/Applications/Editor.app"], name: { _ in "Shown Name" }),
-            "Shown Name"
-        )
-    }
-}
-
 final class WatchedAppListTests: XCTestCase {
     private func app(_ name: String, regular: Bool = true, id: String? = nil, path: String? = nil) -> RunningApp {
         RunningApp(

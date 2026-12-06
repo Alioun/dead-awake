@@ -20,8 +20,6 @@
 "%lld%%" = "%lld%%";
 
 /* Settings */
-"Safety" = "安全保护";
-"Sleep and wake" = "睡眠与唤醒";
 "General" = "通用";
 "Stop when the Mac gets hot" = "过热时停止";
 "Ends the session under thermal pressure" = "Mac 温度过高时结束运行";
@@ -43,16 +41,6 @@
 "Launch at login" = "登录时启动";
 "Turn it on in System Settings > General > Login Items & Extensions." = "请在“系统设置 > 通用 > 登录项与扩展”中开启。";
 "Move Dead Awake to the Applications folder to launch it at login." = "请将 Dead Awake 移至“应用程序”文件夹，以便登录时启动。";
-"Appearance" = "外观";
-"Glass" = "玻璃";
-"Solid" = "纯色";
-"Accent" = "强调色";
-"Blue" = "蓝色";
-"System" = "跟随系统";
-"Amber" = "琥珀色";
-"Settings" = "设置";
-"Collapsed" = "已收起";
-"Expanded" = "已展开";
 "Quit Dead Awake" = "退出 Dead Awake";
 
 /* Helper messages */
@@ -137,9 +125,6 @@
 "Started programs are working" = "已启动的程序正在运行";
 "No work detected, counting %lld minutes" = "未检测到任务，开始计时 %lld 分钟";
 "Dead Awake was restarted." = "Dead Awake 已重新启动。";
-"Watched apps" = "监视的应用";
-"Watched Apps" = "监视的应用";
-"None" = "无";
 "Open now" = "当前打开";
 "Watched, not open" = "已监视，未打开";
 "Not open" = "未打开";
@@ -152,7 +137,6 @@
 "What's new in %@" = "%@ 新功能";
 "Version %@" = "版本 %@";
 "and %lld earlier updates" = "以及另外 %lld 次更新";
-"Six new languages" = "新增六种语言";
 "New" = "新";
 "Continue" = "继续";
 "Approve the helper once" = "批准辅助程序（仅需一次）";
@@ -235,3 +219,16 @@
 "No run is open on this connection." = "此连接上没有打开的运行。";
 "The report needs a name." = "报告需要一个名称。";
 "Dead Awake did not understand the request. The tool and the app may come from different builds." = "Dead Awake 无法理解该请求。工具和应用可能来自不同的构建。";
+
+/* Settings window and What's new in 1.0 */
+"Settings…" = "设置…";
+"Protections" = "保护";
+"Agents" = "代理";
+"Automatic keeps the Mac awake while work runs" = "“自动”在有工作运行时保持 Mac 唤醒";
+"With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends." = "合盖时，只要代理或构建在运行，Mac 就保持唤醒；工作结束几分钟后进入睡眠。";
+"Sees agents and builds" = "识别代理和构建";
+"Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder." = "Claude Code、Codex 以及阻止睡眠的程序会连同项目文件夹显示在菜单中。";
+"A command line tool" = "命令行工具";
+"Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "脚本和钩子可以通过 dead-awake 开始运行、读取状态和切换开关。";
+"Settings in their own window" = "设置有了独立窗口";
+"General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "通用、保护和代理位于标准设置窗口中。App 跟随系统外观。";

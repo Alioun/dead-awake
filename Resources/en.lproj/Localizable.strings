@@ -20,8 +20,6 @@
 "%lld%%" = "%lld%%";
 
 /* Settings */
-"Safety" = "Safety";
-"Sleep and wake" = "Sleep and wake";
 "General" = "General";
 "Stop when the Mac gets hot" = "Stop when the Mac gets hot";
 "Ends the session under thermal pressure" = "Ends the session under thermal pressure";
@@ -43,16 +41,6 @@
 "Launch at login" = "Launch at login";
 "Turn it on in System Settings > General > Login Items & Extensions." = "Turn it on in System Settings > General > Login Items & Extensions.";
 "Move Dead Awake to the Applications folder to launch it at login." = "Move Dead Awake to the Applications folder to launch it at login.";
-"Appearance" = "Appearance";
-"Glass" = "Glass";
-"Solid" = "Solid";
-"Accent" = "Accent";
-"Blue" = "Blue";
-"System" = "System";
-"Amber" = "Amber";
-"Settings" = "Settings";
-"Collapsed" = "Collapsed";
-"Expanded" = "Expanded";
 "Quit Dead Awake" = "Quit Dead Awake";
 
 /* Helper messages */
@@ -137,9 +125,6 @@
 "Started programs are working" = "Started programs are working";
 "No work detected, counting %lld minutes" = "No work detected, counting %lld minutes";
 "Dead Awake was restarted." = "Dead Awake was restarted.";
-"Watched apps" = "Watched apps";
-"Watched Apps" = "Watched Apps";
-"None" = "None";
 "Open now" = "Open now";
 "Watched, not open" = "Watched, not open";
 "Not open" = "Not open";
@@ -152,7 +137,6 @@
 "What's new in %@" = "What's new in %@";
 "Version %@" = "Version %@";
 "and %lld earlier updates" = "and %lld earlier updates";
-"Six new languages" = "Six new languages";
 "New" = "New";
 "Continue" = "Continue";
 "Approve the helper once" = "Approve the helper once";
@@ -235,3 +219,16 @@
 "No run is open on this connection." = "No run is open on this connection.";
 "The report needs a name." = "The report needs a name.";
 "Dead Awake did not understand the request. The tool and the app may come from different builds." = "Dead Awake did not understand the request. The tool and the app may come from different builds.";
+
+/* Settings window and What's new in 1.0 */
+"Settings…" = "Settings…";
+"Protections" = "Protections";
+"Agents" = "Agents";
+"Automatic keeps the Mac awake while work runs" = "Automatic keeps the Mac awake while work runs";
+"With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends." = "With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends.";
+"Sees agents and builds" = "Sees agents and builds";
+"Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder." = "Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder.";
+"A command line tool" = "A command line tool";
+"Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "Scripts and hooks can start a run, read the status and change the switch with dead-awake.";
+"Settings in their own window" = "Settings in their own window";
+"General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "General, Protections and Agents sit in a standard Settings window. The app follows the system appearance.";

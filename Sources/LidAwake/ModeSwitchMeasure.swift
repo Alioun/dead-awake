@@ -7,15 +7,14 @@ import SwiftUI
 /// On → Automatic → Off. While each switch runs, it prints the window's height and top edge
 /// and the height of every mode card each time one of them changes; after the window opens and
 /// after each switch, the system focus rings on the cards. Then it quits. With
-/// `--reduced-motion` the window switches as with Reduce motion on; with `--expanded` the
-/// settings are expanded. The card focus needs Keyboard navigation on.
+/// `--reduced-motion` the window switches as with Reduce motion on. The card focus needs
+/// Keyboard navigation on.
 enum ModeSwitchMeasure {
     static let flag = "--measure-mode-switch"
     static let isReducingMotion = CommandLine.arguments.contains("--reduced-motion")
-    static let isExpanded = CommandLine.arguments.contains("--expanded")
 
     @MainActor
-    static let window = WindowSnapshot.inertWindow(isExpanded: isExpanded, reducesMotion: isReducingMotion) { mode, height in
+    static let window = WindowSnapshot.inertWindow(reducesMotion: isReducingMotion) { mode, height in
         cardHeights[mode] = height
     }
 
@@ -33,7 +32,7 @@ enum ModeSwitchMeasure {
     @MainActor
     static func run() async -> Int32 {
         defer { WindowSnapshot.removeInertSettings() }
-        print("language: \(Bundle.main.preferredLocalizations.first ?? "?"), reduce motion: \(isReducingMotion), settings expanded: \(isExpanded)")
+        print("language: \(Bundle.main.preferredLocalizations.first ?? "?"), reduce motion: \(isReducingMotion)")
         await settle(0.5)
         guard let button = MenuBarWindow.statusButton() else {
             print("no menu bar icon")

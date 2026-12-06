@@ -20,8 +20,6 @@
 "%lld%%" = "%lld %%";
 
 /* Settings */
-"Safety" = "Protecciones";
-"Sleep and wake" = "Reposo y activación";
 "General" = "General";
 "Stop when the Mac gets hot" = "Detener si el Mac se calienta";
 "Ends the session under thermal pressure" = "Cuando el Mac se calienta demasiado";
@@ -43,16 +41,6 @@
 "Launch at login" = "Abrir al iniciar sesión";
 "Turn it on in System Settings > General > Login Items & Extensions." = "Actívalo en Ajustes del Sistema > General > Ítems de inicio y extensiones.";
 "Move Dead Awake to the Applications folder to launch it at login." = "Mueve Dead Awake a la carpeta Aplicaciones para abrirlo al iniciar sesión.";
-"Appearance" = "Aspecto";
-"Glass" = "Cristal";
-"Solid" = "Opaco";
-"Accent" = "Acento";
-"Blue" = "Azul";
-"System" = "Sistema";
-"Amber" = "Ámbar";
-"Settings" = "Ajustes";
-"Collapsed" = "Contraído";
-"Expanded" = "Expandido";
 "Quit Dead Awake" = "Salir de Dead Awake";
 
 /* Helper messages */
@@ -137,9 +125,6 @@
 "Started programs are working" = "Los programas iniciados están trabajando";
 "No work detected, counting %lld minutes" = "No se detecta trabajo, contando %lld minutos";
 "Dead Awake was restarted." = "Dead Awake se ha reiniciado.";
-"Watched apps" = "Apps vigiladas";
-"Watched Apps" = "Apps vigiladas";
-"None" = "Ninguna";
 "Open now" = "Abiertas ahora";
 "Watched, not open" = "Vigiladas, no abiertas";
 "Not open" = "No abierta";
@@ -152,7 +137,6 @@
 "What's new in %@" = "Novedades de %@";
 "Version %@" = "Versión %@";
 "and %lld earlier updates" = "y %lld actualizaciones anteriores";
-"Six new languages" = "Seis idiomas nuevos";
 "New" = "Nuevo";
 "Continue" = "Continuar";
 "Approve the helper once" = "Aprueba la herramienta auxiliar una vez";
@@ -235,3 +219,16 @@
 "No run is open on this connection." = "No hay ninguna ejecución abierta en esta conexión.";
 "The report needs a name." = "El aviso necesita un nombre.";
 "Dead Awake did not understand the request. The tool and the app may come from different builds." = "Dead Awake no entendió la solicitud. Puede que la herramienta y la app sean de compilaciones distintas.";
+
+/* Settings window and What's new in 1.0 */
+"Settings…" = "Ajustes…";
+"Protections" = "Protecciones";
+"Agents" = "Agentes";
+"Automatic keeps the Mac awake while work runs" = "Automático mantiene el Mac activo mientras hay trabajo";
+"With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends." = "Con la tapa cerrada, el Mac sigue activo mientras se ejecuta un agente o una compilación, y entra en reposo unos minutos después de que termine.";
+"Sees agents and builds" = "Detecta agentes y compilaciones";
+"Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder." = "Claude Code, Codex y los programas que impiden el reposo aparecen en el menú con su carpeta de proyecto.";
+"A command line tool" = "Una herramienta de línea de comandos";
+"Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "Con dead-awake, los scripts y hooks pueden iniciar una ejecución, leer el estado y cambiar el interruptor.";
+"Settings in their own window" = "Ajustes en su propia ventana";
+"General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "General, Protecciones y Agentes están en una ventana de Ajustes estándar. La app sigue el aspecto del sistema.";

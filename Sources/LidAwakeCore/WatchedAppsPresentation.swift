@@ -1,30 +1,7 @@
 import Foundation
 import LidAwakeShared
 
-/// The rows of the SLEEP AND WAKE section, top to bottom.
-public enum SleepAndWakeRow: Hashable {
-    case wakeAt
-    /// The minutes a closed Mac stays awake after the work ends.
-    case sleepAfterWork
-    /// Opens the Watched Apps window.
-    case watchedApps
-
-    /// None while the section is collapsed; its header stays.
-    public static func list(isExpanded: Bool = true) -> [SleepAndWakeRow] {
-        guard isExpanded else { return [] }
-        return [.wakeAt, .sleepAfterWork, .watchedApps]
-    }
-}
-
-/// The line under Watched apps: the chosen apps in the order they were chosen.
-public enum WatchedAppsSummary {
-    public static func text(paths: [String], name: (String) -> String) -> String {
-        let names = paths.map(name).filter { !$0.isEmpty }
-        return names.isEmpty ? String(localized: "None") : names.joined(separator: ", ")
-    }
-}
-
-/// An app running on the Mac, as the window needs it.
+/// An app running on the Mac, as the app list needs it.
 public struct RunningApp: Equatable {
     public let path: String
     public let name: String
@@ -54,7 +31,7 @@ public struct WatchedAppEntry: Equatable, Identifiable {
     }
 }
 
-/// What the Watched Apps window lists.
+/// What the app list in the Agents pane of Settings shows.
 public struct WatchedAppList: Equatable {
     /// Ordinary apps that are running, by name.
     public let open: [WatchedAppEntry]
@@ -131,8 +108,8 @@ public enum WatchedAppSelection {
     }
 }
 
-/// Apps turned off in Watched, not open while the window is open. They keep their rows until the
-/// window closes, so the row under the keys does not go away and Space can turn it back on.
+/// Apps turned off in Watched, not open while the Agents pane is open. They keep their rows until the
+/// pane closes, so the row under the keys does not go away and Space can turn it back on.
 public struct WatchedAppsTurnedOff: Equatable {
     public private(set) var paths: [String]
 
@@ -168,7 +145,7 @@ extension WatchedAppList {
     }
 }
 
-/// The row the keyboard is on in the Watched Apps window.
+/// The row the keyboard is on in the app list.
 public struct WatchedAppCursor: Equatable {
     public private(set) var rows: [String]
     public private(set) var selected: String?

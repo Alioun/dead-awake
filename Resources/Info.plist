@@ -41,6 +41,8 @@
 	<string>13.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAccentColorName</key>
+	<string>AccentColor</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Vladimir Podgornyi, © 2026 Alioun</string>
 </dict>

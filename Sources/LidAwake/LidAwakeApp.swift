@@ -8,9 +8,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let modeController: ModeController
     let helperSetup: HelperSetup
     let launchAtLogin = LaunchAtLogin()
-    let accent = AccentPreference(systemColorsChanged: NSColor.systemColorsDidChangeNotification)
-    let windowStyle = WindowAppearancePreference()
-    let settingsDisclosure = SettingsDisclosurePreference()
     let updates = UpdateChecker()
     let autoLogout = AutoLogoutMonitor()
     let activityLog = ActivityLog()
@@ -19,13 +16,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let sleepRecorder: SystemSleepRecorder
     let wakeScheduler: WakeScheduler
     let workDetector: WorkDetector
-    private(set) lazy var activityLogWindow = ActivityLogWindowController(log: activityLog, accent: accent)
-    private(set) lazy var watchedAppsWindow = WatchedAppsWindowController(
-        preferences: modeController.preferences,
-        accent: accent
-    )
-    private(set) lazy var whatsNewWindow = InfoWindowController.whatsNew(accent: accent, choice: whatsNewChoice)
-    private(set) lazy var helpWindow = InfoWindowController.help(accent: accent)
+    private(set) lazy var activityLogWindow = ActivityLogWindowController(log: activityLog)
+    private(set) lazy var settingsWindow = SettingsWindowController(models: SettingsModels(
+        controller: modeController,
+        helperSetup: helperSetup,
+        launchAtLogin: launchAtLogin,
+        updates: updates,
+        wake: wakeScheduler,
+        powerStatus: powerStatus,
+        commandLineTool: commandLineTool
+    ))
+    private(set) lazy var whatsNewWindow = InfoWindowController.whatsNew(choice: whatsNewChoice)
+    private(set) lazy var helpWindow = InfoWindowController.help()
     let commandLineTool = CommandLineToolInstaller()
     private var commandLineServer: CommandLineServer?
 
@@ -150,16 +152,8 @@ struct LidAwakeApp: App {
                 controller: appDelegate.modeController,
                 preferences: appDelegate.modeController.preferences,
                 helperSetup: appDelegate.helperSetup,
-                launchAtLogin: appDelegate.launchAtLogin,
-                accent: appDelegate.accent,
-                windowStyle: appDelegate.windowStyle,
-                disclosure: appDelegate.settingsDisclosure,
                 updates: appDelegate.updates,
                 autoLogout: appDelegate.autoLogout,
-                wake: appDelegate.wakeScheduler,
-                wakePreferences: appDelegate.wakeScheduler.preferences,
-                powerStatus: appDelegate.powerStatus,
-                commandLineTool: appDelegate.commandLineTool,
                 openActivityLog: {
                     // The row is in the menu bar window, which is key while it is open.
                     if let window = NSApp.keyWindow {
@@ -167,11 +161,11 @@ struct LidAwakeApp: App {
                     }
                     appDelegate.activityLogWindow.show()
                 },
-                openWatchedApps: {
+                openSettings: {
                     if let window = NSApp.keyWindow {
                         MenuBarWindow.close(window)
                     }
-                    appDelegate.watchedAppsWindow.show()
+                    appDelegate.settingsWindow.show()
                 },
                 openWhatsNew: {
                     if let window = NSApp.keyWindow {

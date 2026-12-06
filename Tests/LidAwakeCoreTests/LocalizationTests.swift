@@ -205,7 +205,6 @@ final class LocalizationTests: XCTestCase {
             ("Off", "Aus", "Выкл."),
             ("Automatic", "Automatisch", "Авто"),
             ("On", "An", "Вкл."),
-            ("Safety", "Schutz", "Защита"),
             ("Stop when the Mac gets hot", "Bei Überhitzung beenden", "Стоп при перегреве"),
             ("Ends the session under thermal pressure", "Wenn der Mac zu heiß wird", "Если Mac перегрелся"),
             ("Stop on low battery", "Bei schwachem Akku beenden", "Стоп при низком заряде"),
@@ -218,14 +217,9 @@ final class LocalizationTests: XCTestCase {
             ("Turn off after", "Ausschalten nach", "Выключить через"),
             ("Lock screen when the lid closes", "Beim Zuklappen sperren", "Блокировать при закрытии крышки"),
             ("Launch at login", "Bei der Anmeldung öffnen", "Запускать при входе"),
-            ("Appearance", "Erscheinungsbild", "Оформление"),
-            ("Glass", "Glas", "Стекло"),
-            ("Solid", "Deckend", "Плотный"),
-            ("Accent", "Akzent", "Акцент"),
-            ("Blue", "Blau", "Синий"),
-            ("System", "System", "Система"),
-            ("Amber", "Bernstein", "Amber"),
-            ("Settings", "Einstellungen", "Настройки"),
+            ("Settings…", "Einstellungen …", "Настройки…"),
+            ("Protections", "Schutz", "Защита"),
+            ("Agents", "Agenten", "Агенты"),
             ("Quit Dead Awake", "Dead Awake beenden", "Завершить Dead Awake"),
             ("Approval needed", "Freigabe erforderlich", "Нужно подтверждение"),
             ("Approve", "Freigeben", "Подтвердить"),
@@ -492,18 +486,14 @@ final class LocalizationTests: XCTestCase {
     }
 
     /// Switch positions and the main settings in the languages added with 1.2. Login Items, General,
-    /// System Settings, Appearance and Open at Login are the names System Settings uses.
+    /// System Settings and Open at Login are the names System Settings uses.
     func testGlossaryTermsInTheNewLanguages() throws {
         let glossary: [String: [String]] = [
             //                       ja, fr, es, pt-BR, ko, it
             "Off": ["オフ", "Désactivé", "Desactivado", "Desativado", "끔", "Disattivato"],
             "Automatic": ["自動", "Automatique", "Automático", "Automático", "자동", "Automatico"],
             "On": ["オン", "Activé", "Activado", "Ativado", "켬", "Attivato"],
-            "Safety": ["保護", "Protections", "Protecciones", "Proteções", "보호", "Protezioni"],
-            "Sleep and wake": [
-                "スリープとスリープ解除", "Suspension et réactivation", "Reposo y activación", "Repouso e despertar",
-                "잠자기 및 깨우기", "Standby e riattivazione",
-            ],
+            "Protections": ["保護", "Protections", "Protecciones", "Proteções", "보호", "Protezioni"],
             "General": ["一般", "Général", "General", "Geral", "일반", "Generali"],
             "Only while charging": [
                 "電源接続時のみ", "Sur secteur uniquement", "Solo con corriente", "Só na tomada", "전원 연결 시에만", "Solo con alimentatore",
@@ -518,9 +508,8 @@ final class LocalizationTests: XCTestCase {
                 "ログイン時に開く", "Ouvrir avec la session", "Abrir al iniciar sesión", "Abrir no início da sessão",
                 "로그인 시 열기", "Apri al login",
             ],
-            "Appearance": ["外観", "Apparence", "Aspecto", "Aparência", "화면 모드", "Aspetto"],
-            "Settings": ["設定", "Réglages", "Ajustes", "Ajustes", "설정", "Impostazioni"],
-            "Watched apps": ["監視するアプリ", "Apps surveillées", "Apps vigiladas", "Apps monitorados", "지켜보는 앱", "App monitorate"],
+            "Settings…": ["設定…", "Réglages…", "Ajustes…", "Ajustes…", "설정…", "Impostazioni…"],
+            "Agents": ["エージェント", "Agents", "Agentes", "Agentes", "에이전트", "Agenti"],
             "Activity log": ["アクティビティログ", "Journal d’activité", "Registro de actividad", "Registro de atividades", "활동 기록", "Registro attività"],
             "Quit Dead Awake": ["Dead Awakeを終了", "Quitter Dead Awake", "Salir de Dead Awake", "Encerrar Dead Awake", "Dead Awake 종료", "Esci da Dead Awake"],
         ]

@@ -20,8 +20,6 @@
 "%lld%%" = "%lld%%";
 
 /* Settings */
-"Safety" = "보호";
-"Sleep and wake" = "잠자기 및 깨우기";
 "General" = "일반";
 "Stop when the Mac gets hot" = "과열 시 중지";
 "Ends the session under thermal pressure" = "과열 시 세션 종료";
@@ -43,16 +41,6 @@
 "Launch at login" = "로그인 시 열기";
 "Turn it on in System Settings > General > Login Items & Extensions." = "시스템 설정 > 일반 > 로그인 항목 및 확장 프로그램에서 켜세요.";
 "Move Dead Awake to the Applications folder to launch it at login." = "로그인 시 열려면 Dead Awake를 응용 프로그램 폴더로 옮기세요.";
-"Appearance" = "화면 모드";
-"Glass" = "유리";
-"Solid" = "불투명";
-"Accent" = "강조 색상";
-"Blue" = "파란색";
-"System" = "시스템";
-"Amber" = "앰버";
-"Settings" = "설정";
-"Collapsed" = "접힘";
-"Expanded" = "펼침";
 "Quit Dead Awake" = "Dead Awake 종료";
 
 /* Helper messages */
@@ -137,9 +125,6 @@
 "Started programs are working" = "앱이 시작한 프로그램이 작업 중";
 "No work detected, counting %lld minutes" = "작업 미감지, %lld분 경과 중";
 "Dead Awake was restarted." = "Dead Awake가 다시 시작되었습니다.";
-"Watched apps" = "지켜보는 앱";
-"Watched Apps" = "지켜보는 앱";
-"None" = "없음";
 "Open now" = "현재 실행 중";
 "Watched, not open" = "지켜보는 중, 실행되지 않음";
 "Not open" = "실행되지 않음";
@@ -152,7 +137,6 @@
 "What's new in %@" = "%@의 새로운 기능";
 "Version %@" = "버전 %@";
 "and %lld earlier updates" = "이전 업데이트 %lld개 더";
-"Six new languages" = "6개의 새로운 언어";
 "New" = "신규";
 "Continue" = "계속";
 "Approve the helper once" = "도우미를 한 번 승인하기";
@@ -235,3 +219,16 @@
 "No run is open on this connection." = "이 연결에 열린 실행이 없습니다.";
 "The report needs a name." = "보고에는 이름이 필요합니다.";
 "Dead Awake did not understand the request. The tool and the app may come from different builds." = "Dead Awake가 요청을 이해하지 못했습니다. 도구와 앱의 빌드가 다를 수 있습니다.";
+
+/* Settings window and What's new in 1.0 */
+"Settings…" = "설정…";
+"Protections" = "보호";
+"Agents" = "에이전트";
+"Automatic keeps the Mac awake while work runs" = "자동 모드는 작업 중에만 Mac을 깨어 있게 합니다";
+"With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends." = "덮개를 닫아도 에이전트나 빌드가 실행되는 동안 Mac은 깨어 있고, 작업이 끝나고 몇 분 뒤 잠자기에 들어갑니다.";
+"Sees agents and builds" = "에이전트와 빌드 감지";
+"Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder." = "Claude Code, Codex 및 잠자기를 막는 프로그램이 프로젝트 폴더와 함께 메뉴에 표시됩니다.";
+"A command line tool" = "명령줄 도구";
+"Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "스크립트와 후크에서 dead-awake로 실행을 시작하고, 상태를 읽고, 스위치를 바꿀 수 있습니다.";
+"Settings in their own window" = "설정을 별도 윈도우로";
+"General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "일반, 보호, 에이전트가 표준 설정 윈도우에 있습니다. 앱은 시스템 화면 모드를 따릅니다.";

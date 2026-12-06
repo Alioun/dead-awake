@@ -4,167 +4,42 @@ import LidAwakeShared
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Owns the one Watched Apps window, made on first use and kept, like the activity log window.
+/// What the Agents pane keeps while the Settings window is open.
 @MainActor
-final class WatchedAppsWindowController {
-    nonisolated static let width: CGFloat = 440
-    nonisolated static let initialHeight: CGFloat = 520
-    nonisolated static let minimumHeight: CGFloat = 320
+final class AgentsPaneState {
+    let monitor: WatchedAppsMonitor
+    let keyboard = WatchedAppsKeyboard()
+    let turnedOff = WatchedAppsTurnedOffRows()
 
-    private let preferences: SafetyPreferences
-    private let accent: AccentPreference
-    private let monitor = WatchedAppsMonitor()
-    private let keyboard = WatchedAppsKeyboard()
-    private let turnedOff = WatchedAppsTurnedOffRows()
-    private var window: NSWindow?
-    private var activation: NSObjectProtocol?
-    private var closing: NSObjectProtocol?
-
-    init(preferences: SafetyPreferences, accent: AccentPreference) {
-        self.preferences = preferences
-        self.accent = accent
+    init(monitor: WatchedAppsMonitor? = nil) {
+        self.monitor = monitor ?? WatchedAppsMonitor()
     }
 
-    func show() {
-        let window = self.window ?? makeWindow()
-        self.window = window
-        monitor.start()
-        // As in the activity log window: the app has no Dock icon, and the row is often pressed
-        // while the app is not active.
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
-        if !NSApp.isActive {
-            window.orderFrontRegardless()
-            makeKeyOnActivation(window)
-        }
-        // With keyboard navigation on, the window would put the list in focus, and Space would
-        // change the choice right away. The window keeps the keys; Tab moves to the list.
-        // Closed with Return, the window comes back with a key view loop that Tab cannot follow,
-        // so the loop is built again.
-        window.contentView?.layoutSubtreeIfNeeded()
-        window.recalculateKeyViewLoop()
-        window.makeFirstResponder(nil)
-    }
-
-    private func close() {
-        window?.performClose(nil)
-    }
-
-    private func makeKeyOnActivation(_ window: NSWindow) {
-        stopWaitingForActivation()
-        activation = NotificationCenter.default.addObserver(
-            forName: NSApplication.didBecomeActiveNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self, weak window] _ in
-            MainActor.assumeIsolated {
-                self?.stopWaitingForActivation()
-                guard let window, window.isVisible else { return }
-                window.makeKeyAndOrderFront(nil)
-            }
-        }
-    }
-
-    private func stopWaitingForActivation() {
-        if let activation {
-            NotificationCenter.default.removeObserver(activation)
-        }
-        activation = nil
-    }
-
-    private func addOtherApp() {
-        guard let window else { return }
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        panel.treatsFilePackagesAsDirectories = false
-        panel.allowedContentTypes = [.application]
-        panel.directoryURL = FileManager.default.urls(for: .applicationDirectory, in: .localDomainMask).first
-        panel.beginSheetModal(for: window) { [weak self] response in
-            MainActor.assumeIsolated {
-                guard response == .OK, let self, let url = panel.url, url.pathExtension == "app" else { return }
-                self.preferences.watchedAppPaths = WatchedAppSelection.setting(
-                    url.path,
-                    isOn: true,
-                    in: self.preferences.watchedAppPaths
-                )
-            }
-        }
-    }
-
-    private func makeWindow() -> NSWindow {
-        let window = WatchedAppsNSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: Self.width, height: Self.initialHeight),
-            styleMask: [.titled, .closable, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = String(localized: "Watched Apps")
-        window.isReleasedWhenClosed = false
-        window.contentMinSize = NSSize(width: Self.width, height: Self.minimumHeight)
-        window.contentMaxSize = NSSize(width: Self.width, height: .greatestFiniteMagnitude)
-        let host = NSHostingView(rootView: WatchedAppsScreen(
-            preferences: preferences,
-            accent: accent,
-            monitor: monitor,
-            keyboard: keyboard,
-            turnedOff: turnedOff,
-            addOtherApp: { [weak self] in self?.addOtherApp() },
-            done: { [weak self] in self?.close() }
-        ))
-        host.sizingOptions = []
-        window.contentView = host
-        window.setContentSize(NSSize(width: Self.width, height: Self.initialHeight))
-        window.center()
-        // The processes are read only while the window is open.
-        closing = NotificationCenter.default.addObserver(
-            forName: NSWindow.willCloseNotification,
-            object: window,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.monitor.stop()
-                self?.keyboard.cursor.reset()
-                self?.turnedOff.rows.reset()
-            }
-        }
-        return window
+    /// Takes the keys off the list, as when the pane is left.
+    func resetKeys() {
+        keyboard.hasKeys = false
+        keyboard.cursor.reset()
     }
 }
 
-/// An app without a main menu gets no Close item, so the window answers ⌘W and Esc itself.
-private final class WatchedAppsNSWindow: NSWindow {
-    override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        if modifiers == .command, event.charactersIgnoringModifiers == "w" {
-            performClose(nil)
-            return true
-        }
-        return super.performKeyEquivalent(with: event)
-    }
-
-    override func cancelOperation(_ sender: Any?) {
-        performClose(nil)
-    }
-
-    override func keyDown(with event: NSEvent) {
-        if event.keyCode == 53 {
-            performClose(nil)
-            return
-        }
-        super.keyDown(with: event)
-    }
-}
-
-/// The running apps, kept current while the window is open.
+/// The running apps, kept current while the Settings window is open.
 @MainActor
 final class WatchedAppsMonitor: ObservableObject {
     @Published private(set) var running: [RunningApp] = []
 
     private var observers: [NSObjectProtocol] = []
+    /// Made-up apps shown instead of the running ones, for `--render-window`.
+    private let fixed: [RunningApp]?
+
+    init(fixed: [RunningApp]? = nil) {
+        self.fixed = fixed
+    }
 
     func start() {
+        if let fixed {
+            running = fixed
+            return
+        }
         guard observers.isEmpty else { return }
         refreshApps()
         let center = NSWorkspace.shared.notificationCenter
@@ -209,14 +84,32 @@ enum AppDisplayName {
     }
 }
 
-struct WatchedAppsScreen: View {
+/// The Agents pane: apps that count as work while they are open. Ticket 04 adds the agent hooks here.
+struct AgentsSettingsPane: View {
     @ObservedObject var preferences: SafetyPreferences
-    @ObservedObject var accent: AccentPreference
+    let state: AgentsPaneState
+    var icon: (String) -> NSImage = AppDisplayName.icon
+    let addOtherApp: () -> Void
+
+    var body: some View {
+        AgentsPaneList(
+            preferences: preferences,
+            icon: icon,
+            monitor: state.monitor,
+            keyboard: state.keyboard,
+            turnedOff: state.turnedOff,
+            addOtherApp: addOtherApp
+        )
+    }
+}
+
+private struct AgentsPaneList: View {
+    @ObservedObject var preferences: SafetyPreferences
+    let icon: (String) -> NSImage
     @ObservedObject var monitor: WatchedAppsMonitor
     let keyboard: WatchedAppsKeyboard
     @ObservedObject var turnedOff: WatchedAppsTurnedOffRows
     let addOtherApp: () -> Void
-    let done: () -> Void
 
     var body: some View {
         let list = WatchedAppList.make(
@@ -230,8 +123,7 @@ struct WatchedAppsScreen: View {
         WatchedAppsContent(
             list: list,
             canAdd: WatchedAppSelection.canAdd(to: preferences.watchedAppPaths),
-            accent: Palette.accent(accent.theme),
-            icon: AppDisplayName.icon,
+            icon: icon,
             keyboard: keyboard,
             setWatched: { path, isOn in
                 preferences.watchedAppPaths = turnedOff.rows.setting(path, isOn: isOn, in: preferences.watchedAppPaths, list: list)
@@ -239,19 +131,18 @@ struct WatchedAppsScreen: View {
             toggle: { path in
                 preferences.watchedAppPaths = turnedOff.rows.toggling(path, in: preferences.watchedAppPaths, list: list)
             },
-            addOtherApp: addOtherApp,
-            done: done
+            addOtherApp: addOtherApp
         )
     }
 }
 
-/// Kept while the window is open, like the keyboard.
+/// Kept while the Settings window is open, like the keyboard.
 @MainActor
 final class WatchedAppsTurnedOffRows: ObservableObject {
     @Published var rows = WatchedAppsTurnedOff()
 }
 
-/// The row the keys are on, and whether the list has the keys. Kept while the window is open.
+/// The row the keys are on, and whether the list has the keys. Kept while the Settings window is open.
 @MainActor
 final class WatchedAppsKeyboard: ObservableObject {
     @Published var cursor: WatchedAppCursor
@@ -271,80 +162,71 @@ final class WatchedAppsKeyboard: ObservableObject {
 struct WatchedAppsContent: View {
     let list: WatchedAppList
     let canAdd: Bool
-    let accent: Color
     let icon: (String) -> NSImage
     @ObservedObject var keyboard: WatchedAppsKeyboard
     let setWatched: (String, Bool) -> Void
     /// Space on the chosen row.
     let toggle: (String) -> Void
     let addOtherApp: () -> Void
-    let done: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollViewReader { proxy in
-                ScrollView(.vertical) {
-                    rows
-                        .background(WatchedAppsListKeys(
-                            enter: {
-                                keyboard.hasKeys = true
-                                keyboard.cursor.enter()
-                            },
-                            leave: { keyboard.hasKeys = false },
-                            move: { keyboard.cursor.move(by: $0) },
-                            toggle: {
-                                if let path = keyboard.highlighted {
-                                    toggle(path)
-                                }
+                Form {
+                    Section {
+                        ForEach(list.open) { entry in
+                            row(entry, state: openState(entry))
+                        }
+                    } header: {
+                        Text("Open now")
+                    }
+                    if !list.notOpen.isEmpty {
+                        Section {
+                            ForEach(list.notOpen) { entry in
+                                row(entry, state: .notOpen)
                             }
-                        )
-                        .accessibilityHidden(true))
+                        } header: {
+                            Text("Watched, not open")
+                        }
+                    }
                 }
+                .formStyle(.grouped)
+                .background(WatchedAppsListKeys(
+                    enter: {
+                        keyboard.hasKeys = true
+                        keyboard.cursor.enter()
+                    },
+                    leave: { keyboard.hasKeys = false },
+                    move: { keyboard.cursor.move(by: $0) },
+                    toggle: {
+                        if let path = keyboard.highlighted {
+                            toggle(path)
+                        }
+                    }
+                )
+                .accessibilityHidden(true))
                 .onChange(of: keyboard.highlighted) { path in
                     if let path {
                         proxy.scrollTo(path)
                     }
                 }
             }
-            Divider()
-            HStack(spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text("A chosen app counts as work while it is open.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
                 Button("Add Other App…", action: addOtherApp)
                     .disabled(!canAdd)
-                Spacer(minLength: 0)
-                Button("Done", action: done)
-                    .keyboardShortcut(.defaultAction)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 20)
+            .padding(.top, 4)
+            .padding(.bottom, 16)
         }
-        .frame(width: WatchedAppsWindowController.width)
-        .frame(maxHeight: .infinity)
-        .background(Color(nsColor: .windowBackgroundColor))
-        .tint(accent)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { keyboard.cursor.update(rows: list.rowPaths) }
         .onChange(of: list.rowPaths) { keyboard.cursor.update(rows: $0) }
-    }
-
-    private var rows: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("A chosen app counts as work while it is open.")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
-            header("Open now")
-            ForEach(list.open) { entry in
-                row(entry, state: openState(entry))
-            }
-            if !list.notOpen.isEmpty {
-                header("Watched, not open")
-                ForEach(list.notOpen) { entry in
-                    row(entry, state: .notOpen)
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
     }
 
     private enum State {
@@ -356,17 +238,6 @@ struct WatchedAppsContent: View {
 
     private func openState(_ entry: WatchedAppEntry) -> State {
         entry.isWatched ? .working : .notChosen
-    }
-
-    private func header(_ title: LocalizedStringKey) -> some View {
-        Text(title)
-            .font(.system(size: 11, weight: .semibold))
-            .kerning(0.6)
-            .textCase(.uppercase)
-            .foregroundStyle(.secondary)
-            .padding(.top, 14)
-            .padding(.bottom, 4)
-            .accessibilityAddTraits(.isHeader)
     }
 
     private func row(_ entry: WatchedAppEntry, state: State) -> some View {
@@ -391,7 +262,6 @@ struct WatchedAppsContent: View {
             )
             .labelsHidden()
             .toggleStyle(.switch)
-            .controlSize(.small)
             .disabled(!entry.isWatched && !canAdd)
             // The list takes the keys for all its rows, so Tab does not stop at each switch.
             .focusable(false)
@@ -401,7 +271,7 @@ struct WatchedAppsContent: View {
         .opacity(state == .notOpen ? 0.6 : 1)
         .background(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(accent.opacity(0.18))
+                .fill(Palette.accent.opacity(0.18))
                 .padding(.horizontal, -8)
                 .opacity(keyboard.highlighted == entry.path ? 1 : 0)
         )
@@ -413,7 +283,7 @@ struct WatchedAppsContent: View {
         case .working:
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Circle()
-                    .fill(accent)
+                    .fill(Palette.accent)
                     .frame(width: 6, height: 6)
                     .alignmentGuide(.firstTextBaseline) { $0.height / 2 + 3 }
                     .accessibilityHidden(true)
@@ -476,7 +346,7 @@ final class WatchedAppsListKeyView: NSView {
     }
 
     override func keyDown(with event: NSEvent) {
-        // Return and Enter go on to the window, which presses Done.
+        // Return and Enter go on to the window.
         if event.keyCode == 36 || event.keyCode == 76 {
             super.keyDown(with: event)
             return

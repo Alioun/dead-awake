@@ -20,8 +20,6 @@
 "%lld%%" = "%lld %%";
 
 /* Settings */
-"Safety" = "Защита";
-"Sleep and wake" = "Сон и пробуждение";
 "General" = "Общие";
 "Stop when the Mac gets hot" = "Стоп при перегреве";
 "Ends the session under thermal pressure" = "Если Mac перегрелся";
@@ -43,16 +41,6 @@
 "Launch at login" = "Запускать при входе";
 "Turn it on in System Settings > General > Login Items & Extensions." = "Включается здесь: «Системные настройки» > «Основные» > «Объекты входа и расширения».";
 "Move Dead Awake to the Applications folder to launch it at login." = "Для запуска при входе Dead Awake должен лежать в папке «Программы».";
-"Appearance" = "Оформление";
-"Glass" = "Стекло";
-"Solid" = "Плотный";
-"Accent" = "Акцент";
-"Blue" = "Синий";
-"System" = "Система";
-"Amber" = "Amber";
-"Settings" = "Настройки";
-"Collapsed" = "Свёрнуто";
-"Expanded" = "Раскрыто";
 "Quit Dead Awake" = "Завершить Dead Awake";
 
 /* Helper messages */
@@ -137,9 +125,6 @@
 "Started programs are working" = "Запущенные программы работают";
 "No work detected, counting %lld minutes" = "Работы не видно, отсчёт %lld мин";
 "Dead Awake was restarted." = "Dead Awake перезапустился.";
-"Watched apps" = "Программы под наблюдением";
-"Watched Apps" = "Программы под наблюдением";
-"None" = "Нет";
 "Open now" = "Открыты сейчас";
 "Watched, not open" = "Под наблюдением, не открыты";
 "Not open" = "Не открыта";
@@ -152,7 +137,6 @@
 "What's new in %@" = "Что нового в %@";
 "Version %@" = "Версия %@";
 "and %lld earlier updates" = "и ещё обновлений: %lld";
-"Six new languages" = "Шесть новых языков";
 "New" = "Новое";
 "Continue" = "Продолжить";
 "Approve the helper once" = "Один раз подтвердите помощника";
@@ -235,3 +219,16 @@
 "No run is open on this connection." = "На этом соединении нет открытого запуска.";
 "The report needs a name." = "Отчёту нужно имя.";
 "Dead Awake did not understand the request. The tool and the app may come from different builds." = "Dead Awake не понял запрос. Возможно, инструмент и приложение из разных сборок.";
+
+/* Settings window and What's new in 1.0 */
+"Settings…" = "Настройки…";
+"Protections" = "Защита";
+"Agents" = "Агенты";
+"Automatic keeps the Mac awake while work runs" = "Авто не даёт Mac уснуть, пока идёт работа";
+"With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends." = "С закрытой крышкой Mac не спит, пока работает агент или сборка, и засыпает через несколько минут после окончания работы.";
+"Sees agents and builds" = "Видит агентов и сборки";
+"Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder." = "Claude Code, Codex и программы, которые не дают Mac уснуть, видны в меню вместе с папкой проекта.";
+"A command line tool" = "Инструмент командной строки";
+"Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "Через dead-awake скрипты и хуки запускают задачу, читают состояние и переключают режим.";
+"Settings in their own window" = "Настройки в отдельном окне";
+"General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "Общие, Защита и Агенты находятся в стандартном окне настроек. Приложение следует оформлению системы.";

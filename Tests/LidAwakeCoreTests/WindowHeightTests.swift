@@ -139,77 +139,11 @@ final class WindowFitTests: XCTestCase {
     }
 }
 
-final class WindowBlockGroupTests: XCTestCase {
-    func testCollapsedHasOnlyTheBottomRowsCompact() {
-        let blocks = WindowBlock.list(isExpanded: false, showsAppearance: true)
-        XCTAssertEqual(WindowBlockGroup.groups(blocks), [
-            .block(.settingsToggle),
-            .compactRows([.closingDivider, .whatsNew, .howToUse, .quit]),
-        ])
-    }
-
-    func testExpandedGroupsTheGeneralRowsWithTheirDividers() {
-        let blocks = WindowBlock.list(isExpanded: true, showsAppearance: true)
-        XCTAssertEqual(WindowBlockGroup.groups(blocks), [
-            .block(.settingsToggle),
-            .block(.safety),
-            .block(.sleepAndWake),
-            .compactRows([.settingsDivider, .generalHeader, .lockScreen, .keepScreenOn, .launchAtLogin, .checkForUpdates, .appearance, .accent, .commandLineTool, .activityLog, .closingDivider, .whatsNew, .howToUse, .quit]),
-        ])
-    }
-
-    func testExpandedSettingsKeepTheGeneralRowsTogether() {
-        let blocks = WindowBlock.list(isExpanded: true, showsAppearance: true)
-        let compact = WindowBlockGroup.groups(blocks).compactMap(Self.rows)
-        XCTAssertEqual(compact.count, 1)
-        XCTAssertEqual(compact.first?.prefix(2), [.settingsDivider, .generalHeader])
-        XCTAssertEqual(compact.first?.suffix(5), [.activityLog, .closingDivider, .whatsNew, .howToUse, .quit])
-    }
-
-    func testCollapsedGeneralKeepsItsHeaderBetweenTheDividers() {
-        let blocks = WindowBlock.list(isExpanded: true, showsAppearance: true, isGeneralExpanded: false)
-        XCTAssertEqual(
-            WindowBlockGroup.groups(blocks).last,
-            .compactRows([.settingsDivider, .generalHeader, .closingDivider, .whatsNew, .howToUse, .quit])
-        )
-    }
-
-    private static func rows(_ group: WindowBlockGroup) -> [WindowBlock]? {
-        if case .compactRows(let rows) = group { return rows }
-        return nil
-    }
-
-    func testEveryHeaderIsDrawnInTheMeasuredContent() {
-        for appearance in [false, true] {
-            let blocks = WindowBlock.list(isExpanded: true, showsAppearance: appearance)
-            let groups = WindowBlockGroup.groups(blocks)
-            XCTAssertTrue(groups.contains(.block(.sleepAndWake)))
-            let compact = groups.compactMap(Self.rows)
-            XCTAssertEqual(compact.count, 1)
-            XCTAssertEqual(compact.first?.prefix(2), [.settingsDivider, .generalHeader])
-            XCTAssertEqual(compact.first?.last, .quit)
-        }
-    }
-
-    /// The headers make the expanded window taller; it scrolls only when that no longer fits.
-    func testTallerContentWithHeadersScrollsOnlyPastTheLimit() {
+final class WindowHeightLimitScrollTests: XCTestCase {
+    /// The window scrolls only when the content no longer fits.
+    func testContentScrollsOnlyPastTheLimit() {
         XCTAssertNil(WindowHeightLimit.scrollHeight(fixedHeight: 280, contentHeight: 700, maxHeight: 980))
         XCTAssertNil(WindowHeightLimit.scrollHeight(fixedHeight: 280, contentHeight: 700, maxHeight: nil))
         XCTAssertEqual(WindowHeightLimit.scrollHeight(fixedHeight: 280, contentHeight: 700, maxHeight: 900), 620)
-    }
-
-    func testGroupsKeepEveryBlockInOrder() {
-        for expanded in [false, true] {
-            for appearance in [false, true] {
-                let blocks = WindowBlock.list(isExpanded: expanded, showsAppearance: appearance)
-                let flattened = WindowBlockGroup.groups(blocks).flatMap { group -> [WindowBlock] in
-                    switch group {
-                    case .block(let block): return [block]
-                    case .compactRows(let rows): return rows
-                    }
-                }
-                XCTAssertEqual(flattened, blocks)
-            }
-        }
     }
 }

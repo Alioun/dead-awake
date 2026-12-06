@@ -4,18 +4,15 @@ import LidAwakeShared
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// `--render-window <folder>`: draws the window in Off, Automatic and On, with the settings
-/// collapsed and expanded, Automatic with made-up working sessions, Off with the update banner,
-/// Automatic with the automatic logout warning, Off expanded in a window limited to 600 points,
-/// Automatic expanded with both banners, On expanded with Only while charging on, On collapsed
-/// and paused on battery, On expanded with made-up watched apps, On expanded with SLEEP AND WAKE
-/// or GENERAL collapsed, and the lines under settings that do nothing now:
-/// Wake at on battery, a Mac without a battery and the pause banner with the timer on, without
-/// touching the helper, the login item, the display, the network or the saved settings.
-/// It also draws the content of the wake time popover, the activity log window from made-up
-/// entries, with the log file left alone, the Watched Apps window with made-up apps, also with
-/// the list in focus and one row chosen, What's new with and without made-up missed versions,
-/// its pictures on their last frame, and How to use Dead Awake, the last two in their own window.
+/// `--render-window <folder>`: draws the menu bar window in Off, Automatic and On, Automatic with
+/// made-up working sessions, Off with the update banner, Automatic with the automatic logout
+/// warning, Off in a window limited to 600 points, Automatic with both banners, On paused on
+/// battery, also with the timer on, without touching the helper, the login item, the display,
+/// the network or the saved settings. It also draws each pane of the Settings window, title bar
+/// and toolbar included, the Agents pane with made-up apps, the Protections and General panes on a
+/// Mac without a battery and with Wake at on battery, the activity log window from made-up
+/// entries, with the log file left alone, What's new with and without made-up missed versions,
+/// and How to use Dead Awake, the last two in their own window.
 enum WindowSnapshot {
     static let flag = "--render-window"
 
@@ -46,23 +43,15 @@ enum WindowSnapshot {
                 try render(shot).write(to: file)
                 print(file.path)
             }
-            for isDark in [false, true] {
-                let file = folder.appendingPathComponent("wake-time-picker-\(isDark ? "dark" : "light").png")
-                try renderWakeTimePicker(isDark: isDark).write(to: file)
-                print(file.path)
-            }
             for shot in LogShot.all {
                 let file = folder.appendingPathComponent(shot.fileName)
                 try render(shot).write(to: file)
                 print(file.path)
             }
-            for isChosen in [false, true] {
-                for isDark in [false, true] {
-                    let name = "watched-apps-\(isChosen ? "chosen-" : "")\(isDark ? "dark" : "light").png"
-                    let file = folder.appendingPathComponent(name)
-                    try renderWatchedApps(isDark: isDark, isChosen: isChosen).write(to: file)
-                    print(file.path)
-                }
+            for shot in SettingsShot.all {
+                let file = folder.appendingPathComponent(shot.fileName)
+                try render(shot).write(to: file)
+                print(file.path)
             }
             for shot in InfoShot.all {
                 let file = folder.appendingPathComponent(shot.fileName)
@@ -80,104 +69,37 @@ enum WindowSnapshot {
 
     private struct Shot {
         let mode: MainSwitch
-        let isExpanded: Bool
         let isDark: Bool
         var showsUpdate = false
         var showsAutoLogout = false
         var chargingOnly = false
         /// The helper answers that the session is paused on battery.
         var paused = false
-        var wakeOn = false
-        var watched: [String] = []
         /// Made-up sessions; working ones make Automatic hold the Mac awake.
         var sessions: [ShotSession] = []
         var timerOn = false
         /// Stands in for the power source, so the shots do not depend on this Mac.
         var power = PowerReading(battery: .percent(82), source: .ac)
         var maxHeight: CGFloat?
-        var sleepAndWakeExpanded = true
-        var generalExpanded = true
         var name: String?
 
         static let all = [
-            Shot(mode: .off, isExpanded: false, isDark: false),
-            Shot(mode: .off, isExpanded: false, isDark: true),
-            Shot(mode: .off, isExpanded: true, isDark: false),
-            Shot(mode: .off, isExpanded: true, isDark: true),
-            Shot(mode: .automatic, isExpanded: false, isDark: false),
-            Shot(mode: .automatic, isExpanded: false, isDark: true),
-            Shot(mode: .automatic, isExpanded: true, isDark: false),
-            Shot(mode: .automatic, isExpanded: false, isDark: false, sessions: ShotSession.examples, name: "automatic-working-light.png"),
-            Shot(mode: .automatic, isExpanded: false, isDark: true, sessions: ShotSession.examples, name: "automatic-working-dark.png"),
-            Shot(mode: .on, isExpanded: false, isDark: false),
-            Shot(mode: .on, isExpanded: false, isDark: true),
-            Shot(mode: .off, isExpanded: false, isDark: false, showsUpdate: true),
-            Shot(mode: .automatic, isExpanded: false, isDark: false, showsAutoLogout: true),
-            Shot(mode: .off, isExpanded: true, isDark: false, maxHeight: 600, name: "off-expanded-short-light.png"),
-            Shot(
-                mode: .automatic,
-                isExpanded: true,
-                isDark: false,
-                showsUpdate: true,
-                showsAutoLogout: true,
-                name: "automatic-expanded-full-light.png"
-            ),
-            Shot(mode: .on, isExpanded: true, isDark: false, chargingOnly: true, name: "on-expanded-charging-light.png"),
-            Shot(mode: .on, isExpanded: false, isDark: false, chargingOnly: true, paused: true, name: "on-paused-light.png"),
-            Shot(mode: .on, isExpanded: false, isDark: true, chargingOnly: true, paused: true, name: "on-paused-dark.png"),
-            Shot(mode: .on, isExpanded: true, isDark: false, watched: WatchedAppsShot.watched, name: "on-expanded-watched-light.png"),
-            Shot(mode: .on, isExpanded: true, isDark: true, watched: WatchedAppsShot.watched, name: "on-expanded-watched-dark.png"),
-            Shot(
-                mode: .off,
-                isExpanded: true,
-                isDark: false,
-                wakeOn: true,
-                power: PowerReading(battery: .percent(82), source: .battery),
-                name: "off-expanded-wake-battery-light.png"
-            ),
-            Shot(
-                mode: .off,
-                isExpanded: true,
-                isDark: false,
-                power: PowerReading(battery: .none, source: .ac),
-                name: "off-expanded-no-battery-light.png"
-            ),
-            Shot(
-                mode: .off,
-                isExpanded: true,
-                isDark: true,
-                power: PowerReading(battery: .none, source: .ac),
-                name: "off-expanded-no-battery-dark.png"
-            ),
-            Shot(
-                mode: .on,
-                isExpanded: false,
-                isDark: false,
-                chargingOnly: true,
-                paused: true,
-                timerOn: true,
-                name: "on-paused-timer-light.png"
-            ),
-        ] + [false, true].flatMap { isDark -> [Shot] in
-            let look = isDark ? "dark" : "light"
-            return [
-                Shot(mode: .on, isExpanded: true, isDark: isDark, name: "on-expanded-\(look).png"),
-                Shot(
-                    mode: .on,
-                    isExpanded: true,
-                    isDark: isDark,
-                    sleepAndWakeExpanded: false,
-                    name: "on-expanded-sleep-collapsed-\(look).png"
-                ),
-                Shot(
-                    mode: .on,
-                    isExpanded: true,
-                    isDark: isDark,
-                    generalExpanded: false,
-                    name: "on-expanded-general-collapsed-\(look).png"
-                ),
-            ]
-        }
+            Shot(mode: .off, isDark: false),
+            Shot(mode: .off, isDark: true),
+            Shot(mode: .automatic, isDark: false),
+            Shot(mode: .automatic, isDark: true),
+            Shot(mode: .automatic, isDark: false, sessions: ShotSession.examples, name: "automatic-working-light.png"),
+            Shot(mode: .automatic, isDark: true, sessions: ShotSession.examples, name: "automatic-working-dark.png"),
+            Shot(mode: .on, isDark: false),
+            Shot(mode: .on, isDark: true),
+            Shot(mode: .off, isDark: false, showsUpdate: true),
+            Shot(mode: .automatic, isDark: false, showsAutoLogout: true),
+            Shot(mode: .off, isDark: false, maxHeight: 600, name: "off-short-light.png"),
+            Shot(mode: .automatic, isDark: false, showsUpdate: true, showsAutoLogout: true, name: "automatic-full-light.png"),
+            Shot(mode: .on, isDark: false, chargingOnly: true, paused: true, name: "on-paused-light.png"),
+            Shot(mode: .on, isDark: true, chargingOnly: true, paused: true, name: "on-paused-dark.png"),
+            Shot(mode: .on, isDark: false, chargingOnly: true, paused: true, timerOn: true, name: "on-paused-timer-light.png"),
+        ]
 
         var fileName: String {
             if let name {
@@ -189,7 +111,7 @@ enum WindowSnapshot {
             if showsAutoLogout {
                 return "automatic-autologout-\(isDark ? "dark" : "light").png"
             }
-            return "\(mode.rawValue)-\(isExpanded ? "expanded" : "collapsed")-\(isDark ? "dark" : "light").png"
+            return "\(mode.rawValue)-\(isDark ? "dark" : "light").png"
         }
 
         var appearance: NSAppearance {
@@ -220,9 +142,6 @@ enum WindowSnapshot {
         let defaults = UserDefaults(suiteName: snapshotSuite)!
         // An empty string is not a version, so the other shots have no update banner.
         defaults.register(defaults: [
-            SettingsDisclosurePreference.key: shot.isExpanded,
-            SettingsDisclosurePreference.sleepAndWakeKey: shot.sleepAndWakeExpanded,
-            SettingsDisclosurePreference.generalKey: shot.generalExpanded,
             UpdateChecker.latestVersionKey: shot.showsUpdate ? "9.9.9" : "",
         ])
         // SafetyPreferences registers its own defaults over these, so the setting goes in the
@@ -230,11 +149,8 @@ enum WindowSnapshot {
         let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
         var shotArguments = arguments
         shotArguments[SafetyPreferences.Key.chargingOnlyEnabled] = shot.chargingOnly
-        shotArguments[WakePreferences.Key.wakeEnabled] = shot.wakeOn
-        shotArguments[SafetyPreferences.Key.watchedAppPaths] = shot.watched
         shotArguments[SafetyPreferences.Key.timerEnabled] = shot.timerOn
         shotArguments[SafetyPreferences.Key.timerSeconds] = 7200
-        shotArguments[WakePreferences.Key.wakeMinuteOfDay] = WakePreferences.defaultMinuteOfDay
         UserDefaults.standard.setVolatileDomain(shotArguments, forName: UserDefaults.argumentDomain)
         defer { UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain) }
         let inert = Inert(paused: shot.paused)
@@ -262,39 +178,18 @@ enum WindowSnapshot {
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01))
         }
         guard controller.mode == shot.mode else { throw CocoaError(.fileWriteUnknown) }
-        // The helper is never ready here, so the scheduler makes no call.
-        let wake = WakeScheduler(
-            preferences: WakePreferences(defaults: defaults),
-            helper: inert,
-            service: inert,
-            mode: controller,
-            log: inert,
-            clockMonitor: inert
-        )
         let content = ContentView(
             controller: controller,
             preferences: controller.preferences,
             helperSetup: HelperSetup(helper: inert, selectMode: { _ in }),
-            launchAtLogin: LaunchAtLogin(
-                service: inert,
-                store: inert,
-                bundleURL: URL(fileURLWithPath: "/Applications/Dead Awake.app")
-            ),
-            accent: AccentPreference(defaults: defaults),
-            windowStyle: WindowAppearancePreference(defaults: defaults),
-            disclosure: SettingsDisclosurePreference(defaults: defaults),
             updates: UpdateChecker(defaults: defaults, source: ReleaseOnlyUpdateSource(inert)),
             // The other shots do not depend on the setting of this Mac.
             autoLogout: AutoLogoutMonitor(
                 source: FixedAutoLogout(delay: shot.showsAutoLogout ? 3600 : nil),
                 defaults: defaults
             ),
-            wake: wake,
-            wakePreferences: wake.preferences,
-            powerStatus: PowerStatus(source: FixedPower(reading: shot.power), monitor: inert),
-            commandLineTool: CommandLineToolInstaller(linkDestination: { nil }, runAdminShell: { _ in .cancelled }),
             openActivityLog: {},
-            openWatchedApps: {},
+            openSettings: {},
             openWhatsNew: {},
             openHowToUse: {},
             // The offscreen window has no screen, so the limit is set here or not at all.
@@ -329,13 +224,11 @@ enum WindowSnapshot {
     /// switch between two modes goes through Off as it really does.
     @MainActor
     static func inertWindow(
-        isExpanded: Bool,
         reducesMotion: Bool,
         reportCardHeight: @escaping (MainSwitch, CGFloat) -> Void
     ) -> (controller: ModeController, content: AnyView) {
         let defaults = UserDefaults(suiteName: snapshotSuite)!
         defaults.register(defaults: [
-            SettingsDisclosurePreference.key: isExpanded,
             UpdateChecker.latestVersionKey: "",
         ])
         let inert = Inert(startDelay: 150_000_000)
@@ -350,34 +243,14 @@ enum WindowSnapshot {
             batteryTemperature: NoBatteryTemperature(),
             lidMonitor: inert
         )
-        let wake = WakeScheduler(
-            preferences: WakePreferences(defaults: defaults),
-            helper: inert,
-            service: inert,
-            mode: controller,
-            log: inert,
-            clockMonitor: inert
-        )
         let content = ContentView(
             controller: controller,
             preferences: controller.preferences,
             helperSetup: HelperSetup(helper: inert, selectMode: { _ in }),
-            launchAtLogin: LaunchAtLogin(
-                service: inert,
-                store: inert,
-                bundleURL: URL(fileURLWithPath: "/Applications/Dead Awake.app")
-            ),
-            accent: AccentPreference(defaults: defaults),
-            windowStyle: WindowAppearancePreference(defaults: defaults),
-            disclosure: SettingsDisclosurePreference(defaults: defaults),
             updates: UpdateChecker(defaults: defaults, source: ReleaseOnlyUpdateSource(inert)),
             autoLogout: AutoLogoutMonitor(source: FixedAutoLogout(delay: nil), defaults: defaults),
-            wake: wake,
-            wakePreferences: wake.preferences,
-            powerStatus: PowerStatus(source: FixedPower(reading: PowerReading(battery: .percent(82), source: .ac)), monitor: inert),
-            commandLineTool: CommandLineToolInstaller(linkDestination: { nil }, runAdminShell: { _ in .cancelled }),
             openActivityLog: {},
-            openWatchedApps: {},
+            openSettings: {},
             openWhatsNew: {},
             openHowToUse: {},
             reducesMotion: reducesMotion,
@@ -391,35 +264,12 @@ enum WindowSnapshot {
         UserDefaults.standard.removePersistentDomain(forName: snapshotSuite)
     }
 
-    /// The popover's own frame is drawn by the system and is not in the picture.
-    @MainActor
-    private static func renderWakeTimePicker(isDark: Bool) throws -> Data {
-        let appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)!
-        let host = NSHostingView(rootView: WakeTimePicker(minuteOfDay: .constant(WakePreferences.defaultMinuteOfDay)))
-        let window = SnapshotWindow(
-            contentRect: NSRect(x: -10_000, y: -10_000, width: 100, height: 40),
-            styleMask: .borderless,
-            backing: .buffered,
-            defer: false
-        )
-        window.isReleasedWhenClosed = false
-        window.appearance = appearance
-        window.contentView = host
-        window.setContentSize(host.fittingSize)
-        window.setFrameOrigin(NSPoint(x: -10_000, y: -10_000))
-        window.makeKeyAndOrderFront(nil)
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
-        host.layoutSubtreeIfNeeded()
-        defer { window.close() }
-        return try png(of: host, appearance: appearance)
-    }
-
     @MainActor
     private static func render(_ shot: LogShot) throws -> Data {
         let content = ActivityLogContent(
             entries: shot.isEmpty ? [] : LogShot.entries,
             now: LogShot.now,
-            accent: Palette.accent(.blue),
+            accent: Palette.accent,
             clear: {}
         )
         let host = NSHostingView(rootView: content)
@@ -441,54 +291,66 @@ enum WindowSnapshot {
         return try png(of: host, appearance: shot.appearance)
     }
 
+    /// A pane of the Settings window, title bar and toolbar included.
     @MainActor
-    private static func renderWatchedApps(isDark: Bool, isChosen: Bool) throws -> Data {
-        let appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)!
-        let list = WatchedAppList.make(
-            running: WatchedAppsShot.running,
-            watched: WatchedAppsShot.watched,
-            ownBundleIdentifier: Bundle.main.bundleIdentifier,
-            ownPath: Bundle.main.bundleURL.path,
-            name: AppDisplayName.of
+    private static func render(_ shot: SettingsShot) throws -> Data {
+        let defaults = UserDefaults(suiteName: snapshotSuite)!
+        defer { UserDefaults.standard.removePersistentDomain(forName: snapshotSuite) }
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        var shotArguments = arguments
+        shotArguments[WakePreferences.Key.wakeEnabled] = shot.wakeOn
+        shotArguments[WakePreferences.Key.wakeMinuteOfDay] = WakePreferences.defaultMinuteOfDay
+        shotArguments[SafetyPreferences.Key.watchedAppPaths] = WatchedAppsShot.watched
+        UserDefaults.standard.setVolatileDomain(shotArguments, forName: UserDefaults.argumentDomain)
+        defer { UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain) }
+        let inert = Inert(paused: false)
+        let controller = ModeController(
+            displayAssertion: inert,
+            helper: inert,
+            sessions: inert,
+            preferences: SafetyPreferences(defaults: defaults),
+            notifier: inert,
+            activity: inert,
+            powerSourceMonitor: inert,
+            batteryTemperature: NoBatteryTemperature(),
+            lidMonitor: inert
         )
-        let keyboard = WatchedAppsKeyboard(
-            cursor: WatchedAppCursor(rows: list.rowPaths, selected: isChosen ? WatchedAppsShot.chosen : nil),
-            hasKeys: isChosen
+        // The helper is never ready here, so the scheduler makes no call.
+        let wake = WakeScheduler(
+            preferences: WakePreferences(defaults: defaults),
+            helper: inert,
+            service: inert,
+            mode: controller,
+            log: inert,
+            clockMonitor: inert
         )
-        let content = WatchedAppsContent(
-            list: list,
-            canAdd: true,
-            accent: Palette.accent(.blue),
-            // The made-up apps have no icons of their own.
-            icon: { _ in NSWorkspace.shared.icon(for: .applicationBundle) },
-            keyboard: keyboard,
-            setWatched: { _, _ in },
-            toggle: { _ in },
-            addOtherApp: {},
-            done: {}
-        )
-        let host = NSHostingView(rootView: content)
-        host.sizingOptions = []
-        let window = SnapshotWindow(
-            contentRect: NSRect(
-                x: -10_000,
-                y: -10_000,
-                width: WatchedAppsWindowController.width,
-                height: WatchedAppsWindowController.initialHeight
+        let models = SettingsModels(
+            controller: controller,
+            helperSetup: HelperSetup(helper: inert, selectMode: { _ in }),
+            launchAtLogin: LaunchAtLogin(
+                service: inert,
+                store: inert,
+                bundleURL: URL(fileURLWithPath: "/Applications/Dead Awake.app")
             ),
-            styleMask: .borderless,
-            backing: .buffered,
-            defer: false
+            updates: UpdateChecker(defaults: defaults, source: ReleaseOnlyUpdateSource(inert)),
+            wake: wake,
+            powerStatus: PowerStatus(source: FixedPower(reading: shot.power), monitor: inert),
+            commandLineTool: CommandLineToolInstaller(linkDestination: { nil }, runAdminShell: { _ in .cancelled })
         )
-        window.isReleasedWhenClosed = false
-        window.appearance = appearance
-        window.contentView = host
-        window.setFrameOrigin(NSPoint(x: -10_000, y: -10_000))
-        window.makeKeyAndOrderFront(nil)
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
-        host.layoutSubtreeIfNeeded()
+        let settings = SettingsWindowController(
+            models: models,
+            defaults: defaults,
+            apps: AgentsPaneState(monitor: WatchedAppsMonitor(fixed: WatchedAppsShot.running)),
+            // The made-up apps have no icons of their own.
+            appIcon: { _ in NSWorkspace.shared.icon(for: .applicationBundle) }
+        )
+        let appearance = NSAppearance(named: shot.isDark ? .darkAqua : .aqua)!
+        let window = settings.offscreenWindow(pane: shot.pane, appearance: appearance)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
         defer { window.close() }
-        return try png(of: host, appearance: appearance)
+        guard let frame = window.contentView?.superview else { throw CocoaError(.fileWriteUnknown) }
+        frame.layoutSubtreeIfNeeded()
+        return try png(of: frame, appearance: appearance)
     }
 
     /// What's new and How to use Dead Awake in their own window, title bar and window buttons
@@ -599,6 +461,36 @@ private struct LogShot {
 
 /// Made-up apps: two watched and open, a background agent that is left out, and one
 /// watched app that is not open.
+/// A pane of the Settings window, in both appearances, and the lines under settings that do
+/// nothing now.
+private struct SettingsShot {
+    let pane: SettingsPane
+    let isDark: Bool
+    var wakeOn = false
+    var power = PowerReading(battery: .percent(82), source: .ac)
+    var name: String?
+
+    var fileName: String { name ?? "settings-\(pane.rawValue)-\(isDark ? "dark" : "light").png" }
+
+    static let all: [SettingsShot] = SettingsPane.allCases.flatMap { pane in
+        [false, true].map { SettingsShot(pane: pane, isDark: $0) }
+    } + [
+        SettingsShot(
+            pane: .general,
+            isDark: false,
+            wakeOn: true,
+            power: PowerReading(battery: .percent(82), source: .battery),
+            name: "settings-general-wake-battery-light.png"
+        ),
+        SettingsShot(
+            pane: .protections,
+            isDark: false,
+            power: PowerReading(battery: .none, source: .ac),
+            name: "settings-protections-no-battery-light.png"
+        ),
+    ]
+}
+
 private enum WatchedAppsShot {
     static let watched = ["/Applications/Example Editor.app", "/Applications/Example Shell.app", "/Applications/Example Studio.app"]
 
@@ -610,8 +502,6 @@ private enum WatchedAppsShot {
         RunningApp(path: "/Applications/Example Agent.app", name: "Example Agent", bundleIdentifier: "example.agent", isRegular: false),
     ]
 
-    /// The row chosen with the keys in the shots with the list in focus.
-    static let chosen = "/Applications/Example Editor.app"
 }
 
 private struct FixedAutoLogout: AutoLogoutSource {
@@ -728,8 +618,8 @@ private struct InfoShot {
     static let current = WhatsNewRelease.history
     /// Made-up versions with features of their own, as after three missed updates and two more.
     static let missed = [
-        WhatsNewRelease(version: "1.4.0", features: [.languages]),
-        WhatsNewRelease(version: "1.3.0", features: [.languages]),
+        WhatsNewRelease(version: "1.2", features: [.settings]),
+        WhatsNewRelease(version: "1.1", features: [.commandLine]),
     ] + WhatsNewRelease.history
 
     static let all: [InfoShot] = [false, true].flatMap { isDark in
@@ -754,14 +644,13 @@ private struct InfoShot {
             WhatsNewContent(
                 releases: releases,
                 earlierCount: earlierCount,
-                accent: Palette.accent(.blue),
-                isStill: true,
+                accent: Palette.accent,
                 close: close
             )
         case .howToUse:
             HelpContent(
-                accent: Palette.accent(.blue),
-                onAccent: Palette.onAccent(.blue),
+                accent: Palette.accent,
+                onAccent: Palette.onAccent,
                 version: AppVersion.installedText,
                 close: close
             )

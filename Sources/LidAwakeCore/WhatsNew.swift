@@ -103,8 +103,6 @@ public enum ProjectLink: Equatable, CaseIterable {
 public enum PicturePalette {
     /// Behind every picture.
     public static let background = ThemedRGB(light: 0xE9ECF0, dark: 0x34373C)
-    /// The screen of the laptop.
-    public static let screen = ThemedRGB(light: 0x2E3239, dark: 0x141518)
     /// Secondary text; the system's secondary label falls below 4.5:1 on white.
     public static let secondaryText = ThemedRGB(light: 0x5F636B, dark: 0xA3A6AB)
 }

@@ -5,13 +5,12 @@ import SwiftUI
 /// The How to use Dead Awake window: the three steps, the warning about bags, the credit to
 /// LidAwake and the links.
 struct HelpScreen: View {
-    @ObservedObject var accent: AccentPreference
     let close: () -> Void
 
     var body: some View {
         HelpContent(
-            accent: Palette.accent(accent.theme),
-            onAccent: Palette.onAccent(accent.theme),
+            accent: Palette.accent,
+            onAccent: Palette.onAccent,
             version: AppVersion.installedText,
             close: close
         )

@@ -7,18 +7,10 @@ struct ContentView: View {
     @ObservedObject var controller: ModeController
     @ObservedObject var preferences: SafetyPreferences
     @ObservedObject var helperSetup: HelperSetup
-    @ObservedObject var launchAtLogin: LaunchAtLogin
-    @ObservedObject var accent: AccentPreference
-    @ObservedObject var windowStyle: WindowAppearancePreference
-    @ObservedObject var disclosure: SettingsDisclosurePreference
     @ObservedObject var updates: UpdateChecker
     @ObservedObject var autoLogout: AutoLogoutMonitor
-    @ObservedObject var wake: WakeScheduler
-    @ObservedObject var wakePreferences: WakePreferences
-    @ObservedObject var powerStatus: PowerStatus
-    @ObservedObject var commandLineTool: CommandLineToolInstaller
     let openActivityLog: () -> Void
-    let openWatchedApps: () -> Void
+    let openSettings: () -> Void
     let openWhatsNew: () -> Void
     let openHowToUse: () -> Void
     var heightLimit: HeightLimit = .screen
@@ -75,21 +67,17 @@ struct ContentView: View {
         .clipped()
         .background(WindowGeometryReader(limit: $screenLimit, isScrolling: scrollHeight != nil))
         .background(WindowKeyReader(isKey: $isWindowKey))
-        .background(look.drawsOwnBackground ? Palette.solidWindowBackground : .clear)
-        .tint(accentColor)
+        .tint(Palette.accent)
         // The cards fold and unfold together, and the window follows them.
         .animation(reduceMotion || reducesMotion ? nil : .easeInOut(duration: 0.2), value: controller.shownMode)
         .onAppear {
-            launchAtLogin.refresh()
             autoLogout.refresh()
             followedMode = controller.mode
         }
         // Only this window: the activity log window becoming key leaves the cards alone.
         .onChange(of: isWindowKey) { isKey in
             guard isKey else { return }
-            launchAtLogin.refresh()
             autoLogout.refresh()
-            powerStatus.refresh()
             // After AppKit has given focus to the first card as the window opens.
             DispatchQueue.main.async {
                 followedMode = controller.mode
@@ -138,16 +126,9 @@ struct ContentView: View {
             if !messages.isEmpty {
                 messageBlock
             }
-            ForEach(WindowBlockGroup.groups(blocks), id: \.self) { group in
-                switch group {
-                case .block(let block):
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(WindowBlock.list, id: \.self) { block in
                     view(for: block)
-                case .compactRows(let rows):
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(rows, id: \.self) { block in
-                            view(for: block, isCompact: true, isFirst: block == rows.first)
-                        }
-                    }
                 }
             }
         }
@@ -209,8 +190,8 @@ struct ContentView: View {
                     mode: mode,
                     isSelected: controller.shownMode == mode,
                     showsFocusRing: CardFocusRing.isShown(card: mode, focused: focusedCard, selected: controller.shownMode),
-                    accent: accentColor,
-                    onAccent: Palette.onAccent(accent.theme),
+                    accent: Palette.accent,
+                    onAccent: Palette.onAccent,
                     look: look
                 ) {
                     Task { await helperSetup.select(mode) }
@@ -277,306 +258,22 @@ struct ContentView: View {
         }
     }
 
-    private var blocks: [WindowBlock] {
-        WindowBlock.list(
-            isExpanded: disclosure.isExpanded,
-            showsAppearance: WindowLook.showsStyleSetting(isSystem26OrLater: isSystem26OrLater),
-            isGeneralExpanded: disclosure.isGeneralExpanded
-        )
-    }
-
     @ViewBuilder
-    private func view(for block: WindowBlock, isCompact: Bool = false, isFirst: Bool = false) -> some View {
+    private func view(for block: WindowBlock) -> some View {
         switch block {
-        case .settingsToggle: SettingsToggleRow(isExpanded: $disclosure.isExpanded)
-        case .safety: safetySection
-        case .sleepAndWake: sleepAndWakeSection
-        // Among compact rows the stack has no spacing, so the dividers and the header keep their own gap.
-        case .settingsDivider: Divider().padding(.bottom, isCompact ? 8 : 0)
-        case .generalHeader:
-            SectionToggleHeader(title: "General", isExpanded: $disclosure.isGeneralExpanded)
-                .padding(.bottom, isCompact ? 4 : 0)
-        // At the top of its group the divider has the spacing between the blocks above it.
-        case .closingDivider: Divider().padding(.top, isCompact && !isFirst ? 8 : 0).padding(.bottom, isCompact ? 4 : 0)
-        case .lockScreen: lockRow(minHeight: 36)
-        case .keepScreenOn: keepScreenOnRow
-        case .launchAtLogin: launchRow
-        case .checkForUpdates: updatesRow
-        case .appearance: appearanceRow
-        case .accent: accentRow
-        case .commandLineTool: commandLineToolRow
-        case .activityLog: ActivityLogOpenRow(action: openActivityLog)
+        case .activityLog: WindowOpenRow(symbol: "list.bullet.rectangle", title: "Activity log", action: openActivityLog)
+        case .settings:
+            WindowOpenRow(symbol: "gearshape", title: "Settings…", shortcut: "⌘,", action: openSettings)
+                .keyboardShortcut(",", modifiers: .command)
+        case .closingDivider: Divider().padding(.vertical, 4)
         case .whatsNew: WindowOpenRow(symbol: "star", title: "What's new", action: openWhatsNew)
         case .howToUse: WindowOpenRow(symbol: "info.circle", title: "How to use Dead Awake", action: openHowToUse)
         case .quit: quitRow
         }
     }
 
-    // The protections and the timer cap apply to every hold, in Automatic and in On.
-    private var safetySection: some View {
-        let hasBattery = !SettingNotice.hasNoBattery(powerStatus.reading.battery)
-        let batteryLimitUsable = preferences.batteryLimitApplies && hasBattery
-        return VStack(alignment: .leading, spacing: 4) {
-            SectionHeader(title: "Safety")
-            SettingRow(title: "Stop when the Mac gets hot", detail: "Ends the session under thermal pressure") {
-                thermalToggle
-            }
-            SettingRow(title: "Stop when the battery gets hot", detail: "At or above the limit") {
-                batteryTemperatureValue
-                SwitchToggle(title: "Stop when the battery gets hot", isOn: $preferences.batteryTemperatureLimitEnabled)
-            }
-            .opacity(hasBattery ? 1 : 0.45)
-            .disabled(!hasBattery)
-            SettingRow(
-                title: "Stop on low battery",
-                detail: preferences.batteryLimitApplies
-                    ? "When the charge drops below the limit"
-                    : "Not used with Only while charging"
-            ) {
-                batteryValue
-                batteryToggle
-            }
-            .opacity(batteryLimitUsable ? 1 : 0.45)
-            .disabled(!batteryLimitUsable)
-            NoticedRow(notice: hasBattery ? nil : SettingNotice.noBattery) {
-                SettingRow(title: "Only while charging", detail: "Pauses on battery, resumes on power") {
-                    chargingToggle
-                }
-                .opacity(hasBattery ? 1 : 0.45)
-                .disabled(!hasBattery)
-            }
-            timerRow
-        }
-    }
-
-    private var sleepAndWakeSection: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            SectionToggleHeader(title: "Sleep and wake", isExpanded: $disclosure.isSleepAndWakeExpanded)
-            ForEach(SleepAndWakeRow.list(isExpanded: disclosure.isSleepAndWakeExpanded), id: \.self) { row in
-                switch row {
-                case .wakeAt:
-                    wakeRow
-                case .sleepAfterWork:
-                    sleepAfterWorkRow
-                case .watchedApps:
-                    watchedAppsRow
-                }
-            }
-        }
-    }
-
-    private var watchedAppsRow: some View {
-        WatchedAppsOpenRow(
-            summary: WatchedAppsSummary.text(paths: preferences.watchedAppPaths, name: AppDisplayName.of),
-            action: openWatchedApps
-        )
-    }
-
-    private var sleepAfterWorkRow: some View {
-        SettingRow(title: "Sleep after the work ends", detail: "In Automatic, with the lid closed") {
-            ValueMenu(
-                label: "Sleep after the work ends",
-                selection: $preferences.workEndGraceMinutes,
-                choices: MenuChoices.list(SafetyPreferences.workEndGraceChoices, current: preferences.workEndGraceMinutes),
-                title: DurationFormat.minutes
-            )
-        }
-    }
-
-    private var wakeRow: some View {
-        NoticedRow(
-            notice: SettingNotice.showsWakeOnBattery(wakeEnabled: wakePreferences.wakeEnabled, power: powerStatus.reading.source)
-                ? SettingNotice.wakeOnBattery
-                : nil
-        ) {
-            SettingRow(title: "Wake at", detail: wakeDetail) {
-                WakeTimePill(minuteOfDay: $wakePreferences.wakeMinuteOfDay)
-                SwitchToggle(
-                    title: "Wake at",
-                    isOn: Binding(get: { wakePreferences.wakeEnabled }, set: setWakeEnabled)
-                )
-            }
-        }
-    }
-
-    private var wakeDetail: LocalizedStringKey {
-        switch WakeRow.detail(lastError: wake.lastError) {
-        case .everyDay: return "If the Mac is asleep, every day, on power only"
-        case .couldNotSet: return "Could not set the wake"
-        }
-    }
-
-    private func setWakeEnabled(_ isOn: Bool) {
-        wakePreferences.wakeEnabled = isOn
-        if isOn {
-            Task { await helperSetup.requestWake() }
-        } else {
-            helperSetup.cancelWake()
-        }
-    }
-
-    private var timerRow: some View {
-        SettingRow(title: "Turn off after", detail: "Counts from the start of each run") {
-            ValueMenu(
-                label: "Turn off after",
-                selection: $preferences.timerSeconds,
-                choices: MenuChoices.list(SafetyPreferences.timerChoices, current: preferences.timerSeconds),
-                title: DurationFormat.choice
-            )
-            SwitchToggle(title: "Turn off after", isOn: $preferences.timerEnabled)
-        }
-    }
-
-    private var thermalToggle: some View {
-        SwitchToggle(title: "Stop when the Mac gets hot", isOn: $preferences.thermalProtectionEnabled)
-    }
-
-    private var batteryTemperatureValue: some View {
-        ValueMenu(
-            label: "Battery temperature limit",
-            selection: $preferences.batteryTemperatureLimitCelsius,
-            choices: MenuChoices.list(
-                SafetyPreferences.batteryTemperatureChoices,
-                current: preferences.batteryTemperatureLimitCelsius
-            ),
-            title: DurationFormat.celsius
-        )
-    }
-
-    private var batteryValue: some View {
-        ValueMenu(
-            label: "Battery limit",
-            selection: $preferences.batteryLimitPercent,
-            choices: MenuChoices.list(SafetyPreferences.batteryLimitChoices, current: preferences.batteryLimitPercent),
-            title: DurationFormat.percent
-        )
-    }
-
-    private var batteryToggle: some View {
-        SwitchToggle(title: "Stop on low battery", isOn: $preferences.batteryLimitEnabled)
-    }
-
-    private var chargingToggle: some View {
-        SwitchToggle(title: "Only while charging", isOn: $preferences.chargingOnlyEnabled)
-    }
-
-    private func lockRow(minHeight: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            SettingRow(title: "Lock screen when the lid closes", minHeight: minHeight) {
-                SwitchToggle(title: "Lock screen when the lid closes", isOn: $preferences.lockOnLidCloseEnabled)
-            }
-            if let notice = controller.screenLockNotice {
-                Text(notice)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private var keepScreenOnRow: some View {
-        SettingRow(title: "Keep the screen on while the lid is open", minHeight: 36) {
-            SwitchToggle(title: "Keep the screen on while the lid is open", isOn: $preferences.keepScreenOnEnabled)
-        }
-    }
-
-    private var launchRow: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            SettingRow(title: "Launch at login", minHeight: 36) {
-                SwitchToggle(
-                    title: "Launch at login",
-                    isOn: Binding(get: { launchAtLogin.isEnabled }, set: { launchAtLogin.setEnabled($0) })
-                )
-                .disabled(!launchAtLogin.isInApplications)
-            }
-            if let notice = launchAtLogin.notice {
-                Text(notice.text)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private var commandLineToolRow: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if commandLineTool.isInstalled {
-                HStack {
-                    Text("Command line tool installed")
-                        .font(.system(size: 13))
-                    Spacer()
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 14)
-                        .accessibilityHidden(true)
-                }
-                .frame(minHeight: 36)
-                .help(Text(verbatim: CommandLineToolLink.installedPath))
-                .accessibilityElement(children: .combine)
-            } else {
-                Button {
-                    commandLineTool.install()
-                } label: {
-                    HStack {
-                        Text("Install command line tool")
-                            .font(.system(size: 13))
-                        Spacer()
-                    }
-                    .frame(minHeight: 36)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(Text(verbatim: CommandLineToolLink.installedPath))
-            }
-            if let failure = commandLineTool.failure {
-                Text(failure)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .onAppear { commandLineTool.refresh() }
-    }
-
-    private var updatesRow: some View {
-        SettingRow(title: "Check for updates", minHeight: 36) {
-            SwitchToggle(title: "Check for updates", isOn: $updates.isEnabled)
-        }
-    }
-
     private var look: WindowLook {
-        WindowLook(style: windowStyle.style, isSystem26OrLater: isSystem26OrLater, reduceTransparency: reduceTransparency)
-    }
-
-    private var appearanceRow: some View {
-        SettingRow(title: "Appearance", minHeight: 36) {
-            Picker("Appearance", selection: $windowStyle.style) {
-                ForEach(WindowAppearance.allCases, id: \.self) { style in
-                    Text(style.title).tag(style)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-        }
-    }
-
-    private var accentColor: Color {
-        Palette.accent(accent.theme)
-    }
-
-    private var accentRow: some View {
-        SettingRow(title: "Accent", minHeight: 36) {
-            Picker("Accent", selection: $accent.theme) {
-                ForEach(AccentTheme.allCases, id: \.self) { theme in
-                    Text(theme.title).tag(theme)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-        }
+        WindowLook(isSystem26OrLater: isSystem26OrLater, reduceTransparency: reduceTransparency)
     }
 
     private var quitRow: some View {
@@ -635,25 +332,6 @@ private struct SessionList: View {
                         .truncationMode(.middle)
                 }
             }
-        }
-    }
-}
-
-private extension AccentTheme {
-    var title: LocalizedStringKey {
-        switch self {
-        case .blue: return "Blue"
-        case .system: return "System"
-        case .amber: return "Amber"
-        }
-    }
-}
-
-private extension WindowAppearance {
-    var title: LocalizedStringKey {
-        switch self {
-        case .glass: return "Glass"
-        case .solid: return "Solid"
         }
     }
 }
@@ -823,59 +501,12 @@ private struct MessageBanner: View {
     }
 }
 
-private struct SettingsToggleRow: View {
-    @Binding var isExpanded: Bool
-
-    var body: some View {
-        Button {
-            isExpanded.toggle()
-        } label: {
-            HStack {
-                Text("Settings")
-                    .font(.system(size: 13))
-                Spacer()
-                Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 14)
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: 36)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Settings"))
-        .accessibilityValue(Text(isExpanded ? "Expanded" : "Collapsed"))
-    }
-}
-
-private struct ActivityLogOpenRow: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack {
-                Text("Activity log")
-                    .font(.system(size: 13))
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 14)
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: 36)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Activity log"))
-    }
-}
-
 /// A row at the bottom of the window that opens a window of its own.
 private struct WindowOpenRow: View {
     let symbol: String
     let title: LocalizedStringKey
+    /// The key equivalent shown on the right instead of the arrow.
+    var shortcut: String?
     let action: () -> Void
 
     var body: some View {
@@ -889,112 +520,24 @@ private struct WindowOpenRow: View {
                 Text(title)
                     .font(.system(size: 13))
                 Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 14)
-                    .accessibilityHidden(true)
+                if let shortcut {
+                    Text(verbatim: shortcut)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                } else {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 14)
+                        .accessibilityHidden(true)
+                }
             }
             .frame(minHeight: 36)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(title))
-    }
-}
-
-private struct WatchedAppsOpenRow: View {
-    let summary: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Watched apps")
-                        .font(.system(size: 13))
-                    Text(verbatim: summary)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 14)
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Watched apps"))
-        .accessibilityValue(Text(verbatim: summary))
-    }
-}
-
-/// A line under a setting that does nothing now or was changed by another one.
-private struct NoticeLine: View {
-    let text: String
-
-    var body: some View {
-        Text(verbatim: text)
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// A row with a line under it. The line takes the row's bottom inset, so the gap below the
-/// line is the gap below a row without one.
-private struct NoticedRow<Row: View>: View {
-    let notice: String?
-    @ViewBuilder let row: Row
-
-    var body: some View {
-        if let notice {
-            VStack(alignment: .leading, spacing: 2) {
-                row.padding(.bottom, -SettingRowLayout.inset)
-                NoticeLine(text: notice)
-            }
-            .padding(.bottom, SettingRowLayout.inset)
-        } else {
-            row
-        }
-    }
-}
-
-/// A section header that collapses and expands its section, with the arrow of the Settings row.
-private struct SectionToggleHeader: View {
-    let title: LocalizedStringKey
-    @Binding var isExpanded: Bool
-
-    var body: some View {
-        Button {
-            isExpanded.toggle()
-        } label: {
-            HStack {
-                Text(title)
-                    .font(.system(size: 11, weight: .semibold))
-                    .kerning(0.6)
-                    .textCase(.uppercase)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 14)
-                    .accessibilityHidden(true)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(title))
-        .accessibilityValue(Text(isExpanded ? "Expanded" : "Collapsed"))
-        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -1009,183 +552,6 @@ private struct SectionHeader: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
-    }
-}
-
-private struct SettingRow<Controls: View>: View {
-    let title: LocalizedStringKey
-    var detail: LocalizedStringKey?
-    /// Text from the app rather than a fixed string, with an optional dot before it.
-    var note: String?
-    var noteDot: Color?
-    var minHeight: CGFloat = 44
-    @ViewBuilder let controls: Controls
-
-    var body: some View {
-        SettingRowLayout(minHeight: minHeight) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 13))
-                if let detail {
-                    Text(detail)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
-                if let note {
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        if let noteDot {
-                            Circle()
-                                .fill(noteDot)
-                                .frame(width: 6, height: 6)
-                                // Centered on the lowercase letters rather than sitting on the baseline.
-                                .alignmentGuide(.firstTextBaseline) { $0.height / 2 + 3 }
-                                .accessibilityHidden(true)
-                        }
-                        Text(note)
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                            .truncationMode(.tail)
-                    }
-                }
-            }
-            .accessibilityElement(children: .combine)
-            HStack(spacing: 8) {
-                controls
-            }
-            .fixedSize()
-        }
-    }
-}
-
-/// Lays out a setting row: the controls at their own size on the right, the text in all the
-/// width left of them. Sizing and placing use the same widths, so the row is always as tall
-/// as the wrapped text, and the text wraps only where it meets the controls.
-private struct SettingRowLayout: Layout {
-    /// Kept free above and below the text however tall it gets: the space a 44-point row
-    /// leaves around a title and a detail line.
-    static let inset: CGFloat = 6
-
-    var minHeight: CGFloat
-    var spacing: CGFloat = 12
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let measured = measure(width: proposal.width, subviews: subviews)
-        return CGSize(width: measured.width, height: measured.height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let measured = measure(width: bounds.width, subviews: subviews)
-        subviews[0].place(
-            at: CGPoint(x: bounds.minX, y: bounds.midY),
-            anchor: .leading,
-            proposal: ProposedViewSize(width: measured.textWidth, height: measured.textHeight)
-        )
-        subviews[1].place(
-            at: CGPoint(x: bounds.maxX, y: bounds.midY),
-            anchor: .trailing,
-            proposal: ProposedViewSize(measured.controls)
-        )
-    }
-
-    private func measure(width: CGFloat?, subviews: Subviews) -> (width: CGFloat, height: CGFloat, textWidth: CGFloat, textHeight: CGFloat, controls: CGSize) {
-        let controls = subviews[1].sizeThatFits(.unspecified)
-        let rowWidth = width ?? (subviews[0].sizeThatFits(.unspecified).width + spacing + controls.width)
-        let textWidth = max(0, rowWidth - spacing - controls.width)
-        let textHeight = subviews[0].sizeThatFits(ProposedViewSize(width: textWidth, height: nil)).height
-        let height = max(minHeight, textHeight + 2 * Self.inset, controls.height)
-        return (rowWidth, height, textWidth, textHeight, controls)
-    }
-}
-
-private struct SwitchToggle: View {
-    let title: LocalizedStringKey
-    @Binding var isOn: Bool
-
-    var body: some View {
-        Toggle(title, isOn: $isOn)
-            .labelsHidden()
-            .toggleStyle(.switch)
-            .controlSize(.small)
-    }
-}
-
-/// A value in a rounded "pill" that opens a menu of choices.
-private struct ValueMenu: View {
-    let label: LocalizedStringKey
-    @Binding var selection: Int
-    let choices: [Int]
-    let title: (Int) -> String
-
-    var body: some View {
-        Menu {
-            Picker(label, selection: $selection) {
-                ForEach(choices, id: \.self) { value in
-                    Text(title(value)).tag(value)
-                }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-        } label: {
-            Text(title(selection))
-                .font(.system(size: 12))
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        // A borderless menu draws its title in the tint color.
-        .tint(.primary)
-        .fixedSize()
-        .padding(.vertical, 4)
-        .padding(.horizontal, 8)
-        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Palette.valueBackground))
-        .accessibilityLabel(Text(label))
-        .accessibilityValue(Text(title(selection)))
-    }
-}
-
-/// The wake time in a pill that opens the system picker for hours and minutes.
-private struct WakeTimePill: View {
-    @Binding var minuteOfDay: Int
-    @State private var isPicking = false
-
-    var body: some View {
-        let time = WakeRow.time(minuteOfDay: minuteOfDay)
-        Button {
-            isPicking = true
-        } label: {
-            Text(verbatim: time)
-                .font(.system(size: 12))
-                .padding(.vertical, 4)
-                .padding(.horizontal, 8)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Palette.valueBackground))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .fixedSize()
-        .popover(isPresented: $isPicking, arrowEdge: .bottom) {
-            WakeTimePicker(minuteOfDay: $minuteOfDay)
-        }
-        .accessibilityLabel(Text("Wake at"))
-        .accessibilityValue(Text(verbatim: time))
-    }
-}
-
-/// The content of the wake time popover; every change is saved at once.
-struct WakeTimePicker: View {
-    @Binding var minuteOfDay: Int
-
-    var body: some View {
-        DatePicker(
-            "Wake at",
-            selection: Binding(
-                get: { WakeRow.date(minuteOfDay: minuteOfDay) },
-                set: { minuteOfDay = WakeRow.minuteOfDay(of: $0) }
-            ),
-            displayedComponents: .hourAndMinute
-        )
-        .datePickerStyle(.stepperField)
-        .labelsHidden()
-        .padding(12)
     }
 }
 

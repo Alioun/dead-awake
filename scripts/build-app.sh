@@ -53,9 +53,12 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 ICON_TMP="$(mktemp -d)"
 trap 'rm -rf "$ICON_TMP"' EXIT
 mkdir -p "$APP/Contents/Resources"
-xcrun actool Resources/AppIcon.icon \
+# Accent.xcassets holds AccentColor, which Info.plist names as the app's accent, so AppKit
+# controls such as the selected Settings tab use amethyst when the system accent is Multicolor.
+xcrun actool Resources/AppIcon.icon Resources/Accent.xcassets \
     --compile "$APP/Contents/Resources" \
     --app-icon AppIcon \
+    --accent-color AccentColor \
     --platform macosx \
     --target-device mac \
     --minimum-deployment-target 13.0 \

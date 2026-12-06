@@ -19,3 +19,7 @@ Replace LidAwake's mode cards in `ContentView.swift` with the chosen Night strip
 This ticket ends with impeccable's finish review and `DESIGN.md` written by its document step.
 
 ## Comments
+
+### From 06
+
+Ticket 06 already removed the accent picker and `Accent.swift`'s choices. `Accent.color` is the amethyst, `#6A55E0` light and `#8E7CF7` dark, and the bundle names it as its `AccentColor` (`Resources/Accent.xcassets`, `NSAccentColorName` in `Resources/Info.plist`). Change both together if the light value moves; `AccentTests.testAccentColorAssetMatches` checks that they agree.

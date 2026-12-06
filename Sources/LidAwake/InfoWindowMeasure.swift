@@ -3,15 +3,15 @@ import LidAwakeCore
 import SwiftUI
 
 extension InfoWindowController {
-    static func whatsNew(accent: AccentPreference, choice: WhatsNewChoice) -> InfoWindowController {
+    static func whatsNew(choice: WhatsNewChoice) -> InfoWindowController {
         InfoWindowController(title: String(localized: "What's new in \(AppName.text)")) { close in
-            WhatsNewScreen(accent: accent, choice: choice, close: close)
+            WhatsNewScreen(choice: choice, close: close)
         }
     }
 
-    static func help(accent: AccentPreference) -> InfoWindowController {
+    static func help() -> InfoWindowController {
         InfoWindowController(title: String(localized: "How to use Dead Awake")) { close in
-            HelpScreen(accent: accent, close: close)
+            HelpScreen(close: close)
         }
     }
 }
@@ -27,7 +27,6 @@ enum InfoWindowMeasure {
 
     @MainActor
     static func run() async -> Int32 {
-        let accent = AccentPreference(systemColorsChanged: NSColor.systemColorsDidChangeNotification)
         let choice = WhatsNewChoice()
         choice.recent()
         print("language: \(Bundle.main.preferredLocalizations.first ?? "?")")
@@ -35,8 +34,8 @@ enum InfoWindowMeasure {
         for name in ["whats-new", "how-to-use"] {
             for visibleHeight in [nil, shortScreen] {
                 let controller: InfoWindowController = name == "whats-new"
-                    ? .whatsNew(accent: accent, choice: choice)
-                    : .help(accent: accent)
+                    ? .whatsNew(choice: choice)
+                    : .help()
                 let screen = visibleHeight.map { "short screen \(Int($0))" } ?? "this screen"
                 for step in ["opened", "opened again"] {
                     if step == "opened again" {
