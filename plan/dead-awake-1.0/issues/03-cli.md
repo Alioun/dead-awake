@@ -1,6 +1,6 @@
 # 03: Ship a dead-awake command line tool for scripts and hooks
 
-Status: ready-for-agent
+Status: claimed
 Type: AFK task
 Blocked by: 01
 Sources: [CLI and automation surface](https://github.com/Alioun/dead-awake/issues/8)
