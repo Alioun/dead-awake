@@ -3,10 +3,6 @@
 "The Mac sleeps as usual." = "Macは通常どおりスリープします。";
 
 /* Status line */
-"%@ left" = "残り%@";
-"Paused · on battery" = "一時停止中・バッテリー駆動";
-"Battery %lld%%" = "バッテリー%lld%%";
-"Battery unknown" = "バッテリー残量不明";
 
 /* Durations and values */
 "%lld min" = "%lld分";
@@ -163,12 +159,9 @@
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "「電源接続時のみ」がオンのため、電源が接続されるまでMacは通常どおりスリープします。";
 "Running" = "実行中";
 "Sleep after the work ends" = "作業終了後にスリープ";
-"Sleeps in %@" = "%@後にスリープ";
 "Stays awake with the lid closed until you turn it off." = "オフにするまで、蓋を閉じてもスリープしません。";
-"Stays awake with the lid closed while work runs, then sleeps." = "作業中は蓋を閉じてもスリープせず、終わるとスリープします。";
 "Stop when the battery gets hot" = "バッテリーが熱くなったら停止";
 "The battery reached %lld °C." = "バッテリーの温度が%lld°Cに達しました。";
-"Waiting for work" = "作業待ち";
 "Wake at did not keep the Mac awake" = "「スリープ解除時刻」でMacを起こしたままにできませんでした";
 "working" = "作業中";
 "waiting" = "待機中";
@@ -359,3 +352,40 @@
 "Minutes" = "分";
 "Set the mode to ${mode}" = "モードを ${mode} に設定";
 "Keep the Mac awake for ${minutes} minutes" = "Mac を ${minutes} 分間スリープさせない";
+
+/* Menu bar window */
+"Waiting for you" = "あなたの応答待ち";
+"%lld agents working" = "%lld 個のエージェントが作業中";
+"%lld jobs running" = "%lld 件のジョブを実行中";
+"Nothing running" = "実行中の作業なし";
+"Lid open, on battery" = "蓋を開いた状態・バッテリー駆動";
+"Lid open, on power" = "蓋を開いた状態・電源接続中";
+"Lid closed, on battery" = "蓋を閉じた状態・バッテリー駆動";
+"Lid closed, on power" = "蓋を閉じた状態・電源接続中";
+"On battery" = "バッテリー駆動";
+"On power" = "電源接続中";
+"%@, paused" = "%@・一時停止中";
+"now" = "現在";
+"Last run ended %@" = "前回の実行は %@ に終了";
+"Done · %@" = "完了・%@";
+"Waiting · %@" = "応答待ち・%@";
+"Working · %@" = "作業中・%@";
+"High load · %@" = "高負荷・%@";
+"Prevents sleep · %@" = "スリープを防止・%@";
+"Running · %@" = "実行中・%@";
+"Build" = "ビルド";
+"+%lld more" = "ほか %lld 件";
+"Opens the run report" = "実行レポートを開きます";
+"Sleeps %@ after the last session ends." = "最後のセッションが終わってから %@ 後にスリープします。";
+"Sleeps in %@." = "%@ 後にスリープします。";
+"Sleeps in %@, when the timer runs out." = "%@ 後、タイマーが切れるとスリープします。";
+"Stays awake until you turn it off." = "オフにするまでスリープしません。";
+"Closing the lid puts the Mac to sleep." = "蓋を閉じると Mac はスリープします。";
+"Closing the lid now puts the Mac to sleep." = "今蓋を閉じると Mac はスリープします。";
+"When an agent or build starts, it appears here. Closing the lid now puts the Mac to sleep." = "エージェントやビルドが始まるとここに表示されます。今蓋を閉じると Mac はスリープします。";
+"Stays awake with the lid closed while work runs." = "作業中は蓋を閉じてもスリープしません。";
+"Dead Awake: Off" = "Dead Awake：オフ";
+"Dead Awake: Automatic, nothing running" = "Dead Awake：自動、実行中の作業なし";
+"Dead Awake: Automatic, work running" = "Dead Awake：自動、作業を実行中";
+"Dead Awake: an agent is waiting for you" = "Dead Awake：エージェントがあなたの応答を待っています";
+"Dead Awake: On" = "Dead Awake：オン";

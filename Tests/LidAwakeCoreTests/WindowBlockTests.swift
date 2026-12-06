@@ -3,7 +3,7 @@ import XCTest
 
 final class WindowBlockTests: XCTestCase {
     func testSettingsRowOpensTheWindowAndNoSettingIsInline() {
-        XCTAssertEqual(WindowBlock.list, [.runReport, .settings, .closingDivider, .whatsNew, .howToUse, .quit])
+        XCTAssertEqual(WindowBlock.list, [.runReport, .settings, .quit])
     }
 
     func testEveryBlockIsShown() {

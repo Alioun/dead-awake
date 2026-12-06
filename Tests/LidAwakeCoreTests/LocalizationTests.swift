@@ -132,6 +132,37 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
+    func testMenuBarWindowCounts() throws {
+        let expected: [String: [String: [Int: String]]] = [
+            "%lld agents working": [
+                "en": [1: "1 agent working", 2: "2 agents working"],
+                "de": [1: "1 Agent arbeitet", 2: "2 Agenten arbeiten"],
+                "ru": [1: "Работает 1 агент", 3: "Работают 3 агента", 5: "Работают 5 агентов", 21: "Работает 21 агент"],
+                "fr": [1: "1 agent au travail", 2: "2 agents au travail"],
+            ],
+            "%lld jobs running": [
+                "en": [1: "1 job running", 2: "2 jobs running"],
+                "de": [1: "1 Aufgabe läuft", 2: "2 Aufgaben laufen"],
+                "ru": [1: "Выполняется 1 задача", 3: "Выполняются 3 задачи", 5: "Выполняется 5 задач"],
+            ],
+            "+%lld more": [
+                "en": [1: "+1 more", 3: "+3 more"],
+                "de": [1: "+1 weiterer", 3: "+3 weitere"],
+                "ja": [3: "ほか 3 件"],
+            ],
+        ]
+        for (key, languages) in expected {
+            for (language, forms) in languages {
+                for (count, text) in forms {
+                    XCTAssertEqual(try plural(key, language, count), text, "\(language): \(key) \(count)")
+                }
+            }
+        }
+        for language in Self.languages {
+            XCTAssertNil(try table(language)["1 agent working"], language)
+        }
+    }
+
     func testRunReportStrings() throws {
         let expected: [String: [String: String]] = [
             "Run Report": ["de": "Laufbericht", "ru": "Отчёт о запусках", "zh-Hans": "运行报告"],
@@ -150,15 +181,11 @@ final class LocalizationTests: XCTestCase {
     }
 
     func testFormattedValuesUseANoBreakSpaceBeforePercentAndUnits() throws {
-        XCTAssertEqual(String(format: try table("en")["Battery %lld%%"]!, 82), "Battery 82%")
-        XCTAssertEqual(String(format: try table("de")["Battery %lld%%"]!, 82), "Akku 82\u{00A0}%")
-        XCTAssertEqual(String(format: try table("ru")["Battery %lld%%"]!, 82), "Батарея 82\u{00A0}%")
+        XCTAssertEqual(String(format: try table("en")["%lld%%"]!, 82), "82%")
         XCTAssertEqual(String(format: try table("de")["%lld%%"]!, 20), "20\u{00A0}%")
         XCTAssertEqual(String(format: try table("ru")["%lld%%"]!, 20), "20\u{00A0}%")
         XCTAssertEqual(String(format: try table("de")["%lld h %lld min"]!, 1, 20), "1\u{00A0}Std. 20\u{00A0}Min.")
         XCTAssertEqual(String(format: try table("ru")["%lld h %lld min"]!, 1, 20), "1\u{00A0}ч 20\u{00A0}мин")
-        XCTAssertEqual(String(format: try table("de")["%@ left"]!, "45\u{00A0}Min."), "noch 45\u{00A0}Min.")
-        XCTAssertEqual(String(format: try table("ru")["%@ left"]!, "45\u{00A0}мин"), "осталось 45\u{00A0}мин")
     }
 
     func testBatteryRefusalTakesThePercentAndTheLimit() throws {
@@ -201,10 +228,10 @@ final class LocalizationTests: XCTestCase {
                 XCTAssertNil(ordinarySpace.firstMatch(in: value, range: range), "\(language): \(key)")
             }
         }
-        XCTAssertEqual(String(format: try table("fr")["Battery %lld%%"]!, 82), "Batterie 82\u{00A0}%")
-        XCTAssertEqual(String(format: try table("es")["Battery %lld%%"]!, 82), "Batería 82\u{00A0}%")
-        XCTAssertEqual(String(format: try table("it")["Battery %lld%%"]!, 82), "Batteria 82%")
-        XCTAssertEqual(String(format: try table("pt-BR")["Battery %lld%%"]!, 82), "Bateria 82%")
+        XCTAssertEqual(String(format: try table("fr")["%lld%%"]!, 82), "82\u{00A0}%")
+        XCTAssertEqual(String(format: try table("es")["%lld%%"]!, 82), "82\u{00A0}%")
+        XCTAssertEqual(String(format: try table("it")["%lld%%"]!, 82), "82%")
+        XCTAssertEqual(String(format: try table("pt-BR")["%lld%%"]!, 82), "82%")
         XCTAssertEqual(String(format: try table("ja")["%lld h %lld min"]!, 1, 20), "1時間20分")
         XCTAssertEqual(String(format: try table("ko")["%lld h %lld min"]!, 1, 20), "1시간 20분")
     }

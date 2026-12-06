@@ -26,7 +26,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         wake: wakeScheduler,
         powerStatus: powerStatus,
         commandLineTool: commandLineTool,
-        alerts: alerts
+        alerts: alerts,
+        openWhatsNew: { [weak self] in
+            self?.whatsNewChoice.recent()
+            self?.whatsNewWindow.show()
+        },
+        openHowToUse: { [weak self] in self?.helpWindow.show() }
     ))
     private(set) lazy var whatsNewWindow = InfoWindowController.whatsNew(choice: whatsNewChoice)
     private(set) lazy var helpWindow = InfoWindowController.help()
@@ -201,10 +206,12 @@ struct LidAwakeApp: App {
         MenuBarExtra {
             ContentView(
                 controller: appDelegate.modeController,
+                registry: appDelegate.modeController.registry,
                 preferences: appDelegate.modeController.preferences,
                 helperSetup: appDelegate.helperSetup,
                 updates: appDelegate.updates,
                 autoLogout: appDelegate.autoLogout,
+                lastRun: { appDelegate.runRecorder.runs.first },
                 openRunReport: {
                     // The row is in the menu bar window, which is key while it is open.
                     if let window = NSApp.keyWindow {
@@ -217,23 +224,10 @@ struct LidAwakeApp: App {
                         MenuBarWindow.close(window)
                     }
                     appDelegate.settingsWindow.show()
-                },
-                openWhatsNew: {
-                    if let window = NSApp.keyWindow {
-                        MenuBarWindow.close(window)
-                    }
-                    appDelegate.whatsNewChoice.recent()
-                    appDelegate.whatsNewWindow.show()
-                },
-                openHowToUse: {
-                    if let window = NSApp.keyWindow {
-                        MenuBarWindow.close(window)
-                    }
-                    appDelegate.helpWindow.show()
                 }
             )
         } label: {
-            MenuBarIcon(controller: appDelegate.modeController)
+            MenuBarIcon(controller: appDelegate.modeController, registry: appDelegate.modeController.registry)
         }
         .menuBarExtraStyle(.window)
     }

@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T00:00:00Z",
+  "title": "Design System: Dead Awake",
+  "extensions": {
+    "colorMeta": {
+      "amethyst": { "role": "primary", "displayName": "Amethyst", "canonical": "#8E7CF7", "tonalRamp": ["#1E1840", "#2E2563", "#433790", "#5A4BC0", "#7564E6", "#8E7CF7", "#B9ADFF", "#E3DEFB"] },
+      "amethyst-light": { "role": "primary", "displayName": "Amethyst, light appearance", "canonical": "#6A55E0" },
+      "neutral-bar": { "role": "neutral", "displayName": "Build grey", "canonical": "#6B6B74" },
+      "projection": { "role": "neutral", "displayName": "Projection", "canonical": "#6F62C4" },
+      "done-bar": { "role": "neutral", "displayName": "Dimmed amethyst", "canonical": "#4A4466" },
+      "strip-faint": { "role": "neutral", "displayName": "Faint figures", "canonical": "#8A8A92" }
+    },
+    "typographyMeta": {
+      "status": { "displayName": "Status", "purpose": "Line 1 of the menu bar window: what runs." },
+      "power": { "displayName": "Power", "purpose": "Line 2: lid and power state; also the mode labels." },
+      "caption": { "displayName": "Caption", "purpose": "Lane status, the sleep sentence and the mode explanation, tabular figures." },
+      "axis": { "displayName": "Axis", "purpose": "Clock ticks and now." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "mode-pill", "value": "matchedGeometryEffect, default spring", "purpose": "The selected mode pill moves between segments." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Night strip lane",
+      "kind": "custom",
+      "refersTo": "lane-bar-working",
+      "description": "A session's bar from its start to now on a 2 pt rule, with a waiting ring at now.",
+      "html": "<div class=\"ds-lane\"><div class=\"ds-lane-head\"><b>Codex</b> · infra<span class=\"ds-lane-status\">Waiting · 3 min</span></div><div class=\"ds-lane-track\"><i class=\"ds-lane-bar\"></i><i class=\"ds-lane-now\"></i><i class=\"ds-lane-ring\"></i></div></div>",
+      "css": ".ds-lane { width: 312px; font: 12.5px system-ui; color: #fff; background: #1b1b1e; padding: 8px; border-radius: 10px; } .ds-lane-head { display: flex; gap: 4px; color: #9a9aa2; } .ds-lane-head b { color: #fff; } .ds-lane-status { margin-left: auto; color: #B9ADFF; font-variant-numeric: tabular-nums; } .ds-lane-track { position: relative; height: 14px; margin-top: 5px; } .ds-lane-track::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 1px; background: rgba(255,255,255,0.06); } .ds-lane-bar { position: absolute; left: 5%; width: 74%; top: 3px; height: 8px; border-radius: 4px; background: #8E7CF7; } .ds-lane-now { position: absolute; left: 87.5%; top: 0; width: 1px; height: 14px; background: rgba(255,255,255,0.22); } .ds-lane-ring { position: absolute; left: calc(87.5% + 5px); top: 2px; width: 10px; height: 10px; border: 2px solid #B9ADFF; border-radius: 50%; box-sizing: border-box; }"
+    },
+    {
+      "name": "Mode control",
+      "kind": "custom",
+      "refersTo": "mode-switch-selected",
+      "description": "Off, Automatic and On on a tinted track; the selected segment is an amethyst pill.",
+      "html": "<div class=\"ds-mode\"><span>Off</span><span class=\"ds-mode-on\">Automatic</span><span>On</span></div>",
+      "css": ".ds-mode { display: flex; gap: 2px; padding: 2px; width: 312px; border-radius: 7px; background: rgba(255,255,255,0.09); font: 500 12.5px system-ui; color: #fff; } .ds-mode span { flex: 1; text-align: center; padding: 4px 0; border-radius: 5px; cursor: pointer; } .ds-mode span:hover { background: rgba(255,255,255,0.06); } .ds-mode .ds-mode-on { background: #8E7CF7; color: #17181B; font-weight: 600; }"
+    },
+    {
+      "name": "Menu row",
+      "kind": "nav",
+      "refersTo": "menu-row",
+      "description": "A full-width row with the shortcut right-aligned and a faint hover highlight.",
+      "html": "<button class=\"ds-row\">Run report…<span>⌘R</span></button>",
+      "css": ".ds-row { display: flex; width: 320px; padding: 4px 10px; border: 0; border-radius: 5px; background: transparent; font: 13px system-ui; color: #fff; } .ds-row span { margin-left: auto; font-size: 12px; color: rgba(255,255,255,0.35); } .ds-row:hover, .ds-row:focus-visible { background: rgba(255,255,255,0.08); outline: none; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Night Chart",
+    "overview": "Dead Awake draws the running work as a sleep tracker draws a night. Each agent session, build or program that holds the Mac awake gets a lane from its start to now, and the Mac's own lane runs on to the point where it will sleep. The app is a native macOS app with one fixed accent, amethyst.",
+    "keyCharacteristics": [
+      "One accent, amethyst, carries all live state.",
+      "Times and percentages use tabular figures.",
+      "Depth comes from tints over the system material, never from shadows.",
+      "The menu bar icon is a template glyph, except while an agent waits."
+    ],
+    "rules": [
+      { "name": "The One Accent Rule", "body": "Amethyst marks live work and the chosen mode, nothing else. A new state gets a shape, an outline or a tint of amethyst before it gets a second hue.", "section": "colors" },
+      { "name": "The Waiting Rule", "body": "A waiting agent is the one state the app raises: a ring at now in the strip, an amethyst dot on the menu bar glyph and \"Waiting for you\" as the status line.", "section": "colors" },
+      { "name": "The Tabular Rule", "body": "Every time, duration and percentage uses tabular figures, so numbers don't shift as they tick.", "section": "typography" },
+      { "name": "The Recessed Panel Rule", "body": "Data sits on a recessed tint. Controls sit on the material itself.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use system materials, standard controls and SF Symbols, and add the accent only where state lives.",
+      "Do give every new live state a lane mark that works in both appearances, checked against the panel tint.",
+      "Do keep the status line about the work and line 2 about power."
+    ],
+    "donts": [
+      "Don't add a second accent color or a theme picker.",
+      "Don't draw shadows or glows on strip marks or controls.",
+      "Don't put an agent's prompt, question or output into the window, an alert or a report.",
+      "Don't return to stacked mode cards. The three modes live in one segmented control."
+    ]
+  }
+}

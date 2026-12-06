@@ -42,5 +42,65 @@
 			<string>%lld сеанса</string>
 		</dict>
 	</dict>
+	<key>%lld agents working</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@agents@</string>
+		<key>agents</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Работает %lld агент</string>
+			<key>few</key>
+			<string>Работают %lld агента</string>
+			<key>many</key>
+			<string>Работают %lld агентов</string>
+			<key>other</key>
+			<string>Работают %lld агента</string>
+		</dict>
+	</dict>
+	<key>%lld jobs running</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@jobs@</string>
+		<key>jobs</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Выполняется %lld задача</string>
+			<key>few</key>
+			<string>Выполняются %lld задачи</string>
+			<key>many</key>
+			<string>Выполняется %lld задач</string>
+			<key>other</key>
+			<string>Выполняются %lld задачи</string>
+		</dict>
+	</dict>
+	<key>+%lld more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@more@</string>
+		<key>more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>Ещё %lld</string>
+			<key>few</key>
+			<string>Ещё %lld</string>
+			<key>many</key>
+			<string>Ещё %lld</string>
+			<key>other</key>
+			<string>Ещё %lld</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

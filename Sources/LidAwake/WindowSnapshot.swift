@@ -4,8 +4,8 @@ import LidAwakeShared
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// `--render-window <folder>`: draws the menu bar window in Off, Automatic and On, Automatic with
-/// made-up working sessions, Off with the update banner, Automatic with the automatic logout
+/// `--render-window <folder>`: draws the menu bar window in Off, Automatic and On, with made-up
+/// sessions waiting, working and finished, more sessions than lanes, Off with the update banner, Automatic with the automatic logout
 /// warning, Off in a window limited to 600 points, Automatic with both banners, On paused on
 /// battery, also with the timer on, without touching the helper, the login item, the display,
 /// the network or the saved settings. It also draws each pane of the Settings window, title bar
@@ -88,18 +88,27 @@ enum WindowSnapshot {
             Shot(mode: .off, isDark: true),
             Shot(mode: .automatic, isDark: false),
             Shot(mode: .automatic, isDark: true),
-            Shot(mode: .automatic, isDark: false, sessions: ShotSession.examples, name: "automatic-working-light.png"),
-            Shot(mode: .automatic, isDark: true, sessions: ShotSession.examples, name: "automatic-working-dark.png"),
+            Shot(mode: .automatic, isDark: false, sessions: ShotSession.lastFinished, name: "automatic-empty-light.png"),
+            Shot(mode: .automatic, isDark: true, sessions: ShotSession.lastFinished, name: "automatic-empty-dark.png"),
+            Shot(mode: .automatic, isDark: false, sessions: ShotSession.examples, power: Shot.onBattery, name: "automatic-working-light.png"),
+            Shot(mode: .automatic, isDark: true, sessions: ShotSession.examples, power: Shot.onBattery, name: "automatic-working-dark.png"),
+            Shot(mode: .automatic, isDark: true, sessions: ShotSession.many, name: "automatic-many-dark.png"),
+            Shot(mode: .automatic, isDark: false, sessions: ShotSession.agentsWorking, name: "automatic-agents-light.png"),
             Shot(mode: .on, isDark: false),
-            Shot(mode: .on, isDark: true),
+            Shot(mode: .on, isDark: true, sessions: ShotSession.agentsWorking, name: "on-working-dark.png"),
+            Shot(mode: .off, isDark: true, sessions: ShotSession.agentsWorking, name: "off-working-dark.png"),
             Shot(mode: .off, isDark: false, showsUpdate: true),
             Shot(mode: .automatic, isDark: false, showsAutoLogout: true),
-            Shot(mode: .off, isDark: false, maxHeight: 600, name: "off-short-light.png"),
+            Shot(mode: .off, isDark: false, maxHeight: 480, name: "off-short-light.png"),
             Shot(mode: .automatic, isDark: false, showsUpdate: true, showsAutoLogout: true, name: "automatic-full-light.png"),
             Shot(mode: .on, isDark: false, chargingOnly: true, paused: true, name: "on-paused-light.png"),
             Shot(mode: .on, isDark: true, chargingOnly: true, paused: true, name: "on-paused-dark.png"),
             Shot(mode: .on, isDark: false, chargingOnly: true, paused: true, timerOn: true, name: "on-paused-timer-light.png"),
         ]
+
+        static let onBattery = PowerReading(battery: .percent(64), source: .battery)
+        /// The time the shots are drawn at, so the axis reads the same each time.
+        static let now = ReportShot.time(day: 17, hour: 23, minute: 10)
 
         var fileName: String {
             if let name {
@@ -119,17 +128,40 @@ enum WindowSnapshot {
         }
     }
 
-    /// A made-up session for the shots.
+    /// A made-up session for the shots, with its times in minutes before `Shot.now`.
     private struct ShotSession {
         let kind: WorkSession.Kind
         let name: String
-        let folder: String?
-        let state: WorkSession.State
+        var folder: String?
+        var subject: String?
+        let started: Int
+        /// When it began to wait; nil while it works.
+        var waiting: Int?
+        /// When it finished; nil while it runs.
+        var finished: Int?
 
+        /// One waiting, one working and one build, as in docs/design/popover-dark.png.
         static let examples = [
-            ShotSession(kind: .agent, name: "Claude Code", folder: "/Users/example/projects/dead-awake", state: .working),
-            ShotSession(kind: .agent, name: "Codex", folder: "/Users/example/projects/website", state: .waiting),
-            ShotSession(kind: .build, name: "make release", folder: nil, state: .working),
+            ShotSession(kind: .agent, name: "Claude Code", folder: "/Users/example/projects/dead-awake", started: 42),
+            ShotSession(kind: .agent, name: "Codex", folder: "/Users/example/projects/infra", started: 66, waiting: 3),
+            ShotSession(kind: .build, name: "Build running: swift-frontend", subject: "swift-frontend", started: 12),
+        ]
+
+        static let agentsWorking = [
+            ShotSession(kind: .agent, name: "Claude Code", folder: "/Users/example/projects/dead-awake", started: 25),
+            ShotSession(kind: .agent, name: "Codex", folder: "/Users/example/projects/infra", started: 8),
+        ]
+
+        /// More sessions than lanes.
+        static let many = examples + [
+            ShotSession(kind: .agent, name: "T3 Code", folder: "/Users/example/projects/website", started: 30),
+            ShotSession(kind: .namedRun, name: "nightly-export", started: 20),
+            ShotSession(kind: .sleepAssertion, name: "Time Machine", started: 5),
+        ]
+
+        /// Nothing runs; the last session finished 82 minutes ago, as in popover-empty-dark.png.
+        static let lastFinished = [
+            ShotSession(kind: .agent, name: "Claude Code", folder: "/Users/example/projects/atlas", started: 154, finished: 82),
         ]
     }
 
@@ -154,11 +186,14 @@ enum WindowSnapshot {
         UserDefaults.standard.setVolatileDomain(shotArguments, forName: UserDefaults.argumentDomain)
         defer { UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain) }
         let inert = Inert(paused: shot.paused)
+        let clock = ShotClock()
+        let registry = SessionRegistry(now: { clock.time })
         let controller = ModeController(
             displayAssertion: inert,
             helper: inert,
             sessions: inert,
             preferences: SafetyPreferences(defaults: defaults),
+            registry: registry,
             notifier: inert,
             activity: inert,
             powerSourceMonitor: inert,
@@ -167,19 +202,36 @@ enum WindowSnapshot {
         )
         // Setting changes made below are written to the shots' own suite; it is removed afterwards.
         defer { UserDefaults.standard.removePersistentDomain(forName: snapshotSuite) }
-        for session in shot.sessions {
-            controller.registry.begin(kind: session.kind, name: session.name, projectFolder: session.folder, state: session.state)
+        // The sessions start, wait and finish in time order on the shots' clock.
+        var events: [(minutes: Int, apply: () -> Void)] = []
+        for (index, session) in shot.sessions.enumerated() {
+            let id = "shot-\(index)"
+            events.append((session.started, {
+                _ = registry.begin(id: id, kind: session.kind, name: session.name, projectFolder: session.folder, subject: session.subject)
+            }))
+            if let waiting = session.waiting {
+                events.append((waiting, { _ = registry.update(id: id, state: .waiting) }))
+            }
+            if let finished = session.finished {
+                events.append((finished, { _ = registry.finish(id: id) }))
+            }
         }
+        for event in events.sorted(by: { $0.minutes > $1.minutes }) {
+            clock.time = Shot.now.addingTimeInterval(-TimeInterval(event.minutes * 60))
+            event.apply()
+        }
+        clock.time = Shot.now
         // The display assertion and the helper are inert, so selecting a position keeps nothing awake.
         Task { try? await controller.select(shot.mode) }
         let deadline = Date(timeIntervalSinceNow: 2)
-        let holds = shot.mode == .on || shot.sessions.contains { $0.state == .working } && shot.mode == .automatic
+        let holds = shot.mode == .on || shot.sessions.contains { $0.waiting == nil && $0.finished == nil } && shot.mode == .automatic
         while controller.mode != shot.mode || controller.isHolding != holds, Date() < deadline {
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01))
         }
         guard controller.mode == shot.mode else { throw CocoaError(.fileWriteUnknown) }
         let content = ContentView(
             controller: controller,
+            registry: registry,
             preferences: controller.preferences,
             helperSetup: HelperSetup(helper: inert, selectMode: { _ in }),
             updates: UpdateChecker(defaults: defaults, source: ReleaseOnlyUpdateSource(inert)),
@@ -188,18 +240,23 @@ enum WindowSnapshot {
                 source: FixedAutoLogout(delay: shot.showsAutoLogout ? 3600 : nil),
                 defaults: defaults
             ),
+            lastRun: { nil },
             openRunReport: {},
             openSettings: {},
-            openWhatsNew: {},
-            openHowToUse: {},
             // The offscreen window has no screen, so the limit is set here or not at all.
-            heightLimit: .fixed(shot.maxHeight)
+            heightLimit: .fixed(shot.maxHeight),
+            sensors: ContentView.Sensors(
+                lidClosed: { false },
+                power: FixedPower(reading: shot.power),
+                temperature: FixedTemperature(value: 36)
+            ),
+            now: { Shot.now }
         )
         .background(Color(nsColor: .windowBackgroundColor))
 
         let host = NSHostingView(rootView: content)
         let window = SnapshotWindow(
-            contentRect: NSRect(x: -10_000, y: -10_000, width: 320, height: 100),
+            contentRect: NSRect(x: -10_000, y: -10_000, width: ContentView.width, height: 100),
             styleMask: .borderless,
             backing: .buffered,
             defer: false
@@ -217,51 +274,6 @@ enum WindowSnapshot {
         host.layoutSubtreeIfNeeded()
         defer { window.close() }
         return try png(of: host, appearance: appearance)
-    }
-
-    /// The window's content with everything outside it inert, as the shots draw it, for
-    /// `--measure-mode-switch`. Starting a session takes as long as it does with the helper, so a
-    /// switch between two modes goes through Off as it really does.
-    @MainActor
-    static func inertWindow(
-        reducesMotion: Bool,
-        reportCardHeight: @escaping (MainSwitch, CGFloat) -> Void
-    ) -> (controller: ModeController, content: AnyView) {
-        let defaults = UserDefaults(suiteName: snapshotSuite)!
-        defaults.register(defaults: [
-            UpdateChecker.latestVersionKey: "",
-        ])
-        let inert = Inert(startDelay: 150_000_000)
-        let controller = ModeController(
-            displayAssertion: inert,
-            helper: inert,
-            sessions: inert,
-            preferences: SafetyPreferences(defaults: defaults),
-            notifier: inert,
-            activity: inert,
-            powerSourceMonitor: inert,
-            batteryTemperature: NoBatteryTemperature(),
-            lidMonitor: inert
-        )
-        let content = ContentView(
-            controller: controller,
-            preferences: controller.preferences,
-            helperSetup: HelperSetup(helper: inert, selectMode: { _ in }),
-            updates: UpdateChecker(defaults: defaults, source: ReleaseOnlyUpdateSource(inert)),
-            autoLogout: AutoLogoutMonitor(source: FixedAutoLogout(delay: nil), defaults: defaults),
-            openRunReport: {},
-            openSettings: {},
-            openWhatsNew: {},
-            openHowToUse: {},
-            reducesMotion: reducesMotion,
-            reportCardHeight: reportCardHeight
-        )
-        return (controller, AnyView(content))
-    }
-
-    /// Removes the settings `inertWindow` changed.
-    static func removeInertSettings() {
-        UserDefaults.standard.removePersistentDomain(forName: snapshotSuite)
     }
 
     @MainActor
@@ -539,7 +551,7 @@ private struct ReportShot {
     )
 
     /// October 2026 in the time zone of this Mac, so the times read the same everywhere.
-    private static func time(day: Int, hour: Int, minute: Int) -> Date {
+    static func time(day: Int, hour: Int, minute: Int) -> Date {
         Calendar.autoupdatingCurrent.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour, minute: minute))!
     }
 }
@@ -600,6 +612,17 @@ private struct FixedAutoLogout: AutoLogoutSource {
 
 private final class ActiveLookingApplication: NSApplication {
     override var isActive: Bool { true }
+}
+
+/// The clock the shots' sessions start and change by.
+private final class ShotClock {
+    var time = Date()
+}
+
+private struct FixedTemperature: BatteryTemperatureReading {
+    let value: Double?
+
+    func celsius() -> Double? { value }
 }
 
 private struct FixedPower: PowerSourceReading {

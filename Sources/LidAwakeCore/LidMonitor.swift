@@ -70,3 +70,18 @@ public final class IOKitLidMonitor: LidMonitoring {
         handler?(newValue)
     }
 }
+
+/// Whether the lid is closed now, read from IOPMrootDomain's `AppleClamshellState`; nil on a Mac
+/// without a lid.
+public enum ClamshellState {
+    public static func isClosed() -> Bool? {
+        let rootDomain = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        guard rootDomain != 0 else { return nil }
+        defer { IOObjectRelease(rootDomain) }
+        guard let value = IORegistryEntryCreateCFProperty(rootDomain, "AppleClamshellState" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? Bool else {
+            return nil
+        }
+        return value
+    }
+}

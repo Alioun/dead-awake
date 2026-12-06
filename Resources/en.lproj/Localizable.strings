@@ -3,10 +3,6 @@
 "The Mac sleeps as usual." = "The Mac sleeps as usual.";
 
 /* Status line */
-"%@ left" = "%@ left";
-"Paused · on battery" = "Paused · on battery";
-"Battery %lld%%" = "Battery %lld%%";
-"Battery unknown" = "Battery unknown";
 
 /* Durations and values */
 "%lld min" = "%lld min";
@@ -163,12 +159,9 @@
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "Only while charging is on, so the Mac sleeps as usual until power is connected.";
 "Running" = "Running";
 "Sleep after the work ends" = "Sleep after the work ends";
-"Sleeps in %@" = "Sleeps in %@";
 "Stays awake with the lid closed until you turn it off." = "Stays awake with the lid closed until you turn it off.";
-"Stays awake with the lid closed while work runs, then sleeps." = "Stays awake with the lid closed while work runs, then sleeps.";
 "Stop when the battery gets hot" = "Stop when the battery gets hot";
 "The battery reached %lld °C." = "The battery reached %lld °C.";
-"Waiting for work" = "Waiting for work";
 "Wake at did not keep the Mac awake" = "Wake at did not keep the Mac awake";
 "working" = "working";
 "waiting" = "waiting";
@@ -359,3 +352,40 @@
 "Minutes" = "Minutes";
 "Set the mode to ${mode}" = "Set the mode to ${mode}";
 "Keep the Mac awake for ${minutes} minutes" = "Keep the Mac awake for ${minutes} minutes";
+
+/* Menu bar window */
+"Waiting for you" = "Waiting for you";
+"%lld agents working" = "%lld agents working";
+"%lld jobs running" = "%lld jobs running";
+"Nothing running" = "Nothing running";
+"Lid open, on battery" = "Lid open, on battery";
+"Lid open, on power" = "Lid open, on power";
+"Lid closed, on battery" = "Lid closed, on battery";
+"Lid closed, on power" = "Lid closed, on power";
+"On battery" = "On battery";
+"On power" = "On power";
+"%@, paused" = "%@, paused";
+"now" = "now";
+"Last run ended %@" = "Last run ended %@";
+"Done · %@" = "Done · %@";
+"Waiting · %@" = "Waiting · %@";
+"Working · %@" = "Working · %@";
+"High load · %@" = "High load · %@";
+"Prevents sleep · %@" = "Prevents sleep · %@";
+"Running · %@" = "Running · %@";
+"Build" = "Build";
+"+%lld more" = "+%lld more";
+"Opens the run report" = "Opens the run report";
+"Sleeps %@ after the last session ends." = "Sleeps %@ after the last session ends.";
+"Sleeps in %@." = "Sleeps in %@.";
+"Sleeps in %@, when the timer runs out." = "Sleeps in %@, when the timer runs out.";
+"Stays awake until you turn it off." = "Stays awake until you turn it off.";
+"Closing the lid puts the Mac to sleep." = "Closing the lid puts the Mac to sleep.";
+"Closing the lid now puts the Mac to sleep." = "Closing the lid now puts the Mac to sleep.";
+"When an agent or build starts, it appears here. Closing the lid now puts the Mac to sleep." = "When an agent or build starts, it appears here. Closing the lid now puts the Mac to sleep.";
+"Stays awake with the lid closed while work runs." = "Stays awake with the lid closed while work runs.";
+"Dead Awake: Off" = "Dead Awake: Off";
+"Dead Awake: Automatic, nothing running" = "Dead Awake: Automatic, nothing running";
+"Dead Awake: Automatic, work running" = "Dead Awake: Automatic, work running";
+"Dead Awake: an agent is waiting for you" = "Dead Awake: an agent is waiting for you";
+"Dead Awake: On" = "Dead Awake: On";

@@ -3,38 +3,30 @@ import LidAwakeCore
 import LidAwakeShared
 import SwiftUI
 
+/// The menu bar window, from docs/design/popover-dark.tsx: what runs and the power state, the
+/// "Tonight" strip, the Off, Automatic and On switch, then rows that open the other windows.
 struct ContentView: View {
     @ObservedObject var controller: ModeController
+    @ObservedObject var registry: SessionRegistry
     @ObservedObject var preferences: SafetyPreferences
     @ObservedObject var helperSetup: HelperSetup
     @ObservedObject var updates: UpdateChecker
     @ObservedObject var autoLogout: AutoLogoutMonitor
+    /// The newest recorded run, for the last finished lane after a relaunch.
+    let lastRun: () -> RunRecord?
     let openRunReport: () -> Void
     let openSettings: () -> Void
-    let openWhatsNew: () -> Void
-    let openHowToUse: () -> Void
     var heightLimit: HeightLimit = .screen
-    /// Switches modes without animation, as with Reduce motion on.
-    var reducesMotion = false
-    /// Told the height of each mode card each time it changes, for `--measure-mode-switch`.
-    var reportCardHeight: ((MainSwitch, CGFloat) -> Void)?
+    var sensors = Sensors()
+    var now: () -> Date = Date.init
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     @State private var screenLimit: CGFloat?
     @State private var fixedHeight: CGFloat = 0
     @State private var scrollingContentHeight: CGFloat = 0
-    @FocusState private var focusedCard: MainSwitch?
-    /// The card focus as it was before a mode switch: the cards are disabled while one runs,
-    /// which takes the focus off them.
-    @State private var cardFocus: MainSwitch?
-    /// The selected mode the card focus last followed.
-    @State private var followedMode: MainSwitch = .off
     @State private var isWindowKey = false
-
-    private let power = IOKitPowerSource()
-    private let isSystem26OrLater = WindowLook.isSystem26OrLater
 
     /// How tall the window may get.
     enum HeightLimit {
@@ -44,18 +36,30 @@ struct ContentView: View {
         case fixed(CGFloat?)
     }
 
+    /// What the power line reads; the shots put fixed values in.
+    struct Sensors {
+        var lidClosed: () -> Bool? = ClamshellState.isClosed
+        var power: PowerSourceReading = IOKitPowerSource()
+        var temperature: BatteryTemperatureReading = IOKitBatteryTemperature()
+    }
+
+    static let width: CGFloat = 344
+
     var body: some View {
         WindowColumn(maxHeight: maxHeight, isScrolling: scrollHeight != nil, contentHeight: scrollingContentHeight) {
-            VStack(alignment: .leading, spacing: 12) {
-                header
-                modeCards
+            TimelineView(.periodic(from: .now, by: 30)) { _ in
+                let time = now()
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    NightStripView(strip: strip(at: time), openRunReport: openRunReport)
+                        .padding(.horizontal, 8)
+                    switchSection
+                }
             }
             .padding(.top, 14)
-            .padding(.bottom, 12)
-            .padding(.horizontal, 14)
             .background(HeightReader(height: $fixedHeight, waitsForRest: true))
             if scrollHeight != nil {
-                // No background of its own, so Glass and Solid look the same as without scrolling.
+                // No background of its own, so the window's material shows as without scrolling.
                 ScrollView(.vertical) {
                     scrollingContent
                 }
@@ -63,76 +67,95 @@ struct ContentView: View {
                 scrollingContent
             }
         }
-        .frame(width: 320, alignment: .leading)
+        .frame(width: Self.width, alignment: .leading)
         .clipped()
         .background(WindowGeometryReader(limit: $screenLimit, isScrolling: scrollHeight != nil))
         .background(WindowKeyReader(isKey: $isWindowKey))
         .tint(Palette.accent)
-        // The cards fold and unfold together, and the window follows them.
-        .animation(reduceMotion || reducesMotion ? nil : .easeInOut(duration: 0.2), value: controller.shownMode)
-        .onAppear {
-            autoLogout.refresh()
-            followedMode = controller.mode
-        }
-        // Only this window: the activity log window becoming key leaves the cards alone.
+        .onAppear { autoLogout.refresh() }
+        // Only this window: another window becoming key leaves it alone.
         .onChange(of: isWindowKey) { isKey in
-            guard isKey else { return }
-            autoLogout.refresh()
-            // After AppKit has given focus to the first card as the window opens.
-            DispatchQueue.main.async {
-                followedMode = controller.mode
-                cardFocus = OpeningFocus.card(selected: controller.mode)
-                focusedCard = cardFocus
+            if isKey {
+                autoLogout.refresh()
             }
         }
-        .onChange(of: controller.mode) { _ in
-            autoLogout.refresh()
-            followSelection()
+        .onChange(of: controller.mode) { _ in autoLogout.refresh() }
+    }
+
+    private func strip(at time: Date) -> NightStrip {
+        NightStrip(
+            sessions: registry.sessions,
+            lastRun: lastRun(),
+            mode: controller.shownMode,
+            sleepsIn: controller.sleepsIn(),
+            timerRemaining: controller.timerRemaining(),
+            graceMinutes: preferences.workEndGraceMinutes,
+            isPaused: controller.isPaused,
+            isHolding: controller.isHolding,
+            holdStarted: controller.holdStartedWall,
+            now: time,
+            format: RunReportFormat()
+        )
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(PopoverStatus.title(sessions: registry.sessions))
+                .font(.system(size: 17, weight: .semibold))
+                .kerning(-0.17)
+                .accessibilityAddTraits(.isHeader)
+            Text(PopoverStatus.power(
+                lidClosed: sensors.lidClosed(),
+                reading: sensors.power.read(),
+                celsius: sensors.temperature.celsius(),
+                isPaused: controller.isHolding && controller.isPaused
+            ))
+            .font(.system(size: 12.5))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
         }
-        .onChange(of: controller.isBusy) { _ in followSelection() }
-        .onChange(of: focusedCard) { focus in
-            if !controller.isBusy {
-                cardFocus = focus
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
+    }
+
+    private var switchSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ModeSwitchControl(
+                selection: controller.shownMode,
+                animates: !reduceMotion
+            ) { mode in
+                Task { await helperSetup.select(mode) }
             }
+            .disabled(controller.isBusy)
+            Text(controller.shownMode.summary)
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 10)
     }
 
-    /// Once a switch is over, gives a focused card's focus to the selected card, or back to the
-    /// card it was taken from. When the selection changed, the focus is taken off first and given
-    /// on the next turn, after the cards have their new sizes: the system focus ring keeps the
-    /// bounds the card had when it got the focus.
-    private func followSelection() {
-        guard !controller.isBusy else { return }
-        let previous = followedMode
-        followedMode = controller.mode
-        guard let target = OpeningFocus.card(focused: cardFocus, previous: previous, selected: controller.mode) else {
-            return
-        }
-        let selectionChanged = previous != controller.mode
-        guard selectionChanged || focusedCard != target else { return }
-        cardFocus = target
-        if selectionChanged {
-            focusedCard = nil
-        }
-        DispatchQueue.main.async {
-            focusedCard = target
-        }
-    }
-
-    /// Everything below the mode cards; it scrolls when the window would not fit on the screen.
+    /// The messages and the rows; they scroll when the window would not fit on the screen.
     private var scrollingContent: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SessionList(registry: controller.registry)
+        VStack(alignment: .leading, spacing: 0) {
             if !messages.isEmpty {
                 messageBlock
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 10)
             }
-            VStack(alignment: .leading, spacing: 0) {
+            Divider()
+                .padding(.horizontal, 6)
+            VStack(spacing: 0) {
                 ForEach(WindowBlock.list, id: \.self) { block in
                     view(for: block)
                 }
             }
+            .padding(.horizontal, 6)
+            .padding(.top, 5)
         }
-        .padding(.horizontal, 14)
         .padding(.bottom, 8)
         .background(HeightReader(height: $scrollingContentHeight))
     }
@@ -144,71 +167,14 @@ struct ContentView: View {
         }
     }
 
-    /// Whether the part under the cards scrolls. It is decided from the cards' height once they
-    /// stop changing; `WindowColumn` gives the scrolling part its height in every frame.
+    /// Whether the part under the switch scrolls. It is decided from the upper part's height once
+    /// it stops changing; `WindowColumn` gives the scrolling part its height in every frame.
     private var scrollHeight: CGFloat? {
         WindowHeightLimit.scrollHeight(
             fixedHeight: fixedHeight,
             contentHeight: scrollingContentHeight,
             maxHeight: maxHeight
         )
-    }
-
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(verbatim: "Dead Awake")
-                .font(.system(size: 13, weight: .semibold))
-                .fixedSize()
-            Spacer(minLength: 0)
-            TimelineView(.periodic(from: .now, by: 15)) { _ in
-                if let status = statusLine {
-                    Text(status)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.trailing)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-    }
-
-    private var statusLine: String? {
-        StatusLine.text(
-            mode: controller.shownMode,
-            isHolding: controller.isHolding,
-            isPaused: controller.isPaused,
-            sleepsIn: controller.sleepsIn(),
-            timerRemaining: controller.timerRemaining(),
-            battery: controller.isHolding ? power.read().battery : .none
-        )
-    }
-
-    private var modeCards: some View {
-        VStack(spacing: 8) {
-            ForEach(MainSwitch.allCases, id: \.self) { mode in
-                ModeCard(
-                    mode: mode,
-                    isSelected: controller.shownMode == mode,
-                    showsFocusRing: CardFocusRing.isShown(card: mode, focused: focusedCard, selected: controller.shownMode),
-                    accent: Palette.accent,
-                    onAccent: Palette.onAccent,
-                    look: look
-                ) {
-                    Task { await helperSetup.select(mode) }
-                }
-                .focused($focusedCard, equals: mode)
-                .background {
-                    if let reportCardHeight {
-                        GeometryReader { proxy in
-                            Color.clear
-                                .onAppear { reportCardHeight(mode, proxy.size.height) }
-                                .onChange(of: proxy.size.height) { reportCardHeight(mode, $0) }
-                        }
-                    }
-                }
-            }
-        }
-        .disabled(controller.isBusy)
     }
 
     private var messages: [WindowMessage] {
@@ -231,7 +197,7 @@ struct ContentView: View {
             ForEach(messages) { message in
                 MessageBanner(
                     message: message,
-                    look: look,
+                    look: WindowLook(isSystem26OrLater: WindowLook.isSystem26OrLater, reduceTransparency: reduceTransparency),
                     isActionDisabled: message.source == .helper && helperSetup.isWorking,
                     dismiss: message.isDismissible ? { autoLogout.dismiss() } : nil
                 ) {
@@ -261,44 +227,22 @@ struct ContentView: View {
     @ViewBuilder
     private func view(for block: WindowBlock) -> some View {
         switch block {
-        case .runReport: WindowOpenRow(symbol: "chart.bar.doc.horizontal", title: "Run report…", action: openRunReport)
+        case .runReport:
+            MenuRow(title: "Run report…", shortcut: "⌘R", action: openRunReport)
+                .keyboardShortcut("r", modifiers: .command)
         case .settings:
-            WindowOpenRow(symbol: "gearshape", title: "Settings…", shortcut: "⌘,", action: openSettings)
+            MenuRow(title: "Settings…", shortcut: "⌘,", action: openSettings)
                 .keyboardShortcut(",", modifiers: .command)
-        case .closingDivider: Divider().padding(.vertical, 4)
-        case .whatsNew: WindowOpenRow(symbol: "star", title: "What's new", action: openWhatsNew)
-        case .howToUse: WindowOpenRow(symbol: "info.circle", title: "How to use Dead Awake", action: openHowToUse)
-        case .quit: quitRow
-        }
-    }
-
-    private var look: WindowLook {
-        WindowLook(isSystem26OrLater: isSystem26OrLater, reduceTransparency: reduceTransparency)
-    }
-
-    private var quitRow: some View {
-        Button {
-            NSApplication.shared.terminate(nil)
-        } label: {
-            HStack {
-                Text("Quit Dead Awake")
-                    .font(.system(size: 13))
-                Spacer()
-                Text(verbatim: "⌘Q")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
+        case .quit:
+            MenuRow(title: "Quit Dead Awake", shortcut: "⌘Q") {
+                NSApplication.shared.terminate(nil)
             }
-            .frame(minHeight: 36)
-            .contentShape(Rectangle())
+            .keyboardShortcut("q", modifiers: .command)
         }
-        .buttonStyle(.plain)
-        .keyboardShortcut("q", modifiers: .command)
-        .accessibilityLabel(Text("Quit Dead Awake"))
     }
 }
 
-private extension MainSwitch {
+extension MainSwitch {
     var title: LocalizedStringKey {
         switch self {
         case .off: return "Off"
@@ -307,94 +251,335 @@ private extension MainSwitch {
         }
     }
 
+    /// The one line under the switch.
     var summary: LocalizedStringKey {
         switch self {
         case .off: return "The Mac sleeps as usual."
-        case .automatic: return "Stays awake with the lid closed while work runs, then sleeps."
+        case .automatic: return "Stays awake with the lid closed while work runs."
         case .on: return "Stays awake with the lid closed until you turn it off."
         }
     }
 }
 
-/// The running sessions, plain until the popover is redrawn around them; nothing when none runs.
-private struct SessionList: View {
-    @ObservedObject var registry: SessionRegistry
+/// The Off, Automatic and On switch as the mock draws it: a track with the chosen position as an
+/// accent pill. VoiceOver gets a standard segmented picker in its place.
+private struct ModeSwitchControl: View {
+    let selection: MainSwitch
+    let animates: Bool
+    let select: (MainSwitch) -> Void
+
+    @Namespace private var pill
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        let sessions = registry.running
-        if !sessions.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                SectionHeader(title: "Running")
-                ForEach(sessions) { session in
-                    Text(SessionLine.text(for: session))
-                        .font(.system(size: 12))
+        HStack(spacing: 2) {
+            ForEach(MainSwitch.allCases, id: \.self) { mode in
+                let isSelected = mode == selection
+                Button {
+                    if !isSelected {
+                        select(mode)
+                    }
+                } label: {
+                    Text(mode.title)
+                        .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
+                        .foregroundStyle(isSelected ? Palette.onAccent : Color.primary.opacity(0.85))
                         .lineLimit(1)
-                        .truncationMode(.middle)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                        .background {
+                            if isSelected {
+                                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    .fill(Palette.accent)
+                                    .matchedGeometryEffect(id: "pill", in: pill)
+                            }
+                        }
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
+        }
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.switchTrack))
+        .opacity(isEnabled ? 1 : 0.6)
+        .animation(animates ? .easeOut(duration: 0.2) : nil, value: selection)
+        .accessibilityRepresentation {
+            Picker(selection: Binding(get: { selection }, set: select)) {
+                ForEach(MainSwitch.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            } label: {
+                Text("Mode")
+            }
+            .pickerStyle(.segmented)
         }
     }
 }
 
-private struct ModeCard: View {
-    let mode: MainSwitch
-    let isSelected: Bool
-    let showsFocusRing: Bool
-    let accent: Color
-    let onAccent: Color
-    let look: WindowLook
-    let action: () -> Void
-
-    @Environment(\.isEnabled) private var isEnabled
+/// The "Tonight" strip on its recessed panel.
+private struct NightStripView: View {
+    let strip: NightStrip
+    let openRunReport: () -> Void
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-        Button(action: action) {
-            HStack(spacing: 12) {
-                ModeIconView(mode: mode)
-                    .frame(width: 22, height: 22)
-                    .foregroundStyle(isSelected ? accent : Color.primary)
-                // As tall as the icon at least.
-                TitleWithDetail(isShown: isSelected, minHeight: 22) {
-                    Text(mode.title)
-                        .font(.system(size: 13, weight: .semibold))
-                } detail: {
-                    // Only the chosen mode is described, to keep the window short; the others
-                    // tell it on hover.
-                    Text(mode.summary)
+        VStack(alignment: .leading, spacing: strip.isEmpty ? 8 : 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Tonight")
+                    .font(.system(size: 11, weight: .semibold))
+                    .kerning(0.22)
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                if let range = strip.range {
+                    Text(range)
                         .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .keepingWidthOfCheckmark(isShown: isSelected)
-                        .padding(.top, 2)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(onAccent)
-                        .frame(width: 18, height: 18)
-                        .background(Circle().fill(accent))
-                        .transition(.opacity)
-                        .accessibilityHidden(true)
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.stripFaint)
                 }
             }
-            // The border is drawn inside the card, so 13 matches the mockup's 12 padding plus a 1 border.
-            .padding(13)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(shape.fill(Palette.cardBackground(look)))
-            .overlay(shape.strokeBorder(isSelected ? accent : Palette.cardBorder(look), lineWidth: isSelected ? 2 : 1))
-            .contentShape(shape)
+            .padding(.bottom, strip.isEmpty ? 0 : 2)
+            ForEach(strip.lanes) { lane in
+                LaneView(lane: lane)
+            }
+            if strip.moreCount > 0 {
+                    Button(action: openRunReport) {
+                        Text("+\(strip.moreCount) more")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(Palette.amethystText)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("Opens the run report"))
+            }
+            if let mac = strip.mac {
+                MacLaneView(mac: mac, ticks: strip.ticks, sentence: strip.sentence)
+                    .padding(.top, 10)
+                    .overlay(alignment: .top) {
+                        Rectangle().fill(Palette.stripTrack).frame(height: 1)
+                    }
+            } else {
+                Text(strip.sentence)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 4)
+            }
+        }
+        .padding(.vertical, 12)
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.stripPanel))
+    }
+}
+
+/// A lane's heading over its track.
+private struct LaneHeading: View {
+    let name: String
+    let detail: String?
+    let status: String
+    let isDone: Bool
+    var statusColor: Color?
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            title
+                .font(.system(size: 12.5, weight: .semibold))
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .layoutPriority(1)
+            Spacer(minLength: 0)
+            Text(status)
+                .font(.system(size: 11.5))
+                .monospacedDigit()
+                .foregroundStyle(statusColor ?? (isDone ? Palette.stripFaint : Color.secondary))
+                .lineLimit(1)
+                .fixedSize()
+        }
+    }
+
+    private var title: Text {
+        let name = Text(verbatim: name).foregroundColor(isDone ? .secondary : .primary)
+        guard let detail else { return name }
+        return name + Text(verbatim: " · \(detail)").foregroundColor(isDone ? Palette.stripFaint : .secondary)
+    }
+}
+
+private struct LaneView: View {
+    let lane: NightStrip.Lane
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            LaneHeading(
+                name: lane.name,
+                detail: lane.detail,
+                status: lane.status,
+                isDone: lane.tone == .done,
+                statusColor: lane.tone == .waiting ? Palette.amethystText : nil
+            )
+            Canvas { context, size in
+                StripDrawing.lane(lane, in: &context, size: size)
+            }
+            .frame(height: StripDrawing.trackHeight)
+            .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct MacLaneView: View {
+    let mac: NightStrip.MacLane
+    let ticks: [NightStrip.Tick]
+    let sentence: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            LaneHeading(name: String(localized: "This Mac"), detail: nil, status: mac.status, isDone: false)
+                .accessibilityElement(children: .combine)
+            Canvas { context, size in
+                StripDrawing.mac(mac, in: &context, size: size)
+            }
+            .frame(height: StripDrawing.trackHeight)
+            .accessibilityHidden(true)
+            AxisLabels(ticks: ticks)
+                .accessibilityHidden(true)
+            Text(sentence)
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+        }
+    }
+}
+
+/// Clock times under the Mac's lane, and "now" centered on its mark.
+private struct AxisLabels: View {
+    let ticks: [NightStrip.Tick]
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            ZStack(alignment: .topLeading) {
+                ForEach(ticks, id: \.position) { tick in
+                    Text(tick.label)
+                        .foregroundStyle(Palette.stripFaint)
+                        .fixedSize()
+                        .offset(x: tick.position * width)
+                }
+                Text("now")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Color.primary.opacity(0.85))
+                    .fixedSize()
+                    .frame(width: 60)
+                    .offset(x: NightStrip.nowPosition * width - 30)
+            }
+            .font(.system(size: 10.5))
+            .monospacedDigit()
+        }
+        .frame(height: 14)
+    }
+}
+
+/// The strip's marks, at the mock's sizes: a 2-point rule, 8-point bars, a ring 12 across.
+private enum StripDrawing {
+    static let trackHeight: CGFloat = 14
+    static let barHeight: CGFloat = 8
+    static let ringSize: CGFloat = 12
+
+    static func lane(_ lane: NightStrip.Lane, in context: inout GraphicsContext, size: CGSize) {
+        let mid = size.height / 2
+        let nowX = (NightStrip.nowPosition * size.width).rounded()
+        context.fill(Path(roundedRect: CGRect(x: 0, y: mid - 1, width: size.width, height: 2), cornerRadius: 1), with: .color(Palette.stripTrack))
+        if lane.tone != .done {
+            context.fill(Path(CGRect(x: nowX, y: 0, width: 1, height: size.height)), with: .color(Palette.stripNow))
+        }
+        let startX = lane.start * size.width
+        // A session that just started still shows as a short bar.
+        let endX = max(lane.end * size.width, startX + barHeight)
+        let bar = CGRect(x: startX, y: mid - barHeight / 2, width: endX - startX, height: barHeight)
+        context.fill(Path(roundedRect: bar, cornerRadius: barHeight / 2), with: .color(color(of: lane.tone)))
+        if lane.tone == .waiting {
+            let ring = CGRect(x: nowX + 4, y: mid - ringSize / 2, width: ringSize, height: ringSize).insetBy(dx: 1, dy: 1)
+            context.stroke(Path(ellipseIn: ring), with: .color(Palette.amethystText), lineWidth: 2)
+        }
+    }
+
+    static func mac(_ mac: NightStrip.MacLane, in context: inout GraphicsContext, size: CGSize) {
+        let mid = size.height / 2
+        let nowX = (NightStrip.nowPosition * size.width).rounded()
+        let startX = mac.start * size.width
+        switch mac.ending {
+        case .asUsual:
+            context.fill(Path(roundedRect: CGRect(x: startX, y: mid - 1, width: nowX - startX, height: 2), cornerRadius: 1), with: .color(Palette.accent))
+        case .staysAwake:
+            context.fill(Path(roundedRect: CGRect(x: startX, y: mid - 1, width: size.width - startX, height: 2), cornerRadius: 1), with: .color(Palette.accent))
+        case .sleeps:
+            context.fill(Path(roundedRect: CGRect(x: startX, y: mid - 1, width: nowX - startX, height: 2), cornerRadius: 1), with: .color(Palette.accent))
+            var dash = Path()
+            dash.move(to: CGPoint(x: nowX + 3, y: mid))
+            dash.addLine(to: CGPoint(x: size.width - 16, y: mid))
+            context.stroke(dash, with: .color(Palette.projection), style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
+            context.stroke(
+                crescent(in: CGRect(x: size.width - 13, y: mid - 6, width: 12, height: 12)),
+                with: .color(Palette.amethystText),
+                style: StrokeStyle(lineWidth: 1.3, lineJoin: .round)
+            )
+        }
+    }
+
+    /// The mock's crescent, "M8.5 1.2A5 5 0 1 0 10.8 8.6 4 4 0 0 1 8.5 1.2Z" on a 12-point box: the
+    /// outer arc runs round the left of a circle of 5, the inner one back along a circle of 4.
+    /// Angles grow clockwise on screen, where y points down; `clockwise` counts the other way.
+    static func crescent(in rect: CGRect) -> Path {
+        let scale = rect.width / 12
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + x * scale, y: rect.minY + y * scale)
+        }
+        var path = Path()
+        path.addArc(center: point(6.632, 5.838), radius: 5 * scale, startAngle: .degrees(-68.06), endAngle: .degrees(33.53), clockwise: true)
+        path.addArc(center: point(10.599, 4.605), radius: 4 * scale, startAngle: .degrees(87.12), endAngle: .degrees(-121.65), clockwise: false)
+        path.closeSubpath()
+        return path
+    }
+
+    private static func color(of tone: NightStrip.Lane.Tone) -> Color {
+        switch tone {
+        case .working, .waiting: return Palette.accent
+        case .neutral: return Palette.neutralBar
+        case .done: return Palette.doneBar
+        }
+    }
+}
+
+/// A row at the bottom of the window, as in a menu: the title, its key equivalent on the right.
+private struct MenuRow: View {
+    let title: LocalizedStringKey
+    let shortcut: String
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 13))
+                Spacer()
+                Text(verbatim: shortcut)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 4)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 24)
+            .background(
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(isHovered ? Color.primary.opacity(0.08) : .clear)
+            )
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .cardFocusRing(showsFocusRing, color: accent)
-        .withoutSystemFocusRing()
-        .opacity(isEnabled ? 1 : 0.6)
-        .help(Text(mode.summary))
-        .accessibilityLabel(Text(mode.title))
-        .accessibilityHint(Text(mode.summary))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(Text(title))
     }
 }
 
@@ -501,67 +686,13 @@ private struct MessageBanner: View {
     }
 }
 
-/// A row at the bottom of the window that opens a window of its own.
-private struct WindowOpenRow: View {
-    let symbol: String
-    let title: LocalizedStringKey
-    /// The key equivalent shown on the right instead of the arrow.
-    var shortcut: String?
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Image(systemName: symbol)
-                    .font(.system(size: 15))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 18)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(.system(size: 13))
-                Spacer()
-                if let shortcut {
-                    Text(verbatim: shortcut)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                } else {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 14)
-                        .accessibilityHidden(true)
-                }
-            }
-            .frame(minHeight: 36)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(title))
-    }
-}
-
-private struct SectionHeader: View {
-    let title: LocalizedStringKey
-
-    var body: some View {
-        Text(title)
-            .font(.system(size: 11, weight: .semibold))
-            .kerning(0.6)
-            .textCase(.uppercase)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// The header and the mode cards on top, the rest under them, cut to the height that keeps the
-/// whole within `maxHeight`. It is laid out anew in every frame of the cards' animation, so the
-/// part under the cards gives way to them frame by frame and the window never grows past the
-/// limit, even before the part under the cards becomes a scroll view.
+/// The status, the strip and the switch on top, the rest under them, cut to the height that keeps the
+/// whole within `maxHeight`. It is laid out anew in every frame, so the part under the switch
+/// gives way to the upper part as it grows and the window never grows past the limit, even
+/// before the part under the switch becomes a scroll view.
 private struct WindowColumn: Layout {
     let maxHeight: CGFloat?
-    /// Whether the part under the cards is a scroll view; its content is `contentHeight` tall.
+    /// Whether the part under the switch is a scroll view; its content is `contentHeight` tall.
     let isScrolling: Bool
     let contentHeight: CGFloat
 
@@ -595,7 +726,7 @@ private struct WindowColumn: Layout {
 /// Reports the height of the view it is the background of.
 private struct HeightReader: View {
     @Binding var height: CGFloat
-    /// While the height keeps changing, as when the mode cards fold and unfold, it is reported
+    /// While the height keeps changing, as when a banner comes and goes, it is reported
     /// once it stops: each report redraws the whole window, which would slow the animation down.
     var waitsForRest = false
 

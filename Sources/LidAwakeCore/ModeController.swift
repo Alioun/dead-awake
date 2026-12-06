@@ -96,7 +96,8 @@ public final class ModeController: ObservableObject, ScheduledModeStarting {
     private var returnsToOffAfterHold = false
     /// When the current hold started on the wall clock, so a stop the helper recorded earlier is not
     /// reported as its end.
-    private var holdStartedWall: Date?
+    /// When the current hold began, on the wall clock.
+    public private(set) var holdStartedWall: Date?
     /// Keep awake on an alert holds the Mac until this monotonic time; nil when it was not chosen.
     private var keepAwakeUntil: TimeInterval?
     /// A session worked during the current hold since the last grace period began, so the end of

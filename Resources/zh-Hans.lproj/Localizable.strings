@@ -3,10 +3,6 @@
 "The Mac sleeps as usual." = "Mac 按正常设置进入睡眠。";
 
 /* Status line */
-"%@ left" = "剩余 %@";
-"Paused · on battery" = "已暂停 · 电池供电";
-"Battery %lld%%" = "电量 %lld%%";
-"Battery unknown" = "电量未知";
 
 /* Durations and values */
 "%lld min" = "%lld 分钟";
@@ -163,12 +159,9 @@
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "已开启“仅在接通电源时运行”，因此在接通电源前 Mac 会照常睡眠。";
 "Running" = "正在运行";
 "Sleep after the work ends" = "工作结束后睡眠";
-"Sleeps in %@" = "%@ 后睡眠";
 "Stays awake with the lid closed until you turn it off." = "合盖时保持唤醒，直到你将其关闭。";
-"Stays awake with the lid closed while work runs, then sleeps." = "有工作运行时合盖保持唤醒，之后进入睡眠。";
 "Stop when the battery gets hot" = "电池过热时停止";
 "The battery reached %lld °C." = "电池温度已达 %lld °C。";
-"Waiting for work" = "等待工作";
 "Wake at did not keep the Mac awake" = "“唤醒时间”未能让 Mac 保持唤醒";
 "working" = "工作中";
 "waiting" = "等待中";
@@ -359,3 +352,40 @@
 "Minutes" = "分钟";
 "Set the mode to ${mode}" = "将模式设为 ${mode}";
 "Keep the Mac awake for ${minutes} minutes" = "让 Mac 保持唤醒 ${minutes} 分钟";
+
+/* Menu bar window */
+"Waiting for you" = "正在等你";
+"%lld agents working" = "%lld 个代理正在工作";
+"%lld jobs running" = "%lld 个任务正在运行";
+"Nothing running" = "没有正在运行的工作";
+"Lid open, on battery" = "盖子打开，电池供电";
+"Lid open, on power" = "盖子打开，电源供电";
+"Lid closed, on battery" = "盖子合上，电池供电";
+"Lid closed, on power" = "盖子合上，电源供电";
+"On battery" = "电池供电";
+"On power" = "电源供电";
+"%@, paused" = "%@，已暂停";
+"now" = "现在";
+"Last run ended %@" = "上次运行于 %@ 结束";
+"Done · %@" = "已完成 · %@";
+"Waiting · %@" = "等待中 · %@";
+"Working · %@" = "工作中 · %@";
+"High load · %@" = "高负载 · %@";
+"Prevents sleep · %@" = "阻止睡眠 · %@";
+"Running · %@" = "运行中 · %@";
+"Build" = "构建";
+"+%lld more" = "另外 %lld 项";
+"Opens the run report" = "打开运行报告";
+"Sleeps %@ after the last session ends." = "最后一个会话结束 %@ 后进入睡眠。";
+"Sleeps in %@." = "%@ 后进入睡眠。";
+"Sleeps in %@, when the timer runs out." = "%@ 后计时器结束时进入睡眠。";
+"Stays awake until you turn it off." = "保持唤醒，直到你关闭它。";
+"Closing the lid puts the Mac to sleep." = "合上盖子后 Mac 会进入睡眠。";
+"Closing the lid now puts the Mac to sleep." = "现在合上盖子，Mac 会进入睡眠。";
+"When an agent or build starts, it appears here. Closing the lid now puts the Mac to sleep." = "代理或构建开始后会显示在这里。现在合上盖子，Mac 会进入睡眠。";
+"Stays awake with the lid closed while work runs." = "有工作运行时合盖保持唤醒。";
+"Dead Awake: Off" = "Dead Awake：关闭";
+"Dead Awake: Automatic, nothing running" = "Dead Awake：自动，没有正在运行的工作";
+"Dead Awake: Automatic, work running" = "Dead Awake：自动，工作正在运行";
+"Dead Awake: an agent is waiting for you" = "Dead Awake：有代理正在等你";
+"Dead Awake: On" = "Dead Awake：开启";

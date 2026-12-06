@@ -3,10 +3,6 @@
 "The Mac sleeps as usual." = "Mac이 평소처럼 잠자기 상태로 전환됩니다.";
 
 /* Status line */
-"%@ left" = "%@ 남음";
-"Paused · on battery" = "일시 정지됨 · 배터리 사용 중";
-"Battery %lld%%" = "배터리 %lld%%";
-"Battery unknown" = "배터리 알 수 없음";
 
 /* Durations and values */
 "%lld min" = "%lld분";
@@ -163,12 +159,9 @@
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "‘전원 연결 시에만’이 켜져 있어 전원이 연결될 때까지 Mac이 평소처럼 잠자기에 들어갑니다.";
 "Running" = "실행 중";
 "Sleep after the work ends" = "작업이 끝나면 잠자기";
-"Sleeps in %@" = "%@ 후 잠자기";
 "Stays awake with the lid closed until you turn it off." = "끌 때까지 덮개를 닫아도 깨어 있습니다.";
-"Stays awake with the lid closed while work runs, then sleeps." = "작업이 실행되는 동안 덮개를 닫아도 깨어 있다가 끝나면 잠자기에 들어갑니다.";
 "Stop when the battery gets hot" = "배터리 과열 시 중지";
 "The battery reached %lld °C." = "배터리 온도가 %lld°C에 도달했습니다.";
-"Waiting for work" = "작업 대기 중";
 "Wake at did not keep the Mac awake" = "‘깨우기 시각’이 Mac을 깨어 있게 하지 못함";
 "working" = "작업 중";
 "waiting" = "대기 중";
@@ -359,3 +352,40 @@
 "Minutes" = "분";
 "Set the mode to ${mode}" = "모드를 ${mode}(으)로 설정";
 "Keep the Mac awake for ${minutes} minutes" = "Mac을 ${minutes}분 동안 깨어 있게 하기";
+
+/* Menu bar window */
+"Waiting for you" = "응답을 기다리는 중";
+"%lld agents working" = "에이전트 %lld개 작업 중";
+"%lld jobs running" = "작업 %lld개 실행 중";
+"Nothing running" = "실행 중인 작업 없음";
+"Lid open, on battery" = "덮개 열림, 배터리 사용 중";
+"Lid open, on power" = "덮개 열림, 전원 연결됨";
+"Lid closed, on battery" = "덮개 닫힘, 배터리 사용 중";
+"Lid closed, on power" = "덮개 닫힘, 전원 연결됨";
+"On battery" = "배터리 사용 중";
+"On power" = "전원 연결됨";
+"%@, paused" = "%@, 일시 정지됨";
+"now" = "지금";
+"Last run ended %@" = "마지막 실행 %@ 종료";
+"Done · %@" = "완료 · %@";
+"Waiting · %@" = "대기 중 · %@";
+"Working · %@" = "작업 중 · %@";
+"High load · %@" = "높은 부하 · %@";
+"Prevents sleep · %@" = "잠자기 방지 · %@";
+"Running · %@" = "실행 중 · %@";
+"Build" = "빌드";
+"+%lld more" = "%lld개 더 보기";
+"Opens the run report" = "실행 보고서를 엽니다";
+"Sleeps %@ after the last session ends." = "마지막 세션이 끝나고 %@ 후 잠자기에 들어갑니다.";
+"Sleeps in %@." = "%@ 후 잠자기에 들어갑니다.";
+"Sleeps in %@, when the timer runs out." = "%@ 후 타이머가 끝나면 잠자기에 들어갑니다.";
+"Stays awake until you turn it off." = "끌 때까지 깨어 있습니다.";
+"Closing the lid puts the Mac to sleep." = "덮개를 닫으면 Mac이 잠자기에 들어갑니다.";
+"Closing the lid now puts the Mac to sleep." = "지금 덮개를 닫으면 Mac이 잠자기에 들어갑니다.";
+"When an agent or build starts, it appears here. Closing the lid now puts the Mac to sleep." = "에이전트나 빌드가 시작되면 여기에 표시됩니다. 지금 덮개를 닫으면 Mac이 잠자기에 들어갑니다.";
+"Stays awake with the lid closed while work runs." = "작업이 실행되는 동안 덮개를 닫아도 깨어 있습니다.";
+"Dead Awake: Off" = "Dead Awake: 끔";
+"Dead Awake: Automatic, nothing running" = "Dead Awake: 자동, 실행 중인 작업 없음";
+"Dead Awake: Automatic, work running" = "Dead Awake: 자동, 작업 실행 중";
+"Dead Awake: an agent is waiting for you" = "Dead Awake: 에이전트가 응답을 기다리는 중";
+"Dead Awake: On" = "Dead Awake: 켬";

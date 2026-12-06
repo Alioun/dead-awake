@@ -3,10 +3,6 @@
 "The Mac sleeps as usual." = "Mac засыпает как обычно.";
 
 /* Status line */
-"%@ left" = "осталось %@";
-"Paused · on battery" = "Пауза · от батареи";
-"Battery %lld%%" = "Батарея %lld %%";
-"Battery unknown" = "Заряд неизвестен";
 
 /* Durations and values */
 "%lld min" = "%lld мин";
@@ -163,12 +159,9 @@
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "Включено «Только от зарядки», поэтому Mac засыпает как обычно, пока не подключена зарядка.";
 "Running" = "Выполняется";
 "Sleep after the work ends" = "Сон после окончания работы";
-"Sleeps in %@" = "Сон через %@";
 "Stays awake with the lid closed until you turn it off." = "Не спит с закрытой крышкой, пока вы не выключите.";
-"Stays awake with the lid closed while work runs, then sleeps." = "Не спит с закрытой крышкой, пока идёт работа, затем засыпает.";
 "Stop when the battery gets hot" = "Стоп при нагреве батареи";
 "The battery reached %lld °C." = "Батарея нагрелась до %lld °C.";
-"Waiting for work" = "Ждёт работу";
 "Wake at did not keep the Mac awake" = "«Проснуться в» не удержало Mac от сна";
 "working" = "работает";
 "waiting" = "ждёт";
@@ -359,3 +352,40 @@
 "Minutes" = "Минуты";
 "Set the mode to ${mode}" = "Задать режим ${mode}";
 "Keep the Mac awake for ${minutes} minutes" = "Не давать Mac уснуть ${minutes} мин.";
+
+/* Menu bar window */
+"Waiting for you" = "Ждёт вас";
+"%lld agents working" = "Работают %lld агента";
+"%lld jobs running" = "Выполняются %lld задачи";
+"Nothing running" = "Ничего не выполняется";
+"Lid open, on battery" = "Крышка открыта, от батареи";
+"Lid open, on power" = "Крышка открыта, от сети";
+"Lid closed, on battery" = "Крышка закрыта, от батареи";
+"Lid closed, on power" = "Крышка закрыта, от сети";
+"On battery" = "От батареи";
+"On power" = "От сети";
+"%@, paused" = "%@, пауза";
+"now" = "сейчас";
+"Last run ended %@" = "Последний запуск закончился в %@";
+"Done · %@" = "Готово · %@";
+"Waiting · %@" = "Ждёт · %@";
+"Working · %@" = "Работает · %@";
+"High load · %@" = "Высокая нагрузка · %@";
+"Prevents sleep · %@" = "Не даёт уснуть · %@";
+"Running · %@" = "Выполняется · %@";
+"Build" = "Сборка";
+"+%lld more" = "Ещё %lld";
+"Opens the run report" = "Открывает отчёт о запусках";
+"Sleeps %@ after the last session ends." = "Уснёт через %@ после конца последнего сеанса.";
+"Sleeps in %@." = "Уснёт через %@.";
+"Sleeps in %@, when the timer runs out." = "Уснёт через %@, когда истечёт таймер.";
+"Stays awake until you turn it off." = "Не уснёт, пока вы не выключите.";
+"Closing the lid puts the Mac to sleep." = "Если закрыть крышку, Mac уснёт.";
+"Closing the lid now puts the Mac to sleep." = "Если закрыть крышку сейчас, Mac уснёт.";
+"When an agent or build starts, it appears here. Closing the lid now puts the Mac to sleep." = "Когда запустится агент или сборка, они появятся здесь. Если закрыть крышку сейчас, Mac уснёт.";
+"Stays awake with the lid closed while work runs." = "Не спит с закрытой крышкой, пока идёт работа.";
+"Dead Awake: Off" = "Dead Awake: Выкл.";
+"Dead Awake: Automatic, nothing running" = "Dead Awake: Авто, ничего не выполняется";
+"Dead Awake: Automatic, work running" = "Dead Awake: Авто, идёт работа";
+"Dead Awake: an agent is waiting for you" = "Dead Awake: агент ждёт вас";
+"Dead Awake: On" = "Dead Awake: Вкл.";

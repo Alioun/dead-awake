@@ -3,10 +3,6 @@
 "The Mac sleeps as usual." = "Il Mac va in standby come al solito.";
 
 /* Status line */
-"%@ left" = "%@ rimanenti";
-"Paused · on battery" = "In pausa · a batteria";
-"Battery %lld%%" = "Batteria %lld%%";
-"Battery unknown" = "Batteria sconosciuta";
 
 /* Durations and values */
 "%lld min" = "%lld min";
@@ -163,12 +159,9 @@
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "«Solo con alimentatore» è attivo, quindi il Mac va in standby come al solito finché non viene collegato l’alimentatore.";
 "Running" = "In corso";
 "Sleep after the work ends" = "Standby a fine lavoro";
-"Sleeps in %@" = "Standby tra %@";
 "Stays awake with the lid closed until you turn it off." = "Resta attivo a coperchio chiuso finché non lo disattivi.";
-"Stays awake with the lid closed while work runs, then sleeps." = "Resta attivo a coperchio chiuso mentre c’è lavoro, poi va in standby.";
 "Stop when the battery gets hot" = "Interrompi se la batteria si scalda";
 "The battery reached %lld °C." = "La batteria ha raggiunto %lld °C.";
-"Waiting for work" = "In attesa di lavoro";
 "Wake at did not keep the Mac awake" = "«Riattiva alle» non ha tenuto attivo il Mac";
 "working" = "in corso";
 "waiting" = "in attesa";
@@ -359,3 +352,40 @@
 "Minutes" = "Minuti";
 "Set the mode to ${mode}" = "Imposta la modalità su ${mode}";
 "Keep the Mac awake for ${minutes} minutes" = "Tieni sveglio il Mac per ${minutes} minuti";
+
+/* Menu bar window */
+"Waiting for you" = "Ti aspetta";
+"%lld agents working" = "%lld agenti al lavoro";
+"%lld jobs running" = "%lld attività in corso";
+"Nothing running" = "Niente in corso";
+"Lid open, on battery" = "Coperchio aperto, a batteria";
+"Lid open, on power" = "Coperchio aperto, alimentato";
+"Lid closed, on battery" = "Coperchio chiuso, a batteria";
+"Lid closed, on power" = "Coperchio chiuso, alimentato";
+"On battery" = "A batteria";
+"On power" = "Alimentato";
+"%@, paused" = "%@, in pausa";
+"now" = "ora";
+"Last run ended %@" = "Ultima esecuzione terminata alle %@";
+"Done · %@" = "Finito · %@";
+"Waiting · %@" = "In attesa · %@";
+"Working · %@" = "Al lavoro · %@";
+"High load · %@" = "Carico elevato · %@";
+"Prevents sleep · %@" = "Impedisce lo standby · %@";
+"Running · %@" = "In corso · %@";
+"Build" = "Build";
+"+%lld more" = "+%lld altri";
+"Opens the run report" = "Apre il rapporto esecuzioni";
+"Sleeps %@ after the last session ends." = "Va in standby %@ dopo la fine dell’ultima sessione.";
+"Sleeps in %@." = "Va in standby tra %@.";
+"Sleeps in %@, when the timer runs out." = "Va in standby tra %@, allo scadere del timer.";
+"Stays awake until you turn it off." = "Resta sveglio finché non lo disattivi.";
+"Closing the lid puts the Mac to sleep." = "Chiudendo il coperchio il Mac va in standby.";
+"Closing the lid now puts the Mac to sleep." = "Se chiudi ora il coperchio, il Mac va in standby.";
+"When an agent or build starts, it appears here. Closing the lid now puts the Mac to sleep." = "Quando parte un agente o una build, compare qui. Se chiudi ora il coperchio, il Mac va in standby.";
+"Stays awake with the lid closed while work runs." = "Resta attivo a coperchio chiuso mentre c’è lavoro.";
+"Dead Awake: Off" = "Dead Awake: disattivato";
+"Dead Awake: Automatic, nothing running" = "Dead Awake: automatico, niente in corso";
+"Dead Awake: Automatic, work running" = "Dead Awake: automatico, lavoro in corso";
+"Dead Awake: an agent is waiting for you" = "Dead Awake: un agente ti aspetta";
+"Dead Awake: On" = "Dead Awake: attivato";

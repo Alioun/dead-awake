@@ -3,8 +3,8 @@ import LidAwakeCore
 import LidAwakeShared
 import SwiftUI
 
-/// The wait before a closed Mac sleeps, the screen, Wake at, launch at login, updates and the
-/// command line tool.
+/// The wait before a closed Mac sleeps, the screen, Wake at, launch at login, updates, the
+/// command line tool, and the What's new and How to use Dead Awake windows.
 struct GeneralSettingsPane: View {
     @ObservedObject var preferences: SafetyPreferences
     @ObservedObject var wakePreferences: WakePreferences
@@ -14,6 +14,8 @@ struct GeneralSettingsPane: View {
     @ObservedObject var powerStatus: PowerStatus
     @ObservedObject var commandLineTool: CommandLineToolInstaller
     let helperSetup: HelperSetup
+    var openWhatsNew: () -> Void = {}
+    var openHowToUse: () -> Void = {}
 
     var body: some View {
         Form {
@@ -45,6 +47,13 @@ struct GeneralSettingsPane: View {
                 Toggle("Check for updates", isOn: $updates.isEnabled)
                     .toggleStyle(.switch)
                 commandLineToolRow
+            }
+            Section {
+                HStack(spacing: 8) {
+                    Button("What's new", action: openWhatsNew)
+                    Button("How to use Dead Awake", action: openHowToUse)
+                    Spacer(minLength: 0)
+                }
             }
         }
         .formStyle(.grouped)

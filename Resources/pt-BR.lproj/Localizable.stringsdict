@@ -34,5 +34,53 @@
 			<string>%lld sessões</string>
 		</dict>
 	</dict>
+	<key>%lld agents working</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@agents@</string>
+		<key>agents</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld agente trabalhando</string>
+			<key>other</key>
+			<string>%lld agentes trabalhando</string>
+		</dict>
+	</dict>
+	<key>%lld jobs running</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@jobs@</string>
+		<key>jobs</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld tarefa em execução</string>
+			<key>other</key>
+			<string>%lld tarefas em execução</string>
+		</dict>
+	</dict>
+	<key>+%lld more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@more@</string>
+		<key>more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>+%lld outro</string>
+			<key>other</key>
+			<string>+%lld outros</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

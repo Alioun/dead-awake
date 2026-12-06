@@ -1,67 +1,6 @@
 import Foundation
 import LidAwakeShared
 
-public enum OpeningFocus {
-    /// The mode card that takes keyboard focus when the window opens: the selected one, so the
-    /// focus ring and the selection mark the same card.
-    public static func card(selected: MainSwitch) -> MainSwitch {
-        selected
-    }
-
-    /// The mode card that has keyboard focus after the selected mode went from `previous` to
-    /// `selected`. `focused` is the card that had focus, nil when the focus was elsewhere; a focus
-    /// on a card follows the selection, any other focus stays where it is.
-    public static func card(focused: MainSwitch?, previous: MainSwitch, selected: MainSwitch) -> MainSwitch? {
-        guard focused != nil, previous != selected else { return focused }
-        return selected
-    }
-}
-
-public enum CardFocusRing {
-    /// Whether a mode card draws its own focus ring: only when it has the keyboard focus and is
-    /// not the selected card, whose border already marks it.
-    public static func isShown(card: MainSwitch, focused: MainSwitch?, selected: MainSwitch) -> Bool {
-        focused == card && card != selected
-    }
-}
-
-public enum StatusLine {
-    /// The text next to the app name; nil when there is nothing to show.
-    /// - Parameters:
-    ///   - isHolding: the Mac is held awake now.
-    ///   - sleepsIn: seconds left of the grace period after the work ended; nil outside it.
-    public static func text(
-        mode: MainSwitch,
-        isHolding: Bool,
-        isPaused: Bool,
-        sleepsIn: TimeInterval?,
-        timerRemaining: TimeInterval?,
-        battery: BatteryLevel
-    ) -> String? {
-        if mode == .off {
-            return nil
-        }
-        if isPaused {
-            return String(localized: "Paused · on battery")
-        }
-        guard isHolding else {
-            return String(localized: "Waiting for work")
-        }
-        let grace = sleepsIn.map { String(localized: "Sleeps in \(DurationFormat.remaining(Int($0.rounded(.up))))") }
-        let timer = timerRemaining.map { String(localized: "\(DurationFormat.remaining(Int($0.rounded(.up)))) left") }
-        let parts = [grace, timer, batteryText(battery)].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
-    private static func batteryText(_ battery: BatteryLevel) -> String? {
-        switch battery {
-        case .percent(let percent): return String(localized: "Battery \(percent)%")
-        case .unknown: return String(localized: "Battery unknown")
-        case .none: return nil
-        }
-    }
-}
-
 /// A session as one line: its name, the project folder when known, and its state. A working build
 /// is named by what runs, such as "Build running: swift-frontend", so its name stands alone.
 public enum SessionLine {

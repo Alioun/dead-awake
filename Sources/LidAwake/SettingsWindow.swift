@@ -13,6 +13,9 @@ struct SettingsModels {
     let powerStatus: PowerStatus
     let commandLineTool: CommandLineToolInstaller
     let alerts: AlertCenter
+    /// Open the What's new and How to use Dead Awake windows, from the General pane.
+    var openWhatsNew: () -> Void = {}
+    var openHowToUse: () -> Void = {}
 
     var preferences: SafetyPreferences { controller.preferences }
     var wakePreferences: WakePreferences { wake.preferences }
@@ -189,7 +192,9 @@ final class SettingsWindowController {
                 updates: models.updates,
                 powerStatus: models.powerStatus,
                 commandLineTool: models.commandLineTool,
-                helperSetup: models.helperSetup
+                helperSetup: models.helperSetup,
+                openWhatsNew: models.openWhatsNew,
+                openHowToUse: models.openHowToUse
             ))
         case .protections:
             view = AnyView(ProtectionsSettingsPane(
