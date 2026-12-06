@@ -22,6 +22,19 @@ public struct WorkSession: Identifiable, Equatable {
         case finished
     }
 
+    /// The process a session runs in, so a session whose process exits can end.
+    public struct Process: Equatable {
+        public let pid: Int32
+        /// When the process started, so a number reused by a new process is not taken for the old one;
+        /// nil when only the number is known.
+        public let startTime: UInt64?
+
+        public init(pid: Int32, startTime: UInt64? = nil) {
+            self.pid = pid
+            self.startTime = startTime
+        }
+    }
+
     public let id: String
     public let kind: Kind
     public var name: String
@@ -31,6 +44,8 @@ public struct WorkSession: Identifiable, Equatable {
     public let startedAt: Date
     /// When the state last changed.
     public var changedAt: Date
+    /// The process the work runs in, when it is known.
+    public var process: Process?
 
     public init(
         id: String,
@@ -39,7 +54,8 @@ public struct WorkSession: Identifiable, Equatable {
         projectFolder: String? = nil,
         state: State = .working,
         startedAt: Date,
-        changedAt: Date? = nil
+        changedAt: Date? = nil,
+        process: Process? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -48,6 +64,7 @@ public struct WorkSession: Identifiable, Equatable {
         self.state = state
         self.startedAt = startedAt
         self.changedAt = changedAt ?? startedAt
+        self.process = process
     }
 
     /// Only a working session keeps a closed Mac awake in Automatic.
@@ -62,6 +79,20 @@ public final class SessionRegistry: ObservableObject {
 
     @Published public private(set) var sessions: [WorkSession] = []
 
+    /// The sessions while `batch` runs; published once it ends.
+    private var draft: [WorkSession]?
+
+    private var list: [WorkSession] {
+        get { draft ?? sessions }
+        set {
+            if draft != nil {
+                draft = newValue
+            } else {
+                sessions = newValue
+            }
+        }
+    }
+
     private let now: () -> Date
 
     public init(now: @escaping () -> Date = Date.init) {
@@ -69,51 +100,58 @@ public final class SessionRegistry: ObservableObject {
     }
 
     public var isAnyWorking: Bool {
-        sessions.contains { $0.isWorking }
+        list.contains { $0.isWorking }
     }
 
     /// The sessions that have not finished.
     public var running: [WorkSession] {
-        sessions.filter { $0.state != .finished }
+        list.filter { $0.state != .finished }
     }
 
     public func session(id: String) -> WorkSession? {
-        sessions.first { $0.id == id }
+        list.first { $0.id == id }
     }
 
     /// Adds a session, or brings back one with the same id that had finished. A session that is
-    /// still running keeps its start time and takes the new name, folder and state.
+    /// still running keeps its start time and takes the new name, folder, state and process.
     @discardableResult
     public func begin(
         id: String = UUID().uuidString,
         kind: WorkSession.Kind,
         name: String,
         projectFolder: String? = nil,
-        state: WorkSession.State = .working
+        state: WorkSession.State = .working,
+        process: WorkSession.Process? = nil
     ) -> String {
         let time = now()
-        if let index = sessions.firstIndex(where: { $0.id == id }) {
-            var session = sessions[index]
+        if let index = list.firstIndex(where: { $0.id == id }) {
+            var session = list[index]
             if session.state == .finished {
-                sessions.remove(at: index)
+                list.remove(at: index)
             } else {
+                let before = session
                 session.name = name
                 session.projectFolder = projectFolder ?? session.projectFolder
+                session.process = process ?? session.process
                 if session.state != state {
                     session.state = state
                     session.changedAt = time
                 }
-                sessions[index] = session
+                // A scan repeats the same session every few seconds; only a change is published.
+                if session != before {
+                    list[index] = session
+                }
                 return id
             }
         }
-        sessions.append(WorkSession(
+        list.append(WorkSession(
             id: id,
             kind: kind,
             name: name,
             projectFolder: projectFolder,
             state: state,
-            startedAt: time
+            startedAt: time,
+            process: process
         ))
         return id
     }
@@ -121,12 +159,12 @@ public final class SessionRegistry: ObservableObject {
     /// Changes the state of a running session; false when no running session has this id.
     @discardableResult
     public func update(id: String, state: WorkSession.State) -> Bool {
-        guard let index = sessions.firstIndex(where: { $0.id == id && $0.state != .finished }) else {
+        guard let index = list.firstIndex(where: { $0.id == id && $0.state != .finished }) else {
             return false
         }
-        guard sessions[index].state != state else { return true }
-        sessions[index].state = state
-        sessions[index].changedAt = now()
+        guard list[index].state != state else { return true }
+        list[index].state = state
+        list[index].changedAt = now()
         if state == .finished {
             dropOldFinished()
         }
@@ -139,16 +177,32 @@ public final class SessionRegistry: ObservableObject {
         update(id: id, state: .finished)
     }
 
+    /// Runs several changes and publishes them as one, so an observer never sees the moment between
+    /// two of them, such as one agent that stopped working before another started.
+    public func batch(_ changes: () -> Void) {
+        guard draft == nil else {
+            changes()
+            return
+        }
+        draft = sessions
+        changes()
+        let result = draft ?? sessions
+        draft = nil
+        if result != sessions {
+            sessions = result
+        }
+    }
+
     /// Removes the finished sessions, as when a new run begins.
     public func clearFinished() {
-        sessions.removeAll { $0.state == .finished }
+        list.removeAll { $0.state == .finished }
     }
 
     private func dropOldFinished() {
-        let finished = sessions.filter { $0.state == .finished }
+        let finished = list.filter { $0.state == .finished }
         guard finished.count > Self.finishedCapacity else { return }
         let oldest = finished.sorted { $0.changedAt < $1.changedAt }.prefix(finished.count - Self.finishedCapacity)
         let ids = Set(oldest.map(\.id))
-        sessions.removeAll { ids.contains($0.id) }
+        list.removeAll { ids.contains($0.id) }
     }
 }

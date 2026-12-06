@@ -122,6 +122,22 @@ final class SessionRegistryTests: XCTestCase {
         XCTAssertNotNil(registry.session(id: "3"))
         XCTAssertNotNil(registry.session(id: "running"))
     }
+
+    func testABatchPublishesOnce() {
+        let registry = makeRegistry()
+        registry.begin(id: "a", kind: .agent, name: "Claude Code")
+        var published: [[WorkSession.State]] = []
+        let subscription = registry.$sessions.dropFirst().sink { published.append($0.map(\.state)) }
+        registry.batch {
+            registry.update(id: "a", state: .waiting)
+            XCTAssertEqual(registry.session(id: "a")?.state, .waiting, "reads see the batch so far")
+            registry.begin(id: "b", kind: .agent, name: "Codex")
+        }
+        XCTAssertEqual(published, [[.waiting, .working]])
+        registry.batch {}
+        XCTAssertEqual(published.count, 1, "a batch without changes publishes nothing")
+        subscription.cancel()
+    }
 }
 
 final class KeepAwakeDecisionTests: XCTestCase {

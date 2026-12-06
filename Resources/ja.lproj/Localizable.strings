@@ -142,8 +142,6 @@
 "None" = "なし";
 "Open now" = "開いているアプリ";
 "Watched, not open" = "監視中、開いていない";
-"Started programs are working now" = "起動したプログラムが現在動作中";
-"Nothing running" = "実行中のものはありません";
 "Not open" = "開いていません";
 "Add Other App…" = "ほかのアプリを追加…";
 "Done" = "完了";
@@ -183,7 +181,6 @@
 "Kept awake for running work" = "実行中の作業でスリープを防止中";
 "No session worked for %lld min, so the Mac may sleep." = "%lld分間作業中のセッションがなかったため、Macはスリープできます。";
 "Normal sleep restored" = "通常のスリープに戻しました";
-"Not counted as work yet." = "まだ作業としてカウントされません。";
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "「電源接続時のみ」がオンのため、電源が接続されるまでMacは通常どおりスリープします。";
 "Running" = "実行中";
 "Sleep after the work ends" = "作業終了後にスリープ";
@@ -201,4 +198,9 @@
 "Automatic keeps the Mac awake with the lid closed while work runs, then lets it sleep. On keeps it awake until you turn it off. Off brings normal sleep back." = "「自動」は作業中は蓋を閉じてもMacをスリープさせず、終わるとスリープさせます。「オン」はオフにするまでスリープさせません。「オフ」で通常のスリープに戻ります。";
 "The first time you choose Automatic or On, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "初めて「自動」か「オン」を選んだときに、Dead Awakeはスリープ設定を変更するツールをインストールするため、管理者パスワードを一度だけ求めます。アップデート後に再度求めることがあります。";
 "In Automatic, the Mac sleeps 5 minutes after the work ends, and Settings can change the wait. Turn off after caps every run. A run also stops when the Mac or its battery gets hot or the battery runs low." = "「自動」では、作業が終わってから5分後にMacがスリープします。待ち時間は設定で変更できます。「自動オフ」は各実行の上限です。Macやバッテリーが熱くなったとき、またはバッテリー残量が少ないときも実行は停止します。";
-"These apps do not count as work yet. Dead Awake keeps the list for detecting builds." = "これらのアプリはまだ作業としてカウントされません。Dead Awakeはビルドの検出に使うためにリストを保持します。";
+
+/* Detection */
+"Build running: %@" = "ビルド実行中：%@";
+"Build running" = "ビルド実行中";
+"A chosen app counts as work while it is open." = "選んだアプリは、開いている間は作業としてカウントされます。";
+"Counts as work now" = "作業としてカウント中";

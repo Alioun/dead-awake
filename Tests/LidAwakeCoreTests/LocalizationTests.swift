@@ -379,11 +379,6 @@ final class LocalizationTests: XCTestCase {
 
     func testSettingNoticeStrings() throws {
         let expected: [String: [String: String]] = [
-            "Not counted as work yet.": [
-                "de": "Zählt noch nicht als Arbeit.",
-                "ru": "Пока не считается работой.",
-                "zh-Hans": "暂不计为工作。",
-            ],
             "The Mac is on battery, so the wake will not turn the mode on.": [
                 "de": "Der Mac läuft mit Akku, daher schaltet das Aufwachen den Modus nicht ein.",
                 "ru": "Mac работает от батареи, поэтому пробуждение не включит режим.",

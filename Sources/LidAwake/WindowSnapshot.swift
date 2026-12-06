@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 /// Automatic with the automatic logout warning, Off expanded in a window limited to 600 points,
 /// Automatic expanded with both banners, On expanded with Only while charging on, On collapsed
 /// and paused on battery, On expanded with made-up watched apps, On expanded with SLEEP AND WAKE
-/// or GENERAL collapsed, and the lines under settings that do nothing now: Watched apps dimmed,
+/// or GENERAL collapsed, and the lines under settings that do nothing now:
 /// Wake at on battery, a Mac without a battery and the pause banner with the timer on, without
 /// touching the helper, the login item, the display, the network or the saved settings.
 /// It also draws the content of the wake time popover, the activity log window from made-up
@@ -455,7 +455,6 @@ enum WindowSnapshot {
         )
         let content = WatchedAppsContent(
             list: list,
-            busy: WatchedAppsShot.busy,
             canAdd: true,
             accent: Palette.accent(.blue),
             // The made-up apps have no icons of their own.
@@ -596,7 +595,7 @@ private struct LogShot {
     }
 }
 
-/// Made-up apps: two watched, one of them busy, a background agent that is left out, and one
+/// Made-up apps: two watched and open, a background agent that is left out, and one
 /// watched app that is not open.
 private enum WatchedAppsShot {
     static let watched = ["/Applications/Example Editor.app", "/Applications/Example Shell.app", "/Applications/Example Studio.app"]
@@ -608,8 +607,6 @@ private enum WatchedAppsShot {
         RunningApp(path: "/Applications/Example Browser.app", name: "Example Browser", bundleIdentifier: "example.browser", isRegular: true),
         RunningApp(path: "/Applications/Example Agent.app", name: "Example Agent", bundleIdentifier: "example.agent", isRegular: false),
     ]
-
-    static let busy: Set<String> = ["/Applications/Example Editor.app"]
 
     /// The row chosen with the keys in the shots with the list in focus.
     static let chosen = "/Applications/Example Editor.app"

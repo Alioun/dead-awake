@@ -142,8 +142,6 @@
 "None" = "Нет";
 "Open now" = "Открыты сейчас";
 "Watched, not open" = "Под наблюдением, не открыты";
-"Started programs are working now" = "Запущенные программы сейчас работают";
-"Nothing running" = "Ничего не запущено";
 "Not open" = "Не открыта";
 "Add Other App…" = "Добавить другую…";
 "Done" = "Готово";
@@ -183,7 +181,6 @@
 "Kept awake for running work" = "Не даёт уснуть: идёт работа";
 "No session worked for %lld min, so the Mac may sleep." = "%lld мин ни один сеанс не работал, поэтому Mac может уснуть.";
 "Normal sleep restored" = "Обычный сон восстановлен";
-"Not counted as work yet." = "Пока не считается работой.";
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "Включено «Только от зарядки», поэтому Mac засыпает как обычно, пока не подключена зарядка.";
 "Running" = "Выполняется";
 "Sleep after the work ends" = "Сон после окончания работы";
@@ -201,4 +198,9 @@
 "Automatic keeps the Mac awake with the lid closed while work runs, then lets it sleep. On keeps it awake until you turn it off. Off brings normal sleep back." = "«Авто» не даёт Mac уснуть с закрытой крышкой, пока идёт работа, а потом позволяет ему уснуть. «Вкл.» не даёт уснуть, пока вы не выключите. «Выкл.» возвращает обычный сон.";
 "The first time you choose Automatic or On, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "Когда вы впервые выберете «Авто» или «Вкл.», Dead Awake один раз попросит пароль администратора, чтобы установить инструмент, который меняет настройки сна. После обновления он может попросить снова.";
 "In Automatic, the Mac sleeps 5 minutes after the work ends, and Settings can change the wait. Turn off after caps every run. A run also stops when the Mac or its battery gets hot or the battery runs low." = "В режиме «Авто» Mac засыпает через 5 мин после окончания работы, а время ожидания можно изменить в настройках. «Выключить через» ограничивает каждый запуск. Запуск также останавливается, если Mac или его батарея перегрелись или заряд низкий.";
-"These apps do not count as work yet. Dead Awake keeps the list for detecting builds." = "Эти программы пока не считаются работой. Dead Awake хранит список для распознавания сборок.";
+
+/* Detection */
+"Build running: %@" = "Идёт сборка: %@";
+"Build running" = "Идёт сборка";
+"A chosen app counts as work while it is open." = "Выбранная программа считается работой, пока она открыта.";
+"Counts as work now" = "Сейчас считается работой";

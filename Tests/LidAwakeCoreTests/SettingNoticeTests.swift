@@ -71,7 +71,6 @@ final class SettingNoticeTests: XCTestCase {
     }
 
     func testTexts() {
-        XCTAssertEqual(SettingNotice.watchedAppsUnused, "Not counted as work yet.")
         XCTAssertEqual(SettingNotice.wakeOnBattery, "The Mac is on battery, so the wake will not turn the mode on.")
         XCTAssertEqual(SettingNotice.noBattery, "This Mac has no battery.")
     }

@@ -1,4 +1,5 @@
 import IOKit
+import LidAwakeShared
 import XCTest
 @testable import LidAwakeHelperKit
 

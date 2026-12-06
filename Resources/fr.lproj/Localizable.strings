@@ -142,8 +142,6 @@
 "None" = "Aucune";
 "Open now" = "Ouvertes";
 "Watched, not open" = "Surveillées, non ouvertes";
-"Started programs are working now" = "Les programmes lancés travaillent en ce moment";
-"Nothing running" = "Rien en cours";
 "Not open" = "Non ouverte";
 "Add Other App…" = "Ajouter une autre app…";
 "Done" = "Terminé";
@@ -183,7 +181,6 @@
 "Kept awake for running work" = "Maintenu actif pour le travail en cours";
 "No session worked for %lld min, so the Mac may sleep." = "Aucune session n’a travaillé pendant %lld min, le Mac peut donc se suspendre.";
 "Normal sleep restored" = "Suspension normale rétablie";
-"Not counted as work yet." = "Pas encore compté comme du travail.";
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "« Sur secteur uniquement » est activé, donc le Mac se suspend normalement jusqu’au branchement sur secteur.";
 "Running" = "En cours";
 "Sleep after the work ends" = "Suspendre après la fin du travail";
@@ -201,4 +198,9 @@
 "Automatic keeps the Mac awake with the lid closed while work runs, then lets it sleep. On keeps it awake until you turn it off. Off brings normal sleep back." = "Automatique garde le Mac actif capot fermé pendant le travail, puis le laisse se suspendre. Activé le garde actif jusqu’à ce que vous le désactiviez. Désactivé rétablit la suspension normale.";
 "The first time you choose Automatic or On, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "La première fois que vous choisissez Automatique ou Activé, Dead Awake vous demande une fois votre mot de passe administrateur pour installer l’outil qui modifie les réglages de suspension. Après une mise à jour, il peut le redemander.";
 "In Automatic, the Mac sleeps 5 minutes after the work ends, and Settings can change the wait. Turn off after caps every run. A run also stops when the Mac or its battery gets hot or the battery runs low." = "En mode Automatique, le Mac se suspend 5 minutes après la fin du travail, et les réglages permettent de changer ce délai. « Désactiver après » limite chaque exécution. Une exécution s’arrête aussi si le Mac ou sa batterie chauffe ou si la batterie est faible.";
-"These apps do not count as work yet. Dead Awake keeps the list for detecting builds." = "Ces apps ne comptent pas encore comme du travail. Dead Awake garde la liste pour détecter les compilations.";
+
+/* Detection */
+"Build running: %@" = "Compilation en cours : %@";
+"Build running" = "Compilation en cours";
+"A chosen app counts as work while it is open." = "Une app choisie compte comme du travail tant qu’elle est ouverte.";
+"Counts as work now" = "Compte comme du travail";

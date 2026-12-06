@@ -142,8 +142,6 @@
 "None" = "无";
 "Open now" = "当前打开";
 "Watched, not open" = "已监视，未打开";
-"Started programs are working now" = "已启动的程序正在运行";
-"Nothing running" = "没有运行的程序";
 "Not open" = "未打开";
 "Add Other App…" = "添加其他应用…";
 "Done" = "完成";
@@ -183,7 +181,6 @@
 "Kept awake for running work" = "运行中的工作正在阻止睡眠";
 "No session worked for %lld min, so the Mac may sleep." = "已有 %lld 分钟没有会话在工作，因此 Mac 可以进入睡眠。";
 "Normal sleep restored" = "已恢复正常睡眠";
-"Not counted as work yet." = "暂不计为工作。";
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "已开启“仅在接通电源时运行”，因此在接通电源前 Mac 会照常睡眠。";
 "Running" = "正在运行";
 "Sleep after the work ends" = "工作结束后睡眠";
@@ -201,4 +198,9 @@
 "Automatic keeps the Mac awake with the lid closed while work runs, then lets it sleep. On keeps it awake until you turn it off. Off brings normal sleep back." = "“自动”会在有工作运行时让合盖的 Mac 保持唤醒，之后允许其睡眠。“开启”会一直保持唤醒，直到你将其关闭。“关闭”会恢复正常睡眠。";
 "The first time you choose Automatic or On, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "首次选择“自动”或“开启”时，Dead Awake 会请你输入一次管理员密码，以安装更改睡眠设置的工具。更新后可能会再次请求。";
 "In Automatic, the Mac sleeps 5 minutes after the work ends, and Settings can change the wait. Turn off after caps every run. A run also stops when the Mac or its battery gets hot or the battery runs low." = "在“自动”模式下，工作结束 5 分钟后 Mac 会进入睡眠，可在设置中更改等待时间。“定时关闭”会限制每次运行的时长。Mac 或电池过热、电量过低时，运行也会停止。";
-"These apps do not count as work yet. Dead Awake keeps the list for detecting builds." = "这些应用暂不计为工作。Dead Awake 会保留此列表，用于识别构建任务。";
+
+/* Detection */
+"Build running: %@" = "正在构建：%@";
+"Build running" = "正在构建";
+"A chosen app counts as work while it is open." = "所选应用在打开期间计为工作。";
+"Counts as work now" = "当前计为工作";

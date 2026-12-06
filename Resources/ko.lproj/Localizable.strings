@@ -142,8 +142,6 @@
 "None" = "없음";
 "Open now" = "현재 실행 중";
 "Watched, not open" = "지켜보는 중, 실행되지 않음";
-"Started programs are working now" = "앱이 시작한 프로그램이 현재 작업 중";
-"Nothing running" = "실행 중인 항목 없음";
 "Not open" = "실행되지 않음";
 "Add Other App…" = "다른 앱 추가…";
 "Done" = "완료";
@@ -183,7 +181,6 @@
 "Kept awake for running work" = "실행 중인 작업으로 깨어 있음";
 "No session worked for %lld min, so the Mac may sleep." = "%lld분 동안 작업 중인 세션이 없어 Mac이 잠자기에 들어갈 수 있습니다.";
 "Normal sleep restored" = "일반 잠자기 복원됨";
-"Not counted as work yet." = "아직 작업으로 계산되지 않습니다.";
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "‘전원 연결 시에만’이 켜져 있어 전원이 연결될 때까지 Mac이 평소처럼 잠자기에 들어갑니다.";
 "Running" = "실행 중";
 "Sleep after the work ends" = "작업이 끝나면 잠자기";
@@ -201,4 +198,9 @@
 "Automatic keeps the Mac awake with the lid closed while work runs, then lets it sleep. On keeps it awake until you turn it off. Off brings normal sleep back." = "‘자동’은 작업이 실행되는 동안 덮개를 닫아도 Mac을 깨어 있게 하고, 끝나면 잠자기에 들어가게 합니다. ‘켬’은 끌 때까지 깨어 있게 합니다. ‘끔’은 일반 잠자기로 되돌립니다.";
 "The first time you choose Automatic or On, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "처음 ‘자동’이나 ‘켬’을 선택하면 Dead Awake가 잠자기 설정을 바꾸는 도구를 설치하기 위해 관리자 암호를 한 번 요청합니다. 업데이트 후에는 다시 요청할 수 있습니다.";
 "In Automatic, the Mac sleeps 5 minutes after the work ends, and Settings can change the wait. Turn off after caps every run. A run also stops when the Mac or its battery gets hot or the battery runs low." = "‘자동’에서는 작업이 끝나고 5분 후 Mac이 잠자기에 들어가며, 대기 시간은 설정에서 바꿀 수 있습니다. ‘자동 끄기’는 모든 실행의 상한입니다. Mac이나 배터리가 과열되거나 배터리가 부족할 때도 실행이 중지됩니다.";
-"These apps do not count as work yet. Dead Awake keeps the list for detecting builds." = "이 앱들은 아직 작업으로 계산되지 않습니다. Dead Awake는 빌드 감지를 위해 목록을 보관합니다.";
+
+/* Detection */
+"Build running: %@" = "빌드 실행 중: %@";
+"Build running" = "빌드 실행 중";
+"A chosen app counts as work while it is open." = "선택한 앱은 열려 있는 동안 작업으로 계산됩니다.";
+"Counts as work now" = "지금 작업으로 계산됨";

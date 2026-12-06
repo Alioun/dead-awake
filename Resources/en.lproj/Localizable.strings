@@ -142,8 +142,6 @@
 "None" = "None";
 "Open now" = "Open now";
 "Watched, not open" = "Watched, not open";
-"Started programs are working now" = "Started programs are working now";
-"Nothing running" = "Nothing running";
 "Not open" = "Not open";
 "Add Other App…" = "Add Other App…";
 "Done" = "Done";
@@ -183,7 +181,6 @@
 "Kept awake for running work" = "Kept awake for running work";
 "No session worked for %lld min, so the Mac may sleep." = "No session worked for %lld min, so the Mac may sleep.";
 "Normal sleep restored" = "Normal sleep restored";
-"Not counted as work yet." = "Not counted as work yet.";
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "Only while charging is on, so the Mac sleeps as usual until power is connected.";
 "Running" = "Running";
 "Sleep after the work ends" = "Sleep after the work ends";
@@ -201,4 +198,9 @@
 "Automatic keeps the Mac awake with the lid closed while work runs, then lets it sleep. On keeps it awake until you turn it off. Off brings normal sleep back." = "Automatic keeps the Mac awake with the lid closed while work runs, then lets it sleep. On keeps it awake until you turn it off. Off brings normal sleep back.";
 "The first time you choose Automatic or On, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again." = "The first time you choose Automatic or On, Dead Awake asks for your administrator password once to install the tool that changes sleep settings. After an update it may ask again.";
 "In Automatic, the Mac sleeps 5 minutes after the work ends, and Settings can change the wait. Turn off after caps every run. A run also stops when the Mac or its battery gets hot or the battery runs low." = "In Automatic, the Mac sleeps 5 minutes after the work ends, and Settings can change the wait. Turn off after caps every run. A run also stops when the Mac or its battery gets hot or the battery runs low.";
-"These apps do not count as work yet. Dead Awake keeps the list for detecting builds." = "These apps do not count as work yet. Dead Awake keeps the list for detecting builds.";
+
+/* Detection */
+"Build running: %@" = "Build running: %@";
+"Build running" = "Build running";
+"A chosen app counts as work while it is open." = "A chosen app counts as work while it is open.";
+"Counts as work now" = "Counts as work now";

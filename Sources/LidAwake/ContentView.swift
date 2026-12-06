@@ -363,15 +363,11 @@ struct ContentView: View {
         }
     }
 
-    // The window opens as before; dimming only tells that the list is not used now.
     private var watchedAppsRow: some View {
-        NoticedRow(notice: SettingNotice.watchedAppsUnused) {
-            WatchedAppsOpenRow(
-                summary: WatchedAppsSummary.text(paths: preferences.watchedAppPaths, name: AppDisplayName.of),
-                action: openWatchedApps
-            )
-            .opacity(0.45)
-        }
+        WatchedAppsOpenRow(
+            summary: WatchedAppsSummary.text(paths: preferences.watchedAppPaths, name: AppDisplayName.of),
+            action: openWatchedApps
+        )
     }
 
     private var sleepAfterWorkRow: some View {

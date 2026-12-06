@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 import LidAwakeShared
 
@@ -213,70 +212,4 @@ public struct WatchedAppCursor: Equatable {
     public mutating func reset() {
         selected = nil
     }
-}
-
-/// Whether the programs each app started are working now, from the app's own readings of the
-/// processes. A reading is compared with the oldest one of the last minute, the span the helper
-/// counts over; until a minute has passed, the threshold shrinks with the span.
-public struct WatchedAppActivity {
-    public static let span: TimeInterval = 60
-
-    private var readings: [(at: TimeInterval, processes: [ProcessSnapshot])] = []
-
-    public init() {}
-
-    /// Adds a reading taken at `time` and returns the apps of `appPaths` that are busy; nil until
-    /// there are two readings to compare.
-    public mutating func add(_ processes: [ProcessSnapshot], at time: TimeInterval, appPaths: [String]) -> Set<String>? {
-        readings.removeAll { time - $0.at > Self.span }
-        defer { readings.append((at: time, processes: processes)) }
-        guard let start = readings.first, time > start.at else { return nil }
-        let threshold = WatchedApps.busyGroupSeconds * min(1, (time - start.at) / Self.span)
-        let busy = WatchedApps.readings(appPaths: appPaths, from: start.processes, to: processes, busyAboveSeconds: threshold)
-        return Set(busy.filter(\.isBusy).map(\.path))
-    }
-}
-
-/// Reads the processes of this user with documented calls; the processes of other users cannot
-/// be read without the helper and are left out.
-public enum UserProcessSnapshots {
-    public static func read() -> [ProcessSnapshot]? {
-        let capacity = proc_listallpids(nil, 0)
-        guard capacity > 0 else { return nil }
-        var pids = [pid_t](repeating: 0, count: Int(capacity) + 64)
-        let count = pids.withUnsafeMutableBytes { proc_listallpids($0.baseAddress, Int32($0.count)) }
-        guard count > 0 else { return nil }
-        return pids.prefix(Int(count)).compactMap(snapshot(of:))
-    }
-
-    private static func snapshot(of pid: pid_t) -> ProcessSnapshot? {
-        var usage = rusage_info_v2()
-        let result = withUnsafeMutablePointer(to: &usage) { pointer in
-            pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
-                proc_pid_rusage(pid, RUSAGE_INFO_V2, $0)
-            }
-        }
-        guard result == 0 else { return nil }
-        var info = proc_bsdinfo()
-        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-        let parent = proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size ? Int32(bitPattern: info.pbi_ppid) : 0
-        // PROC_PIDPATHINFO_MAXSIZE, which Swift does not import.
-        var buffer = [CChar](repeating: 0, count: 4 * 1024)
-        let path = proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 ? String(cString: buffer) : nil
-        let time = usage.ri_user_time + usage.ri_system_time + usage.ri_child_user_time + usage.ri_child_system_time
-        return ProcessSnapshot(
-            pid: pid,
-            startTime: usage.ri_proc_start_abstime,
-            parentPID: parent,
-            path: path,
-            cpuSeconds: Double(time) * secondsPerUnit
-        )
-    }
-
-    // The times come in ticks of the absolute clock: nanoseconds on Intel, not on Apple silicon.
-    private static let secondsPerUnit: Double = {
-        var timebase = mach_timebase_info_data_t()
-        guard mach_timebase_info(&timebase) == KERN_SUCCESS, timebase.denom > 0 else { return 1e-9 }
-        return Double(timebase.numer) / Double(timebase.denom) / 1e9
-    }()
 }

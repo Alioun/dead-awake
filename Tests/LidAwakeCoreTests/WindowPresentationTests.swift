@@ -80,6 +80,11 @@ final class SessionLineTests: XCTestCase {
         XCTAssertEqual(SessionLine.text(for: session), "swift build · atlas: waiting")
     }
 
+    func testAWorkingBuildShowsItsNameAlone() {
+        let session = WorkSession(id: "b", kind: .build, name: "Build running: swift-frontend", startedAt: start)
+        XCTAssertEqual(SessionLine.text(for: session), "Build running: swift-frontend")
+    }
+
     func testStates() {
         XCTAssertEqual(SessionLine.stateText(.working), "working")
         XCTAssertEqual(SessionLine.stateText(.waiting), "waiting")

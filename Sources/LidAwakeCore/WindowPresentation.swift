@@ -62,9 +62,13 @@ public enum StatusLine {
     }
 }
 
-/// A session as one line: its name, the project folder when known, and its state.
+/// A session as one line: its name, the project folder when known, and its state. A working build
+/// is named by what runs, such as "Build running: swift-frontend", so its name stands alone.
 public enum SessionLine {
     public static func text(for session: WorkSession) -> String {
+        if session.kind == .build, session.state == .working, session.projectFolder == nil {
+            return session.name
+        }
         let state = stateText(session.state)
         guard let folder = session.projectFolder.map({ URL(fileURLWithPath: $0).lastPathComponent }), !folder.isEmpty else {
             return String(localized: "\(session.name): \(state)")

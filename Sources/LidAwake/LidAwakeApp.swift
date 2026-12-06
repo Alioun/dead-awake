@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let whatsNewChoice = WhatsNewChoice()
     let sleepRecorder: SystemSleepRecorder
     let wakeScheduler: WakeScheduler
+    let workDetector: WorkDetector
     private(set) lazy var activityLogWindow = ActivityLogWindowController(log: activityLog, accent: accent)
     private(set) lazy var watchedAppsWindow = WatchedAppsWindowController(
         preferences: modeController.preferences,
@@ -46,6 +47,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         wakeScheduler = scheduler
         sleepRecorder = SystemSleepRecorder(log: activityLog, wakeHandler: scheduler)
         modeController = controller
+        let preferences = controller.preferences
+        workDetector = WorkDetector(
+            registry: controller.registry,
+            watchedAppPaths: { preferences.watchedAppPaths }
+        )
         helperSetup = HelperSetup(
             helper: helperClient,
             dismissModeMessage: { controller.dismissMessage() },
@@ -59,6 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         launchAtLogin.enableOnFirstLaunch()
         sleepRecorder.start()
         wakeScheduler.start()
+        workDetector.start()
         updates.start()
         openWhatsNewOnFirstLaunch()
         Task {

@@ -157,30 +157,16 @@ private final class WatchedAppsNSWindow: NSWindow {
     }
 }
 
-/// The running apps and whether what they started is working, read every few seconds while the
-/// window is open. The app reads its own processes; the helper is not asked.
+/// The running apps, kept current while the window is open.
 @MainActor
 final class WatchedAppsMonitor: ObservableObject {
-    static let interval: TimeInterval = 3
-
     @Published private(set) var running: [RunningApp] = []
-    /// Paths of the open apps whose started programs are working; nil until two readings are in.
-    @Published private(set) var busy: Set<String>?
 
-    private var activity = WatchedAppActivity()
-    private var timer: Timer?
     private var observers: [NSObjectProtocol] = []
-    /// Tells a reading that comes back after the window closed from a current one.
-    private var generation = 0
 
     func start() {
-        guard timer == nil else { return }
-        generation += 1
+        guard observers.isEmpty else { return }
         refreshApps()
-        sample()
-        timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.sample() }
-        }
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -190,13 +176,8 @@ final class WatchedAppsMonitor: ObservableObject {
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
         observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         observers = []
-        generation += 1
-        activity = WatchedAppActivity()
-        busy = nil
     }
 
     private func refreshApps() {
@@ -211,23 +192,6 @@ final class WatchedAppsMonitor: ObservableObject {
         }
         if apps != running {
             running = apps
-        }
-    }
-
-    private func sample() {
-        refreshApps()
-        let paths = running.filter(\.isRegular).map(\.path)
-        let current = generation
-        Task.detached(priority: .utility) {
-            let processes = UserProcessSnapshots.read()
-            let time = ProcessInfo.processInfo.systemUptime
-            await MainActor.run { [weak self] in
-                guard let self, self.generation == current, let processes else { return }
-                let busy = self.activity.add(processes, at: time, appPaths: paths)
-                if let busy, busy != self.busy {
-                    self.busy = busy
-                }
-            }
         }
     }
 }
@@ -265,7 +229,6 @@ struct WatchedAppsScreen: View {
         )
         WatchedAppsContent(
             list: list,
-            busy: monitor.busy,
             canAdd: WatchedAppSelection.canAdd(to: preferences.watchedAppPaths),
             accent: Palette.accent(accent.theme),
             icon: AppDisplayName.icon,
@@ -307,7 +270,6 @@ final class WatchedAppsKeyboard: ObservableObject {
 
 struct WatchedAppsContent: View {
     let list: WatchedAppList
-    let busy: Set<String>?
     let canAdd: Bool
     let accent: Color
     let icon: (String) -> NSImage
@@ -365,7 +327,7 @@ struct WatchedAppsContent: View {
 
     private var rows: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("These apps do not count as work yet. Dead Awake keeps the list for detecting builds.")
+            Text("A chosen app counts as work while it is open.")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -387,15 +349,13 @@ struct WatchedAppsContent: View {
 
     private enum State {
         case working
-        case quiet
+        /// Open, but not chosen.
+        case notChosen
         case notOpen
-        /// Not measured yet.
-        case unknown
     }
 
     private func openState(_ entry: WatchedAppEntry) -> State {
-        guard let busy else { return .unknown }
-        return busy.contains(entry.path) ? .working : .quiet
+        entry.isWatched ? .working : .notChosen
     }
 
     private func header(_ title: LocalizedStringKey) -> some View {
@@ -457,13 +417,11 @@ struct WatchedAppsContent: View {
                     .frame(width: 6, height: 6)
                     .alignmentGuide(.firstTextBaseline) { $0.height / 2 + 3 }
                     .accessibilityHidden(true)
-                stateText("Started programs are working now")
+                stateText("Counts as work now")
             }
-        case .quiet:
-            stateText("Nothing running")
         case .notOpen:
             stateText("Not open")
-        case .unknown:
+        case .notChosen:
             EmptyView()
         }
     }
