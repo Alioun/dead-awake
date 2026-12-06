@@ -1,6 +1,6 @@
 # 05: Rebuild the popover as the Night strip and draw the closed-laptop menu bar icon
 
-Status: ready-for-agent
+Status: claimed
 Type: AFK task
 Blocked by: 01, 06, 09
 Sources: [Visual design built around running work](https://github.com/Alioun/dead-awake/issues/9), `.impeccable/surfaces/sources-lidawake-contentview-swift.md`, `docs/design/`
