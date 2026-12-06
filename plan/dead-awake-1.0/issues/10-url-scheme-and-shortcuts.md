@@ -1,6 +1,6 @@
 # 10: Add the deadawake:// URL scheme and three Shortcuts actions
 
-Status: ready-for-agent
+Status: claimed
 Type: AFK task
 Blocked by: 03, 09
 Sources: [CLI and automation surface](https://github.com/Alioun/dead-awake/issues/8)
