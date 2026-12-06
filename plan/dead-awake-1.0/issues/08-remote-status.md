@@ -1,6 +1,6 @@
 # 08: Answer a status request over ntfy and accept mode changes from the phone
 
-Status: ready-for-agent
+Status: claimed
 Type: AFK task
 Blocked by: 02, 03, 07
 Sources: [Spec order and release slicing](https://github.com/Alioun/dead-awake/issues/10)
