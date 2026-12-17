@@ -21,7 +21,7 @@ OWN-WORLD: Native macOS: SF Pro, system materials, standard segmented control an
 
 STORY: The user sees what waits for them, what still works, how long the Mac has been awake and that it sleeps 5 minutes after the last session ends. They leave the switch on Automatic and close the lid.
 
-FIRST VIEWPORT: Status line 1 at 17 pt semibold ("Waiting for you", "2 agents working", "Nothing running"). Line 2 at 12.5 pt secondary gives the power state. Below, the "Tonight" strip on a recessed panel: up to 4 lanes (waiting first, then by start time, then "+N more"), the This Mac lane with its dashed projection and crescent, an axis, and the sleep sentence. Then the Off, Automatic and On segmented control with a one-line explanation. Then menu rows: Run report…, Settings…, Quit Dead Awake.
+FIRST VIEWPORT: Status line 1 at 17 pt semibold ("Waiting for you", "2 agents working", "Nothing running"). Line 2 at 12.5 pt secondary gives the power state. Below, the "Tonight" strip on a recessed panel: up to 4 lanes (waiting first, then by start time, then "+N more"), the This Mac lane with its dashed projection and crescent, an axis, and the sleep sentence. Then the Off, Automatic and On segmented control, with a caption only when the effect of the selected mode is unclear. Then menu rows: Run report…, Settings…, Quit Dead Awake.
 
 FORM: Sleep tracker night chart (hypnogram), position 5 of 7 on the agent's ordered list. seed:e8043e74fa21dec3
 

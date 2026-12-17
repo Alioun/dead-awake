@@ -1,6 +1,5 @@
 /* Modes */
 "Off" = "Desativado";
-"The Mac sleeps as usual." = "O Mac entra em repouso normalmente.";
 
 /* Status line */
 
@@ -159,7 +158,6 @@
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "“Só na tomada” está ativado, então o Mac repousa normalmente até a energia ser conectada.";
 "Running" = "Em andamento";
 "Sleep after the work ends" = "Repousar ao fim do trabalho";
-"Stays awake with the lid closed until you turn it off." = "Fica ativo com a tampa fechada até você desativar.";
 "Stop when the battery gets hot" = "Parar se a bateria esquentar";
 "The battery reached %lld °C." = "A bateria atingiu %lld °C.";
 "Wake at did not keep the Mac awake" = "“Despertar às” não manteve o Mac ativo";
@@ -212,14 +210,13 @@
 "Settings…" = "Ajustes…";
 "Protections" = "Proteções";
 "Agents" = "Agentes";
-"Automatic keeps the Mac awake while work runs" = "Automático mantém o Mac ativo enquanto há trabalho";
 "With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends." = "Com a tampa fechada, o Mac fica ativo enquanto um agente ou uma compilação roda e repousa alguns minutos depois que o trabalho termina.";
 "Sees agents and builds" = "Detecta agentes e compilações";
 "Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder." = "Claude Code, Codex e programas que impedem o repouso aparecem no menu com a pasta do projeto.";
 "A command line tool" = "Uma ferramenta de linha de comando";
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "Com dead-awake, scripts e hooks podem iniciar uma execução, ler o estado e mudar a chave.";
 "Settings in their own window" = "Ajustes em uma janela própria";
-"General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "Geral, Proteções e Agentes ficam em uma janela de Ajustes padrão. O app segue a aparência do sistema.";
+"The app follows the system appearance." = "O app segue a aparência do sistema.";
 
 /* Alerts */
 "%@ is waiting for you" = "%@ está esperando por você";

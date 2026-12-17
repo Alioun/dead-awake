@@ -184,7 +184,7 @@ struct WatchedAppsContent: View {
                     AgentHooksSection(hooks: hooks)
                     Section {
                         ForEach(list.open) { entry in
-                            row(entry, state: openState(entry))
+                            row(entry, isOpen: true)
                         }
                     } header: {
                         Text("Open now")
@@ -192,7 +192,7 @@ struct WatchedAppsContent: View {
                     if !list.notOpen.isEmpty {
                         Section {
                             ForEach(list.notOpen) { entry in
-                                row(entry, state: .notOpen)
+                                row(entry, isOpen: false)
                             }
                         } header: {
                             Text("Watched, not open")
@@ -238,18 +238,7 @@ struct WatchedAppsContent: View {
         .onChange(of: list.rowPaths) { keyboard.cursor.update(rows: $0) }
     }
 
-    private enum State {
-        case working
-        /// Open, but not chosen.
-        case notChosen
-        case notOpen
-    }
-
-    private func openState(_ entry: WatchedAppEntry) -> State {
-        entry.isWatched ? .working : .notChosen
-    }
-
-    private func row(_ entry: WatchedAppEntry, state: State) -> some View {
+    private func row(_ entry: WatchedAppEntry, isOpen: Bool) -> some View {
         HStack(spacing: 10) {
             Image(nsImage: icon(entry.path))
                 .resizable()
@@ -261,7 +250,10 @@ struct WatchedAppsContent: View {
                     .font(.system(size: 13))
                     .lineLimit(1)
                     .truncationMode(.tail)
-                stateLine(state)
+                    .accessibilityValue(isOpen ? Text(verbatim: "") : Text("Not open"))
+                if isOpen && entry.isWatched {
+                    workingStatus
+                }
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 12)
@@ -277,7 +269,7 @@ struct WatchedAppsContent: View {
         }
         .padding(.vertical, 4)
         .frame(minHeight: 44)
-        .opacity(state == .notOpen ? 0.6 : 1)
+        .opacity(isOpen ? 1 : 0.6)
         .background(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(Palette.accent.opacity(0.18))
@@ -286,31 +278,19 @@ struct WatchedAppsContent: View {
         )
     }
 
-    @ViewBuilder
-    private func stateLine(_ state: State) -> some View {
-        switch state {
-        case .working:
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Circle()
-                    .fill(Palette.accent)
-                    .frame(width: 6, height: 6)
-                    .alignmentGuide(.firstTextBaseline) { $0.height / 2 + 3 }
-                    .accessibilityHidden(true)
-                stateText("Counts as work now")
-            }
-        case .notOpen:
-            stateText("Not open")
-        case .notChosen:
-            EmptyView()
+    private var workingStatus: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Circle()
+                .fill(Palette.accent)
+                .frame(width: 6, height: 6)
+                .alignmentGuide(.firstTextBaseline) { $0.height / 2 + 3 }
+                .accessibilityHidden(true)
+            Text("Counts as work now")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
         }
-    }
-
-    private func stateText(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .truncationMode(.tail)
     }
 }
 

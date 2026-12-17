@@ -12,7 +12,7 @@ enum WhatsNewFeature: Hashable {
 
     var title: Text {
         switch self {
-        case .automatic: return Text("Automatic keeps the Mac awake while work runs")
+        case .automatic: return Text("Automatic")
         case .sessions: return Text("Sees agents and builds")
         case .commandLine: return Text("A command line tool")
         case .settings: return Text("Settings in their own window")
@@ -29,7 +29,7 @@ enum WhatsNewFeature: Hashable {
         case .commandLine:
             return Text("Scripts and hooks can start a run, read the status and change the switch with dead-awake.")
         case .settings:
-            return Text("General, Protections and Agents sit in a standard Settings window. The app follows the system appearance.")
+            return Text("The app follows the system appearance.")
         case .agentHooks:
             return Text("Connect them in Settings > Agents, and Dead Awake knows when an agent works, waits for you or is done.")
         }

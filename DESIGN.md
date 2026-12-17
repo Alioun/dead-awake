@@ -135,7 +135,7 @@ One fixed amethyst on the system's neutral materials. Every color has a dark and
 
 ## Layout
 
-The menu bar window is a single column 344 points wide. The header has 16 points of side padding and 14 at the top. The strip panel sits 8 points from each edge, with 12 points of vertical and 8 of horizontal padding inside. Lanes stack 10 points apart. Each lane is a heading line over a 14-point track. "Now" sits at 87.5% of the track's width, and the axis spans from a rounded start time to now. The mode control follows with 6 points between it and its one explanation line, then a divider and the menu rows.
+The menu bar window is a single column 344 points wide. The header has 16 points of side padding and 14 at the top. The strip panel sits 8 points from each edge, with 12 points of vertical and 8 of horizontal padding inside. Lanes stack 10 points apart. Each lane is a heading line over a 14-point track. "Now" sits at 87.5% of the track's width, and the axis spans from a rounded start time to now. The mode control follows with 6 points between it and its optional caption, then a divider and the menu rows.
 
 The fixed part (status, strip, mode control) never scrolls. Messages and menu rows scroll when the screen is short.
 
@@ -161,7 +161,7 @@ The window's signature. Up to 4 lanes, waiting first, then by start time, then "
 - **Shape:** a tinted track (7 pt radius) holding three equal segments: Off, Automatic, On.
 - **Selected:** an amethyst pill (5 pt radius) with the on-accent text color, which moves between segments.
 - **Accessibility:** VoiceOver reads it as a standard segmented picker named "Mode".
-- One caption line below explains the selected mode.
+- Explain the selected mode in one line below the control only when the label and sleep sentence leave its effect unclear.
 
 ### Menu rows
 - **Style:** full-width rows at 13 pt with the shortcut right-aligned.

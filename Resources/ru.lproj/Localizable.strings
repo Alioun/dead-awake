@@ -1,6 +1,5 @@
 /* Modes */
 "Off" = "Выкл.";
-"The Mac sleeps as usual." = "Mac засыпает как обычно.";
 
 /* Status line */
 
@@ -159,7 +158,6 @@
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "Включено «Только от зарядки», поэтому Mac засыпает как обычно, пока не подключена зарядка.";
 "Running" = "Выполняется";
 "Sleep after the work ends" = "Сон после окончания работы";
-"Stays awake with the lid closed until you turn it off." = "Не спит с закрытой крышкой, пока вы не выключите.";
 "Stop when the battery gets hot" = "Стоп при нагреве батареи";
 "The battery reached %lld °C." = "Батарея нагрелась до %lld °C.";
 "Wake at did not keep the Mac awake" = "«Проснуться в» не удержало Mac от сна";
@@ -212,14 +210,13 @@
 "Settings…" = "Настройки…";
 "Protections" = "Защита";
 "Agents" = "Агенты";
-"Automatic keeps the Mac awake while work runs" = "Авто не даёт Mac уснуть, пока идёт работа";
 "With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends." = "С закрытой крышкой Mac не спит, пока работает агент или сборка, и засыпает через несколько минут после окончания работы.";
 "Sees agents and builds" = "Видит агентов и сборки";
 "Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder." = "Claude Code, Codex и программы, которые не дают Mac уснуть, видны в меню вместе с папкой проекта.";
 "A command line tool" = "Инструмент командной строки";
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "Через dead-awake скрипты и хуки запускают задачу, читают состояние и переключают режим.";
 "Settings in their own window" = "Настройки в отдельном окне";
-"General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "Общие, Защита и Агенты находятся в стандартном окне настроек. Приложение следует оформлению системы.";
+"The app follows the system appearance." = "Приложение следует оформлению системы.";
 
 /* Alerts */
 "%@ is waiting for you" = "%@ ждёт вас";

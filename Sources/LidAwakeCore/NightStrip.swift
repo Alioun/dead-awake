@@ -70,6 +70,7 @@ public struct NightStrip: Equatable {
     public let ticks: [Tick]
     /// When the Mac sleeps, or what closing the lid does now.
     public let sentence: String
+    public let modeExplanation: String?
 
     /// Whether no session runs; the lane shown, if any, is the last one that finished.
     public var isEmpty: Bool { mac == nil }
@@ -101,6 +102,9 @@ public struct NightStrip: Equatable {
         let running = sessions.filter { $0.state != .finished }
         let isWorking = running.contains { $0.isWorking }
         let sleepsAsUsual = isPaused || (!isHolding && (mode == .on || isWorking))
+        modeExplanation = mode == .automatic && !sleepsAsUsual
+            ? String(localized: "Stays awake with the lid closed while work runs.")
+            : nil
         sentence = Self.sentence(
             isWorking: isWorking,
             hasRunning: !running.isEmpty,

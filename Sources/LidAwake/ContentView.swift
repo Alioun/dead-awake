@@ -48,12 +48,12 @@ struct ContentView: View {
     var body: some View {
         WindowColumn(maxHeight: maxHeight, isScrolling: scrollHeight != nil, contentHeight: scrollingContentHeight) {
             TimelineView(.periodic(from: .now, by: 30)) { _ in
-                let time = now()
+                let strip = strip(at: now())
                 VStack(alignment: .leading, spacing: 0) {
                     header
-                    NightStripView(strip: strip(at: time), openRunReport: openRunReport)
+                    NightStripView(strip: strip, openRunReport: openRunReport)
                         .padding(.horizontal, 8)
-                    switchSection
+                    switchSection(explanation: strip.modeExplanation)
                 }
             }
             .padding(.top, 14)
@@ -119,7 +119,7 @@ struct ContentView: View {
         .padding(.bottom, 12)
     }
 
-    private var switchSection: some View {
+    private func switchSection(explanation: String?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             ModeSwitchControl(
                 selection: controller.shownMode,
@@ -128,10 +128,12 @@ struct ContentView: View {
                 Task { await helperSetup.select(mode) }
             }
             .disabled(controller.isBusy)
-            Text(controller.shownMode.summary)
-                .font(.system(size: 11.5))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if let explanation {
+                Text(explanation)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 14)
@@ -248,15 +250,6 @@ extension MainSwitch {
         case .off: return "Off"
         case .automatic: return "Automatic"
         case .on: return "On"
-        }
-    }
-
-    /// The one line under the switch.
-    var summary: LocalizedStringKey {
-        switch self {
-        case .off: return "The Mac sleeps as usual."
-        case .automatic: return "Stays awake with the lid closed while work runs."
-        case .on: return "Stays awake with the lid closed until you turn it off."
         }
     }
 }

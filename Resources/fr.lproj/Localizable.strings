@@ -1,6 +1,5 @@
 /* Modes */
 "Off" = "Désactivé";
-"The Mac sleeps as usual." = "Le Mac suspend son activité comme d’habitude.";
 
 /* Status line */
 
@@ -159,7 +158,6 @@
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "« Sur secteur uniquement » est activé, donc le Mac se suspend normalement jusqu’au branchement sur secteur.";
 "Running" = "En cours";
 "Sleep after the work ends" = "Suspendre après la fin du travail";
-"Stays awake with the lid closed until you turn it off." = "Reste actif capot fermé jusqu’à ce que vous le désactiviez.";
 "Stop when the battery gets hot" = "Arrêter si la batterie chauffe";
 "The battery reached %lld °C." = "La batterie a atteint %lld °C.";
 "Wake at did not keep the Mac awake" = "« Réactiver à » n’a pas gardé le Mac actif";
@@ -212,14 +210,13 @@
 "Settings…" = "Réglages…";
 "Protections" = "Protections";
 "Agents" = "Agents";
-"Automatic keeps the Mac awake while work runs" = "Automatique garde le Mac actif pendant le travail";
 "With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends." = "Capot fermé, le Mac reste actif tant qu’un agent ou une compilation tourne, puis se suspend quelques minutes après la fin du travail.";
 "Sees agents and builds" = "Repère les agents et les compilations";
 "Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder." = "Claude Code, Codex et les programmes qui empêchent la suspension apparaissent dans le menu avec leur dossier de projet.";
 "A command line tool" = "Un outil en ligne de commande";
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "Avec dead-awake, les scripts et les hooks lancent une exécution, lisent l’état et changent l’interrupteur.";
 "Settings in their own window" = "Les réglages dans leur propre fenêtre";
-"General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "Général, Protections et Agents se trouvent dans une fenêtre de réglages standard. L’app suit l’apparence du système.";
+"The app follows the system appearance." = "L’app suit l’apparence du système.";
 
 /* Alerts */
 "%@ is waiting for you" = "%@ vous attend";

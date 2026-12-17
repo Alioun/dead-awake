@@ -1,6 +1,5 @@
 /* Modes */
 "Off" = "Disattivato";
-"The Mac sleeps as usual." = "Il Mac va in standby come al solito.";
 
 /* Status line */
 
@@ -159,7 +158,6 @@
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "«Solo con alimentatore» è attivo, quindi il Mac va in standby come al solito finché non viene collegato l’alimentatore.";
 "Running" = "In corso";
 "Sleep after the work ends" = "Standby a fine lavoro";
-"Stays awake with the lid closed until you turn it off." = "Resta attivo a coperchio chiuso finché non lo disattivi.";
 "Stop when the battery gets hot" = "Interrompi se la batteria si scalda";
 "The battery reached %lld °C." = "La batteria ha raggiunto %lld °C.";
 "Wake at did not keep the Mac awake" = "«Riattiva alle» non ha tenuto attivo il Mac";
@@ -212,14 +210,13 @@
 "Settings…" = "Impostazioni…";
 "Protections" = "Protezioni";
 "Agents" = "Agenti";
-"Automatic keeps the Mac awake while work runs" = "Automatico tiene attivo il Mac mentre c’è lavoro";
 "With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends." = "A coperchio chiuso, il Mac resta attivo mentre è in corso un agente o una compilazione, poi va in standby qualche minuto dopo la fine del lavoro.";
 "Sees agents and builds" = "Riconosce agenti e compilazioni";
 "Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder." = "Claude Code, Codex e i programmi che impediscono lo stop appaiono nel menu con la loro cartella di progetto.";
 "A command line tool" = "Uno strumento da riga di comando";
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "Con dead-awake, script e hook possono avviare un’esecuzione, leggere lo stato e cambiare l’interruttore.";
 "Settings in their own window" = "Le impostazioni in una finestra propria";
-"General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "Generali, Protezioni e Agenti si trovano in una finestra di impostazioni standard. L’app segue l’aspetto del sistema.";
+"The app follows the system appearance." = "L’app segue l’aspetto del sistema.";
 
 /* Alerts */
 "%@ is waiting for you" = "%@ ti sta aspettando";

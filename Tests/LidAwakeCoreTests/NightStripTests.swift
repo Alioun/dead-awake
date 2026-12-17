@@ -181,6 +181,18 @@ final class NightStripTests: XCTestCase {
         XCTAssertEqual(strip(working, sleepsIn: 4 * 60 + 10).sentence, "Sleeps in 5 min.")
     }
 
+    func testOnlyExplainAutomaticWhenItCanKeepTheMacAwake() {
+        let working = [session("a", started: time(22, 0))]
+        let explanation = "Stays awake with the lid closed while work runs."
+        XCTAssertEqual(strip([], isHolding: false).modeExplanation, explanation)
+        XCTAssertEqual(strip(working).modeExplanation, explanation)
+        XCTAssertNil(strip(working, isPaused: true).modeExplanation)
+        XCTAssertNil(strip(working, isHolding: false).modeExplanation)
+        XCTAssertNil(strip(working, mode: .off).modeExplanation)
+        XCTAssertNil(strip(working, mode: .on).modeExplanation)
+        XCTAssertNil(strip(working, mode: .on, timer: 80 * 60).modeExplanation)
+    }
+
     func testOnlyWaitingAgentsLetTheMacSleep() {
         let waiting = [session("a", state: .waiting, started: time(22, 0), changed: time(23, 0))]
         XCTAssertEqual(strip(waiting).sentence, "Closing the lid now puts the Mac to sleep.")

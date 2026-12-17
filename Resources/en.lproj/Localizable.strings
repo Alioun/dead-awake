@@ -1,6 +1,5 @@
 /* Modes */
 "Off" = "Off";
-"The Mac sleeps as usual." = "The Mac sleeps as usual.";
 
 /* Status line */
 
@@ -159,7 +158,6 @@
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "Only while charging is on, so the Mac sleeps as usual until power is connected.";
 "Running" = "Running";
 "Sleep after the work ends" = "Sleep after the work ends";
-"Stays awake with the lid closed until you turn it off." = "Stays awake with the lid closed until you turn it off.";
 "Stop when the battery gets hot" = "Stop when the battery gets hot";
 "The battery reached %lld °C." = "The battery reached %lld °C.";
 "Wake at did not keep the Mac awake" = "Wake at did not keep the Mac awake";
@@ -212,14 +210,13 @@
 "Settings…" = "Settings…";
 "Protections" = "Protections";
 "Agents" = "Agents";
-"Automatic keeps the Mac awake while work runs" = "Automatic keeps the Mac awake while work runs";
 "With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends." = "With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends.";
 "Sees agents and builds" = "Sees agents and builds";
 "Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder." = "Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder.";
 "A command line tool" = "A command line tool";
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "Scripts and hooks can start a run, read the status and change the switch with dead-awake.";
 "Settings in their own window" = "Settings in their own window";
-"General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "General, Protections and Agents sit in a standard Settings window. The app follows the system appearance.";
+"The app follows the system appearance." = "The app follows the system appearance.";
 
 /* Alerts */
 "%@ is waiting for you" = "%@ is waiting for you";

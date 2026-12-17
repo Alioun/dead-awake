@@ -1,6 +1,5 @@
 /* Modes */
 "Off" = "关闭";
-"The Mac sleeps as usual." = "Mac 按正常设置进入睡眠。";
 
 /* Status line */
 
@@ -159,7 +158,6 @@
 "Only while charging is on, so the Mac sleeps as usual until power is connected." = "已开启“仅在接通电源时运行”，因此在接通电源前 Mac 会照常睡眠。";
 "Running" = "正在运行";
 "Sleep after the work ends" = "工作结束后睡眠";
-"Stays awake with the lid closed until you turn it off." = "合盖时保持唤醒，直到你将其关闭。";
 "Stop when the battery gets hot" = "电池过热时停止";
 "The battery reached %lld °C." = "电池温度已达 %lld °C。";
 "Wake at did not keep the Mac awake" = "“唤醒时间”未能让 Mac 保持唤醒";
@@ -212,14 +210,13 @@
 "Settings…" = "设置…";
 "Protections" = "保护";
 "Agents" = "代理";
-"Automatic keeps the Mac awake while work runs" = "“自动”在有工作运行时保持 Mac 唤醒";
 "With the lid closed, the Mac stays awake while an agent or a build runs, then sleeps a few minutes after the work ends." = "合盖时，只要代理或构建在运行，Mac 就保持唤醒；工作结束几分钟后进入睡眠。";
 "Sees agents and builds" = "识别代理和构建";
 "Claude Code, Codex and programs that hold a sleep assertion show in the menu with their project folder." = "Claude Code、Codex 以及阻止睡眠的程序会连同项目文件夹显示在菜单中。";
 "A command line tool" = "命令行工具";
 "Scripts and hooks can start a run, read the status and change the switch with dead-awake." = "脚本和钩子可以通过 dead-awake 开始运行、读取状态和切换开关。";
 "Settings in their own window" = "设置有了独立窗口";
-"General, Protections and Agents sit in a standard Settings window. The app follows the system appearance." = "通用、保护和代理位于标准设置窗口中。App 跟随系统外观。";
+"The app follows the system appearance." = "App 跟随系统外观。";
 
 /* Alerts */
 "%@ is waiting for you" = "%@ 正在等你";
